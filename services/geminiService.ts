@@ -204,6 +204,7 @@ export const generateResponse = async (
   onStream: (text: string) => void,
   onMindMapUpdate: (nodes: MindMapNode[]) => void,
   sourceType: string = 'pdf',
+  sessionGoal: string = "",
   signal?: AbortSignal
 ): Promise<void> => {
   const ai = getAIClient();
@@ -220,7 +221,7 @@ export const generateResponse = async (
   try {
     const orchestratorResponse = await retryWithBackoff<GenerateContentResponse>(() => ai.models.generateContent({
       model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.ORCHESTRATOR(mindMapContext, lastUserMessage, fullTextContext.substring(0, 100000)),
+      contents: PROMPTS.ORCHESTRATOR(mindMapContext, lastUserMessage, fullTextContext.substring(0, 100000), sessionGoal),
       config: {
         responseMimeType: "application/json",
         responseSchema: {
@@ -272,7 +273,7 @@ export const generateResponse = async (
 
   const teacherContextPages = relevantPages.length > 0 ? relevantPages : allPages.slice(0, 5);
   const teacherContextText = teacherContextPages.map(p => `--- PAGE ${p.pageNumber} (Source: ${p.sourceId}) ---\n${p.text}`).join('\n\n');
-  const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(orchestrationResult.teacherInstructions, teacherContextText, sourceType);
+  const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(orchestrationResult.teacherInstructions, teacherContextText, sourceType, sessionGoal);
 
   const recentHistory = messages.slice(-6).map(m => ({
     role: (m.role === MessageRole.USER ? 'user' : 'model') as 'user' | 'model',

@@ -1,5 +1,4 @@
 
-
 export interface PDFPageData {
   pageNumber: number;
   text: string;
@@ -42,15 +41,16 @@ export interface PDFDocumentData {
   totalPages: number;
   pages: PDFPageData[]; // The combined indexed context
   fileData: ArrayBuffer | null; // Legacy single file support (optional)
-  storagePath?: string; 
+  storagePath?: string;
   codeLanguage?: string;
-  files?: RepoFile[]; 
-  activeFileIndex?: number; 
+  files?: RepoFile[];
+  activeFileIndex?: number;
   outline?: PDFOutlineItem[];
-  
+
   // New Fields for Multi-Doc
   documents: DocumentAsset[];
   activeDocumentId?: string;
+  sessionGoal?: string;
 }
 
 export enum MessageRole {
@@ -106,7 +106,7 @@ export type SessionStatus = 'uploading' | 'idle' | 'analyzing' | 'ready';
 export interface Session {
   id: string;
   userId: string;
-  groupId?: string; 
+  groupId?: string;
   title: string;
   updatedAt: number;
   pdfData: PDFDocumentData;
@@ -116,5 +116,6 @@ export interface Session {
   summary: string;
   editorContent?: string;
   mindMap?: MindMapNode[];
-  status?: SessionStatus; 
+  status?: SessionStatus;
+  sessionGoal?: string;
 }

@@ -21,6 +21,7 @@ export const useSession = (user: User | null) => {
     const [editorContent, setEditorContent] = useState<string>("");
     const [mindMap, setMindMap] = useState<MindMapNode[]>([]);
     const [sessionStatus, setSessionStatus] = useState<SessionStatus>('idle');
+    const [sessionGoal, setSessionGoal] = useState<string>("");
 
     const [currentPage, setCurrentPage] = useState<number>(1);
     const [viewMode, setViewMode] = useState<'single' | 'brainstorm'>('single');
@@ -124,6 +125,7 @@ export const useSession = (user: User | null) => {
         setEditorContent("");
         setCurrentGroupId(targetGroupId);
         setSessionStatus('idle');
+        setSessionGoal("");
 
         const newSessionId = Date.now().toString();
         setCurrentSessionId(newSessionId);
@@ -183,6 +185,7 @@ export const useSession = (user: User | null) => {
                 setCurrentSessionId(fullSession.id);
                 setCurrentPage(1);
                 setSessionStatus('ready');
+                setSessionGoal(fullSession.sessionGoal || fullSession.pdfData?.sessionGoal || "");
             }
         } catch (error) {
             console.error("Failed to restore session", error);
@@ -274,6 +277,10 @@ export const useSession = (user: User | null) => {
         setIsLoading(true);
         setSessionStatus('ready');
 
+        if (messages.length === 0) {
+            setSessionGoal(text);
+        }
+
         if (viewMode === 'brainstorm' && messages.length === 1) {
             const cleanText = text.trim();
             const displayTitle = cleanText.length > 50 ? cleanText.substring(0, 50) + '...' : cleanText;
@@ -313,7 +320,8 @@ export const useSession = (user: User | null) => {
                     (updatedMap) => {
                         setMindMap(updatedMap);
                     },
-                    pdfData.sourceType
+                    pdfData.sourceType,
+                    messages.length === 0 ? text : sessionGoal
                 );
             }
         } catch (error) {
@@ -391,13 +399,14 @@ export const useSession = (user: User | null) => {
                 notes: notes,
                 summary: summary,
                 editorContent: editorContent,
-                mindMap: mindMap
+                mindMap: mindMap,
+                sessionGoal: sessionGoal
             };
             sessionService.saveSession(sessionToSave).catch(err => console.error("Auto-save failed:", err));
         }, 2000);
 
         return () => clearTimeout(saveTimeout);
-    }, [messages, savedHighlights, notes, summary, user, currentSessionId, pdfData, sessionTitle, editorContent, viewMode, mindMap, currentGroupId]);
+    }, [messages, savedHighlights, notes, summary, user, currentSessionId, pdfData, sessionTitle, editorContent, viewMode, mindMap, currentGroupId, sessionGoal]);
 
     useEffect(() => {
         if (!pdfData || (savedHighlights.length === 0 && notes.length === 0)) {

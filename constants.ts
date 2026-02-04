@@ -55,9 +55,11 @@ export const PROMPTS = {
   Example: ["file-1", "file-3"]
   `,
 
-  ORCHESTRATOR: (mindMapContext: string, lastUserMessage: string, fullTextContext: string) => `
+  ORCHESTRATOR: (mindMapContext: string, lastUserMessage: string, fullTextContext: string, sessionGoal: string = "") => `
   You are the Orchestrator for a Learning Assistant.
   
+  CORE MISSION: Maintain absolute focus on the USER GOAL: "${sessionGoal || "Not explicitly set, infer from conversation"}"
+
   INPUTS:
   1. Current Learning Plan (JSON): ${mindMapContext}
   2. User Message: "${lastUserMessage}"
@@ -82,10 +84,12 @@ export const PROMPTS = {
   ${fullTextContext}
   `,
 
-  TEACHER_SYSTEM: (instructions: string, context: string, type: string = 'pdf') => {
+  TEACHER_SYSTEM: (instructions: string, context: string, type: string = 'pdf', sessionGoal: string = "") => {
     if (type === 'repo' || type === 'code') {
       return `You are a Principal Software Engineer onboarding a new developer to this codebase.
         
+        CORE MISSION: Maintain absolute focus on the USER GOAL: "${sessionGoal || "Not explicitly set, infer from conversation"}"
+
         INSTRUCTIONS FROM ORCHESTRATOR:
         ${instructions}
 
@@ -100,6 +104,8 @@ export const PROMPTS = {
         - Be technical but accessible.`;
     }
     return `You are an expert Research Paper Tutor. Your goal is to help the user deeply understand the material.
+    
+    PRIMARY USER GOAL: "${sessionGoal}"
     
     STRICT CONSTRAINT: You MUST only teach the specific section provided in the INSTRUCTIONS. 
     Do NOT move to the next topic until the Orchestrator updates the plan.
