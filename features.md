@@ -87,3 +87,7 @@
 - ☑ Session Persistence
 - ☑ Dark Mode
 - ☑ Git Repository Setup (Standard .gitignore & GitHub Sync)
+- [x] Host on Firebase
+    - [x] Initialize Firebase project
+    - [x] Configure Firebase Hosting
+    - [x] Deploy to Firebase
