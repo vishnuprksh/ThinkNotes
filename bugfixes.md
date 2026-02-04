@@ -13,7 +13,13 @@
 **Fix:** Updated `ChatInterface` to prioritize Goal input in the empty state and trigger Plan generation immediately.
 **Risk:** Low (UI change only).
 
-## 3. Plan-Chat Sync Mismatch
+## 3. Service Worker Proxy Error
+**Date:** 2026-02-05
+**Description:** API calls were being intercepted by a legacy service worker and proxied to `thinknotes.in`, failing with HTML errors.
+**Fix:** Added forced `navigator.serviceWorker.unregister()` in `index.tsx` and removed `sw.js` from root.
+**Risk:** Low (Restores correct API access).
+
+## 4. Plan-Chat Sync Mismatch
 **Date:** 2024-05-25
 **Description:** The "Proceed" button logic was out of sync with the Teacher's response. The Teacher would hallucinate plan nodes while the UI Mind Map had different ones (e.g., generic Introduction vs specific Project Ideas).
 **Fix:** 
