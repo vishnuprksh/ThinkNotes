@@ -134,7 +134,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
         }
     };
 
-    const showFilesTab = (pdfData?.sourceType === 'repo' && pdfData.files && pdfData.files.length > 0) || (pdfData?.documents && pdfData.documents.length > 1);
+    const showFilesTab = !!pdfData;
 
 
     // --- Render Components ---
