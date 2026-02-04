@@ -235,7 +235,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                     <p className="text-brand-grey dark:text-zinc-500 max-w-md mb-8 text-sm font-medium">
                                         {viewMode === 'brainstorm'
                                             ? "Ask me to connect ideas across your collection. I'll search all your sources for you."
-                                            : "Tell me what you want to learn from this document. I'll build a structured plan to guide our session."}
+                                            : "Tell me your goal for this document. I'll build a plan to help you achieve it."}
                                     </p>
 
                                 </div>

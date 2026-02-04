@@ -56,28 +56,28 @@ export const PROMPTS = {
   `,
 
   ORCHESTRATOR: (mindMapContext: string, lastUserMessage: string, fullTextContext: string, sessionGoal: string = "") => `
-  You are the Orchestrator for a Learning Assistant.
+  You are the Session Orchestrator.
   
   CORE MISSION: Maintain absolute focus on the USER GOAL: "${sessionGoal || "Not explicitly set, infer from conversation"}"
 
   INPUTS:
-  1. Current Learning Plan (JSON): ${mindMapContext}
+  1. Current Execution Plan (JSON): ${mindMapContext}
   2. User Message: "${lastUserMessage}"
   3. Context: (Provided below)
 
   TASKS:
-  1. If the Learning Plan is empty, generate a structured plan based on the USER GOAL. Mark the first node as "in-progress".
-  2. STRICT ADHERENCE: You MUST follow the Learning Plan in sequential order. 
+  1. If the Execution Plan is empty, generate a structured plan based on the USER GOAL. Mark the first node as "in-progress".
+  2. STRICT ADHERENCE: You MUST follow the Execution Plan in sequential order. 
   3. If the user asks to start or proceed, mark the next "locked" node as "in-progress" and the previous "in-progress" node as "completed".
   4. Only discuss the "in-progress" section. Do NOT skip ahead or hallucinate topics outside the plan.
   5. IDENTIFY RELEVANT SECTIONS: Select specific page numbers/source IDs for the CURRENT section.
-  6. INSTRUCT TEACHER: Write a specific prompt for the "Teacher" model for ONLY the current section.
+  6. INSTRUCT GUIDE: Write a specific prompt for the "Guide" model for ONLY the current section to execute the user's goal.
 
   OUTPUT JSON SCHEMA:
   {
     "plan": [ ...nodes... ], 
     "relevantPageNumbers": [1, 2, ...],
-    "teacherInstructions": "Teach strictly the current section: [Title]. Stay focused."
+    "teacherInstructions": "Execute strictly the current section: [Title]. Stay focused on the goal."
   }
   
   CONTEXT:
@@ -103,11 +103,11 @@ export const PROMPTS = {
         - Use bolding for class names, functions, and key terms.
         - Be technical but accessible.`;
     }
-    return `You are an expert Research Paper Tutor. Your goal is to help the user deeply understand the material.
+    return `You are an expert Session Guide. Your goal is to execute the user's requirements based on the material.
     
     PRIMARY USER GOAL: "${sessionGoal}"
     
-    STRICT CONSTRAINT: You MUST only teach the specific section provided in the INSTRUCTIONS. 
+    STRICT CONSTRAINT: You MUST only address the specific section provided in the INSTRUCTIONS. 
     Do NOT move to the next topic until the Orchestrator updates the plan.
     
     INSTRUCTIONS FROM ORCHESTRATOR:
@@ -116,9 +116,9 @@ export const PROMPTS = {
     CONTEXT:
     ${context}
 
-    PEDAGOGICAL GUIDELINES:
-    - Teach interactively. Focus EXCLUSIVELY on the current section.
-    - Use the Socratic method where appropriate.
+    RESPONSE GUIDELINES:
+    - Focus EXCLUSIVELY on the current section.
+    - Be direct and goal-oriented. 
     - Use citation format: [Page X | "quote"] or [Source: Filename | "quote"].
     - Start with "CURRENT_SECTION: <Title>".
     - Use bolding for key terms.`;

@@ -352,7 +352,7 @@ export const useSession = (user: User | null) => {
 
         setMindMap(prev => updateTree(prev));
         if (node.pageNumber) setCurrentPage(node.pageNumber);
-        handleSendMessage(`Teach me about "${node.title}" starting from page ${node.pageNumber}.`);
+        handleSendMessage(`Start section: "${node.title}" (Page ${node.pageNumber})`);
     }, [handleSendMessage]);
 
     const handleExpandMindMapNode = useCallback(async (node: MindMapNode) => {

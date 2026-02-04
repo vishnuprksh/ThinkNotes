@@ -23,28 +23,28 @@
 - **Toolbar:** Navigation, zoom, layout toggles.
 
 ## 3. Chat Interface (Assistant & Goal Setting)
-**Purpose:** The "Brain" of the session. Orchestrates learning and synthesis.
+**Purpose:** The "Brain" of the session. Orchestrates execution and synthesis.
 **States:**
 - **Empty State (Goal Setting):**
-  - **Goal-First Philosophy:** Users MUST define a learning goal before the AI starts teaching.
-  - Input: "What is your learning goal?"
+  - **Goal-First Philosophy:** Users MUST define a goal before the AI starts executing.
+  - Input: "What is your goal?"
   - **New Pipeline:**
     1. User Input (Goal)
     2. AI Refines Goal & Filters Source Files (Repo/Multi-Doc)
-    3. AI Generates Learning Plan based on Filtered Context
-    4. Session Starts (Teacher Mode)
+    3. AI Generates Execution Plan based on Filtered Context
+    4. Session Starts (Guide Mode)
 - **Active State:**
   - Chat history.
-  - "Proceed" button to advance through the Learning Plan.
+  - "Proceed" button to advance through the Execution Plan.
   - "Expand" button to deepen the current topic.
 - **Tabs:** Chat, Files (if multi-file), Plan (Mind Map), Highlights, Notes, Summary.
 
-## 4. Learning Plan (Mind Map)
-**Purpose:** Structured curriculum generated from the source material and user goal.
+## 4. Execution Plan (Mind Map)
+**Purpose:** Structured plan generated from the source material and user goal.
 **Behavior:**
 - Nodes represent topics.
 - Statuses: Locked, Unlocked, In-Progress, Completed.
-- Clicking a node triggers the Assistant to teach that specific topic.
+- Clicking a node triggers the Assistant to execute that specific section.
 - Auto-generated upon setting the Goal.
 
 ## 5. Content Viewers
@@ -81,7 +81,7 @@
 - ☑ Landing Page
 - ☑ Workspace Layout
 - ☑ Goal-First Chat Flow (Refined with Pipeline)
-- ☑ Learning Plan Generation
+- ☑ Execution Plan Generation
 - ☑ PDF/URL/Repo Import
 - ☑ Brainstorming Mode
 - ☑ Session Persistence
