@@ -86,3 +86,4 @@
 - ☑ Brainstorming Mode
 - ☑ Session Persistence
 - ☑ Dark Mode
+- ☑ Git Repository Setup (Standard .gitignore & GitHub Sync)
