@@ -1,0 +1,140 @@
+import { collection, doc, setDoc, getDoc, getDocs, query, orderBy, deleteDoc } from "firebase/firestore";
+import { ref, getBytes } from "firebase/storage";
+import { db, auth, storage } from "./firebase";
+import { Session } from "../types";
+
+export const sessionService = {
+  saveSession: async (session: Session): Promise<void> => {
+    try {
+        const sessionRef = doc(db, 'users', session.userId, 'sessions', session.id);
+        
+        // Sanitize data
+        const sessionToStore: any = {
+            id: session.id,
+            userId: session.userId,
+            groupId: session.groupId || 'general',
+            title: session.title,
+            updatedAt: Date.now(),
+            pdfData: {
+                ...session.pdfData,
+                pages: session.pdfData.pages.map(p => ({
+                    pageNumber: p.pageNumber,
+                    text: p.text
+                })),
+                fileData: null // Never store binary in Firestore
+            },
+            messages: session.messages.map(m => ({
+                id: m.id,
+                role: m.role,
+                text: m.text,
+                isThinking: !!m.isThinking
+            })),
+            highlights: session.highlights.map(h => ({
+                page: h.page,
+                text: h.text
+            })),
+            notes: (session.notes || []).map(n => ({
+                id: n.id,
+                text: n.text,
+                createdAt: n.createdAt
+            })),
+            summary: session.summary || "",
+            editorContent: session.editorContent || ""
+        };
+
+        if (session.mindMap) {
+            sessionToStore.mindMap = session.mindMap;
+        }
+
+        await setDoc(sessionRef, sessionToStore, { merge: true });
+    } catch (e: any) {
+        if (e.code !== 'permission-denied') {
+            console.error("Firestore save failed:", e);
+        }
+    }
+  },
+
+  getSessions: async (userId: string): Promise<Session[]> => {
+     if (auth.currentUser && auth.currentUser.uid !== userId) return [];
+
+     try {
+        const sessionsRef = collection(db, 'users', userId, 'sessions');
+        let snapshot;
+        
+        try {
+            const q = query(sessionsRef, orderBy('updatedAt', 'desc'));
+            snapshot = await getDocs(q);
+        } catch {
+            snapshot = await getDocs(sessionsRef);
+        }
+        
+        const sessions = snapshot.docs.map(doc => {
+            const data = doc.data();
+            return {
+                ...data,
+                id: doc.id,
+                groupId: data.groupId || 'general',
+                notes: data.notes || [],
+                highlights: data.highlights || [],
+                messages: data.messages || []
+            } as Session;
+        });
+
+        return sessions.sort((a, b) => b.updatedAt - a.updatedAt);
+     } catch (e: any) {
+        console.error("Error fetching sessions:", e);
+        return [];
+     }
+  },
+
+  getSessionById: async (sessionId: string): Promise<Session | null> => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) return null;
+
+    try {
+        const sessionRef = doc(db, 'users', currentUser.uid, 'sessions', sessionId);
+        const docSnap = await getDoc(sessionRef);
+        
+        if (!docSnap.exists()) return null;
+        
+        const session = docSnap.data() as Session;
+        session.id = docSnap.id;
+        session.groupId = session.groupId || 'general';
+        session.notes = session.notes || [];
+        session.highlights = session.highlights || [];
+        session.messages = session.messages || [];
+        
+        if (!session.pdfData.sourceType) session.pdfData.sourceType = 'pdf';
+
+        // Retrieve binary data if PDF
+        if (session.pdfData.sourceType === 'pdf') {
+            const fileRef = ref(storage, `users/${currentUser.uid}/sessions/${sessionId}/document.pdf`);
+            const pdfBytes = await getBytes(fileRef).catch(() => null);
+
+            if (pdfBytes) {
+                session.pdfData.fileData = pdfBytes;
+            } else if (session.pdfData?.storagePath) {
+                try {
+                    const response = await fetch(session.pdfData.storagePath);
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        session.pdfData.fileData = await blob.arrayBuffer();
+                    }
+                } catch {}
+            }
+        } else {
+            session.pdfData.fileData = null;
+        }
+
+        return session;
+    } catch (e) {
+        console.error("Error loading session:", e);
+        return null;
+    }
+  },
+
+  deleteSession: async (userId: string, sessionId: string): Promise<void> => {
+    const sessionRef = doc(db, 'users', userId, 'sessions', sessionId);
+    await deleteDoc(sessionRef);
+  }
+};

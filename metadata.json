@@ -1,0 +1,5 @@
+{
+  "name": "ThinkNotes",
+  "description": "An interactive second brain that allows you to upload PDFs, extracts knowledge, and teaches you details with page-level citations.",
+  "requestFramePermissions": []
+}

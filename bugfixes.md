@@ -1,0 +1,22 @@
+
+# Bug Fixes
+
+## 1. Session Hook Refactor
+**Date:** 2024-05-25
+**Description:** `useSession.ts` exceeded 500 lines and had mixed responsibilities.
+**Fix:** Split into `useSessionCore`, `useImportLogic`, and `useChatLogic` to separate concerns and improve maintainability.
+**Risk:** Medium (Requires regression testing of all import types and chat flows).
+
+## 2. Goal-First UI Alignment
+**Date:** 2024-05-25
+**Description:** The app allowed starting without a clear goal, violating the "Goal-First" philosophy.
+**Fix:** Updated `ChatInterface` to prioritize Goal input in the empty state and trigger Plan generation immediately.
+**Risk:** Low (UI change only).
+
+## 3. Plan-Chat Sync Mismatch
+**Date:** 2024-05-25
+**Description:** The "Proceed" button logic was out of sync with the Teacher's response. The Teacher would hallucinate plan nodes while the UI Mind Map had different ones (e.g., generic Introduction vs specific Project Ideas).
+**Fix:** 
+1. Explicitly injected the generated Mind Map node titles into the Teacher's `startText` prompt in `useChatLogic.ts`.
+2. Strengthened `MIND_MAP_GENERATION` prompt in `constants.ts` to forbid generic titles like "Introduction" when a goal is present.
+**Risk:** Low (Prompt engineering fix).

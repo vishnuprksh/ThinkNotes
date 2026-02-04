@@ -1,0 +1,346 @@
+import React, { useRef, useEffect, useState, useCallback } from 'react';
+
+interface HighlightRect {
+  style: React.CSSProperties;
+  isStart: boolean;
+  type: 'active' | 'saved';
+  text: string;
+  buttonLabel: string;
+}
+
+interface PDFPageProps {
+    pageNumber: number;
+    pdfDocument: any;
+    scale: number;
+    activeHighlight?: string;
+    savedHighlights: string[];
+    onToggleHighlight: (text: string, page: number) => void;
+    registerPageRef: (pageNum: number, el: HTMLDivElement | null) => void;
+    onVisible: (pageNum: number) => void;
+}
+
+// Utility to multiply matrices for transform calculations if pdfjsLib.Util is missing
+const multiplyTransform = (m1: number[], m2: number[]) => {
+    return [
+        m1[0] * m2[0] + m1[2] * m2[1],
+        m1[1] * m2[0] + m1[3] * m2[1],
+        m1[0] * m2[2] + m1[2] * m2[3],
+        m1[1] * m2[2] + m1[3] * m2[3],
+        m1[0] * m2[4] + m1[2] * m2[5] + m1[4],
+        m1[1] * m2[4] + m1[3] * m2[5] + m1[5]
+    ];
+};
+
+export const PDFPage = React.memo(({ 
+    pageNumber, 
+    pdfDocument, 
+    scale, 
+    activeHighlight, 
+    savedHighlights, 
+    onToggleHighlight,
+    registerPageRef,
+    onVisible
+}: PDFPageProps) => {
+    const canvasRef = useRef<HTMLCanvasElement>(null);
+    const containerRef = useRef<HTMLDivElement>(null);
+    const textLayerRef = useRef<HTMLDivElement>(null);
+    const [highlights, setHighlights] = useState<HighlightRect[]>([]);
+    const [isVisible, setIsVisible] = useState(false);
+    const [isRendered, setIsRendered] = useState(false);
+    const [selectionMenu, setSelectionMenu] = useState<{x: number, y: number, text: string} | null>(null);
+
+    const renderTaskRef = useRef<any>(null);
+
+    useEffect(() => {
+        registerPageRef(pageNumber, containerRef.current);
+    }, [pageNumber, registerPageRef]);
+
+    useEffect(() => {
+        const loadObserver = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    setIsVisible(true);
+                    loadObserver.disconnect(); 
+                }
+            },
+            { rootMargin: '100% 0px' } 
+        );
+        if (containerRef.current) loadObserver.observe(containerRef.current);
+
+        const activeObserver = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) {
+                    onVisible(pageNumber);
+                }
+            },
+            { rootMargin: '-40% 0px -40% 0px' }
+        );
+        if (containerRef.current) activeObserver.observe(containerRef.current);
+
+        return () => {
+            loadObserver.disconnect();
+            activeObserver.disconnect();
+        };
+    }, [pageNumber, onVisible]);
+
+    const handleMouseUp = useCallback(() => {
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
+            setSelectionMenu(null);
+            return;
+        }
+
+        const text = selection.toString().trim();
+        if (!text) {
+            setSelectionMenu(null);
+            return;
+        }
+
+        if (containerRef.current && containerRef.current.contains(selection.anchorNode)) {
+            const range = selection.getRangeAt(0);
+            const rect = range.getBoundingClientRect();
+            const containerRect = containerRef.current.getBoundingClientRect();
+            
+            setSelectionMenu({
+                x: rect.left - containerRect.left + (rect.width / 2),
+                y: rect.top - containerRect.top,
+                text: text
+            });
+        }
+    }, []);
+
+    const handleManualHighlight = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (selectionMenu) {
+            onToggleHighlight(selectionMenu.text, pageNumber);
+            setSelectionMenu(null);
+            window.getSelection()?.removeAllRanges();
+        }
+    };
+
+    useEffect(() => {
+        if (!isVisible || !pdfDocument || !canvasRef.current) return;
+        
+        let active = true;
+
+        const render = async () => {
+             if (!active) return;
+
+             try {
+                 if (renderTaskRef.current) {
+                     renderTaskRef.current.cancel();
+                     renderTaskRef.current = null;
+                 }
+
+                 const page = await pdfDocument.getPage(pageNumber);
+                 if (!active) return;
+
+                 const viewport = page.getViewport({ scale });
+                 const canvas = canvasRef.current;
+                 if (!canvas) return;
+
+                 const isCanvasValid = canvas.width === viewport.width && isRendered;
+
+                 if (!isCanvasValid) {
+                     canvas.height = viewport.height;
+                     canvas.width = viewport.width;
+                     const context = canvas.getContext('2d');
+                     
+                     const task = page.render({ canvasContext: context, viewport });
+                     renderTaskRef.current = task;
+
+                     await task.promise;
+                     
+                     if (active) {
+                         setIsRendered(true);
+                         renderTaskRef.current = null;
+                     }
+                 }
+
+                 if (!active) return;
+
+                 const textContent = await page.getTextContent();
+                 if (!active) return;
+
+                 if (textLayerRef.current) {
+                     textLayerRef.current.innerHTML = '';
+                     textLayerRef.current.style.width = `${viewport.width}px`;
+                     textLayerRef.current.style.height = `${viewport.height}px`;
+                     textLayerRef.current.style.setProperty('--scale-factor', `${scale}`);
+
+                     const textDivsFragment = document.createDocumentFragment();
+                     
+                     textContent.items.forEach((item: any) => {
+                         let tx;
+                         if (window.pdfjsLib.Util) {
+                             tx = window.pdfjsLib.Util.transform(viewport.transform, item.transform);
+                         } else {
+                             tx = multiplyTransform(viewport.transform, item.transform);
+                         }
+
+                         const fontHeight = Math.sqrt((tx[2] * tx[2]) + (tx[3] * tx[3]));
+                         const span = document.createElement('span');
+                         span.textContent = item.str;
+                         span.style.left = `${tx[4]}px`;
+                         span.style.top = `${tx[5] - fontHeight}px`;
+                         span.style.fontSize = `${fontHeight}px`;
+                         span.style.fontFamily = 'sans-serif';
+                         span.style.position = 'absolute';
+                         span.style.transform = `scaleX(${tx[0] / fontHeight})`;
+                         span.style.transformOrigin = '0% 0%';
+                         span.style.whiteSpace = 'pre';
+                         span.style.cursor = 'text';
+                         span.style.color = 'transparent';
+                         span.style.lineHeight = '1';
+                         
+                         textDivsFragment.appendChild(span);
+                     });
+                     
+                     textLayerRef.current.appendChild(textDivsFragment);
+                 }
+
+                 const newHighlights: HighlightRect[] = [];
+                 const items = textContent.items;
+                 
+                 const textsToProcess = new Set<string>();
+                 if (activeHighlight) textsToProcess.add(activeHighlight);
+                 savedHighlights.forEach(t => textsToProcess.add(t));
+                 
+                 const normalize = (str: string) => str.toLowerCase().replace(/[\s\p{P}]+/gu, '');
+
+                 const computeRects = (targetText: string) => {
+                    const isActive = targetText === activeHighlight;
+                    const isSaved = savedHighlights.includes(targetText);
+                    const type = isSaved ? 'saved' : 'active';
+                    const buttonLabel = isSaved ? '−' : '+';
+                    const searchStr = normalize(targetText);
+                    
+                    if (searchStr.length === 0) return;
+                    
+                    let fullString = "";
+                    const charToItemMap: number[] = [];
+                    items.forEach((item: any, itemIdx: number) => {
+                        const s = normalize(item.str);
+                        for(let i=0; i<s.length; i++) {
+                            fullString += s[i];
+                            charToItemMap.push(itemIdx);
+                        }
+                    });
+                    
+                    const matchIndex = fullString.indexOf(searchStr);
+                    if (matchIndex !== -1) {
+                        const startItemIdx = charToItemMap[matchIndex];
+                        const endItemIdx = charToItemMap[matchIndex + searchStr.length - 1];
+                        for(let i = startItemIdx; i <= endItemIdx; i++) {
+                            const item = items[i];
+                            const tx = item.transform;
+                            const x = tx[4]; const y = tx[5];
+                            const w = item.width; const h = item.height || Math.abs(tx[3]); 
+                            const pdfRect = [x, y, x + w, y + h];
+                            const viewRect = viewport.convertToViewportRectangle(pdfRect);
+                            
+                            const minX = Math.min(viewRect[0], viewRect[2]);
+                            const minY = Math.min(viewRect[1], viewRect[3]);
+                            const width = Math.abs(viewRect[2] - viewRect[0]);
+                            const height = Math.abs(viewRect[3] - viewRect[1]);
+
+                            const bgColor = type === 'saved' ? 'rgba(254, 243, 199, 0.4)' : 'rgba(59, 130, 246, 0.2)';
+                            
+                            newHighlights.push({
+                                style: {
+                                    left: minX, top: minY, width, height,
+                                    position: 'absolute', backgroundColor: bgColor,
+                                    mixBlendMode: 'multiply', pointerEvents: 'none',
+                                    zIndex: isActive ? 10 : 5
+                                },
+                                isStart: i === startItemIdx,
+                                type, text: targetText, buttonLabel
+                            });
+                        }
+                    }
+                 };
+                 textsToProcess.forEach(t => computeRects(t));
+                 setHighlights(newHighlights);
+
+             } catch (error: any) {
+                 if (error?.name !== 'RenderingCancelledException') {
+                     console.error("Page render error:", error);
+                 }
+             }
+        };
+
+        render();
+
+        return () => { 
+            active = false;
+            if (renderTaskRef.current) {
+                renderTaskRef.current.cancel();
+                renderTaskRef.current = null;
+            }
+        }
+
+    }, [isVisible, pdfDocument, scale, pageNumber, activeHighlight, savedHighlights]);
+
+    return (
+        <div 
+            ref={containerRef} 
+            className="relative mb-6 shadow-sm border border-brand-lightGrey dark:border-zinc-800 bg-brand-surface dark:bg-zinc-900 mx-auto group"
+            style={{ 
+                minHeight: '400px', 
+                maxWidth: 'fit-content'
+            }}
+            onMouseUp={handleMouseUp}
+        >
+            <canvas ref={canvasRef} className="block pointer-events-none" />
+            
+            <div 
+                ref={textLayerRef} 
+                className="absolute inset-0 z-0 selection:bg-brand-sky/20 selection:text-transparent print:hidden"
+            />
+            
+            <div className="absolute inset-0 pointer-events-none z-10">
+                {highlights.map((h, i) => (
+                    <div key={i} style={h.style}>
+                        {h.isStart && (
+                            <button 
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onToggleHighlight(h.text, pageNumber);
+                                }}
+                                className={`absolute -top-3 -left-3 flex h-5 w-5 items-center justify-center rounded-full border text-xs font-bold shadow-sm cursor-pointer pointer-events-auto transition-transform hover:scale-110 ${
+                                    h.buttonLabel === '−'
+                                        ? 'bg-brand-coral border-brand-coral text-white'
+                                        : 'bg-brand-teal border-brand-teal text-white'
+                                }`}
+                                title={h.buttonLabel === '−' ? 'Remove Highlight' : 'Save Highlight'}
+                            >
+                                {h.buttonLabel}
+                            </button>
+                        )}
+                    </div>
+                ))}
+            </div>
+
+            {selectionMenu && (
+                <div 
+                    className="absolute z-50 transform -translate-x-1/2 -translate-y-full"
+                    style={{ left: selectionMenu.x, top: selectionMenu.y - 10 }}
+                >
+                    <button
+                        onClick={handleManualHighlight}
+                        className="bg-brand-teal text-white text-xs font-medium px-2 py-1 rounded shadow-md hover:bg-brand-teal/90 flex items-center gap-1"
+                    >
+                        Highlight
+                    </button>
+                    <div className="w-2 h-2 bg-brand-teal rotate-45 transform origin-center mx-auto -mt-1 shadow-sm"></div>
+                </div>
+            )}
+
+            {!isRendered && isVisible && (
+                <div className="absolute inset-0 flex items-center justify-center text-brand-grey dark:text-zinc-500 bg-brand-bg dark:bg-zinc-800 animate-pulse z-20">
+                    <span>Loading Page {pageNumber}...</span>
+                </div>
+            )}
+        </div>
+    );
+});

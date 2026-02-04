@@ -1,0 +1,11 @@
+{
+  "name": "ThinkNotes",
+  "short_name": "ThinkNotes",
+  "description": "Your AI-powered second brain for research and synthesis.",
+  "id": "thinknotes-v1",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#eeecdd",
+  "theme_color": "#23596d",
+  "orientation": "any"
+}

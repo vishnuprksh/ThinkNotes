@@ -1,0 +1,209 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { PDFOutlineItem } from '../types';
+import { PDFPage } from './pdf/PDFPage';
+import { OutlineNode } from './pdf/OutlineNode';
+
+interface PDFViewerProps {
+  fileData: ArrayBuffer | null;
+  currentPage: number;
+  onPageChange: (page: number) => void;
+  totalPages: number;
+  activeHighlight?: { page: number; text: string };
+  savedHighlights?: Array<{ page: number; text: string }>;
+  onToggleHighlight: (text: string, page: number) => void;
+  outline?: PDFOutlineItem[];
+}
+
+export const PDFViewer: React.FC<PDFViewerProps> = ({ 
+  fileData, 
+  currentPage, 
+  onPageChange,
+  totalPages,
+  activeHighlight,
+  savedHighlights = [],
+  onToggleHighlight,
+  outline = []
+}) => {
+  const [scale, setScale] = useState(1.2);
+  const [pdfDocument, setPdfDocument] = useState<any>(null);
+  const [renderError, setRenderError] = useState<string | null>(null);
+  const [showOutline, setShowOutline] = useState(false);
+  
+  const pageRefs = useRef<{[key: number]: HTMLDivElement | null}>({});
+  const viewerContainerRef = useRef<HTMLDivElement>(null);
+  const lastScrolledPageRef = useRef<number>(currentPage);
+  
+  const isProgrammaticScrolling = useRef(false);
+
+  useEffect(() => {
+    if (window.innerWidth < 640) {
+        setScale(0.8);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!fileData) {
+      setPdfDocument(null);
+      return;
+    }
+    const loadPdf = async () => {
+      try {
+        const bufferCopy = fileData.slice(0);
+        const loadingTask = window.pdfjsLib.getDocument({ data: bufferCopy });
+        const pdf = await loadingTask.promise;
+        setPdfDocument(pdf);
+        setRenderError(null);
+      } catch (err) {
+        console.error("Error loading PDF:", err);
+        setRenderError("Failed to load PDF document.");
+      }
+    };
+    loadPdf();
+  }, [fileData]);
+
+  useEffect(() => {
+    if (currentPage === lastScrolledPageRef.current) {
+        return;
+    }
+
+    const el = pageRefs.current[currentPage];
+    if (el && viewerContainerRef.current) {
+        isProgrammaticScrolling.current = true;
+        el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        lastScrolledPageRef.current = currentPage;
+        
+        setTimeout(() => {
+            isProgrammaticScrolling.current = false;
+        }, 300);
+    }
+  }, [currentPage]);
+
+  const handlePageVisible = useCallback((pageNum: number) => {
+      if (isProgrammaticScrolling.current) return;
+      lastScrolledPageRef.current = pageNum;
+      onPageChange(pageNum);
+  }, [onPageChange]);
+
+  const registerPageRef = useCallback((pageNum: number, el: HTMLDivElement | null) => {
+      pageRefs.current[pageNum] = el;
+  }, []);
+
+  const handleJumpToPage = (pageNum: number) => {
+      onPageChange(pageNum);
+      if (window.innerWidth < 768) setShowOutline(false);
+  };
+
+  if (!fileData) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full text-brand-grey bg-brand-pdfBg border-r border-brand-lightGrey dark:text-zinc-500 dark:bg-zinc-900 dark:border-zinc-800">
+        <p>No PDF uploaded</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col h-full bg-brand-pdfBg dark:bg-zinc-950 relative">
+      <div className="flex items-center justify-between px-4 py-2 bg-brand-surface dark:bg-zinc-900 border-b border-brand-lightGrey dark:border-zinc-800 shadow-sm z-10 touch-manipulation">
+        <div className="flex items-center gap-2">
+            <button 
+                onClick={() => setShowOutline(!showOutline)}
+                className={`p-2 sm:p-1.5 rounded-md transition-colors ${showOutline ? 'bg-brand-teal text-white' : 'hover:bg-brand-lightGrey dark:hover:bg-zinc-800 text-brand-grey dark:text-zinc-400'}`}
+                title="Bookmarks / Outline"
+                disabled={!outline || outline.length === 0}
+            >
+                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
+                </svg>
+            </button>
+            <div className="w-px h-4 bg-brand-lightGrey dark:bg-zinc-800 mx-1"></div>
+
+          <button 
+            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+            disabled={currentPage <= 1}
+            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey dark:hover:bg-zinc-800 disabled:opacity-30 transition-colors"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4 text-brand-teal dark:text-zinc-300" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+            </svg>
+          </button>
+          <span className="text-xs text-brand-teal dark:text-zinc-300 font-medium w-20 text-center select-none">
+             Page {currentPage} / {totalPages}
+          </span>
+          <button 
+            onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+            disabled={currentPage >= totalPages}
+            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey dark:hover:bg-zinc-800 disabled:opacity-30 transition-colors"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4 text-brand-teal dark:text-zinc-300" viewBox="0 0 20 20" fill="currentColor">
+              <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+            </svg>
+          </button>
+        </div>
+        
+        <div className="flex items-center gap-2">
+           <button 
+            onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
+            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey dark:hover:bg-zinc-800 text-brand-grey dark:text-zinc-400"
+            title="Zoom Out"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
+            </svg>
+          </button>
+          <span className="text-xs text-brand-grey dark:text-zinc-400 w-12 text-center select-none">{Math.round(scale * 100)}%</span>
+           <button 
+            onClick={() => setScale(s => Math.min(3.0, s + 0.2))}
+            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey dark:hover:bg-zinc-800 text-brand-grey dark:text-zinc-400"
+            title="Zoom In"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div className="flex-1 flex overflow-hidden relative">
+          {showOutline && (
+              <div className="absolute top-0 left-0 bottom-0 w-64 bg-brand-surface dark:bg-zinc-900 border-r border-brand-lightGrey dark:border-zinc-800 shadow-xl z-20 flex flex-col animate-in slide-in-from-left duration-200">
+                  <div className="p-3 border-b border-brand-lightGrey dark:border-zinc-800 flex justify-between items-center bg-brand-bg/50 dark:bg-zinc-950/50">
+                      <span className="text-xs font-bold uppercase tracking-wider text-brand-grey dark:text-zinc-500">Table of Contents</span>
+                      <button onClick={() => setShowOutline(false)} className="text-brand-grey hover:text-brand-teal dark:text-zinc-500">
+                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                        </svg>
+                      </button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto p-2">
+                      {outline.length > 0 ? (
+                        outline.map((item, i) => <OutlineNode key={i} item={item} onJump={handleJumpToPage} />)
+                      ) : (
+                          <p className="p-4 text-xs text-brand-grey italic text-center">No bookmarks found.</p>
+                      )}
+                  </div>
+              </div>
+          )}
+
+          <div 
+            ref={viewerContainerRef}
+            className="flex-1 overflow-y-auto bg-brand-pdfBg dark:bg-zinc-950 p-4 transition-colors duration-300 text-center"
+          >
+            {pdfDocument && Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
+                <PDFPage 
+                    key={pageNum}
+                    pageNumber={pageNum}
+                    pdfDocument={pdfDocument}
+                    scale={scale}
+                    activeHighlight={activeHighlight?.page === pageNum ? activeHighlight.text : undefined}
+                    savedHighlights={savedHighlights.filter(h => h.page === pageNum).map(h => h.text)}
+                    onToggleHighlight={onToggleHighlight}
+                    registerPageRef={registerPageRef}
+                    onVisible={handlePageVisible}
+                />
+            ))}
+            {renderError && <div className="p-2 text-red-500 text-sm">{renderError}</div>}
+          </div>
+      </div>
+    </div>
+  );
+};
