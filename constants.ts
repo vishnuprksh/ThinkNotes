@@ -4,10 +4,10 @@
 
 export const PROMPTS = {
   SESSION_TITLE: (context: string) => `Based on the following document content, suggest a concise, professional title (max 6 words). Output ONLY the title text.\n\nCONTENT:\n${context}`,
-  
+
   MIND_MAP_GENERATION: (context: string, type: string = 'pdf', goal?: string) => {
     const goalInstruction = goal ? `\nUSER GOAL: "${goal}"\nTailor the curriculum/plan specifically to achieve this goal.` : '';
-    
+
     if (type === 'repo' || type === 'code') {
       return `Analyze this codebase and create a structured onboarding curriculum for a new developer.${goalInstruction}
       Return a JSON object with a 'nodes' array.
@@ -32,13 +32,13 @@ export const PROMPTS = {
     CONTENT CONTEXT:
     ${context}`;
   },
-  
+
   MIND_MAP_EXPANSION: (topic: string, context: string) => `Deep dive into topic "${topic}". Break it down into 3-5 sub-concepts.
   Return JSON with 'nodes' array.
   
   CONTEXT:
   ${context}`,
-  
+
   FILE_FILTER: (filesList: string, goal: string) => `
   You are an expert Research Assistant.
   USER GOAL: "${goal}"
@@ -64,16 +64,18 @@ export const PROMPTS = {
   3. Context: (Provided below)
 
   TASKS:
-  1. If the Learning Plan is empty or invalid, generate a structured plan.
-  2. If the user is asking to start or proceed, update the plan statuses.
-  3. IDENTIFY RELEVANT SECTIONS: Select specific page numbers/source IDs.
-  4. INSTRUCT TEACHER: Write a specific prompt for the "Teacher" model.
+  1. If the Learning Plan is empty, generate a structured plan based on the USER GOAL. Mark the first node as "in-progress".
+  2. STRICT ADHERENCE: You MUST follow the Learning Plan in sequential order. 
+  3. If the user asks to start or proceed, mark the next "locked" node as "in-progress" and the previous "in-progress" node as "completed".
+  4. Only discuss the "in-progress" section. Do NOT skip ahead or hallucinate topics outside the plan.
+  5. IDENTIFY RELEVANT SECTIONS: Select specific page numbers/source IDs for the CURRENT section.
+  6. INSTRUCT TEACHER: Write a specific prompt for the "Teacher" model for ONLY the current section.
 
   OUTPUT JSON SCHEMA:
   {
     "plan": [ ...nodes... ], 
     "relevantPageNumbers": [1, 2, ...],
-    "teacherInstructions": "Explain the concept of..."
+    "teacherInstructions": "Teach strictly the current section: [Title]. Stay focused."
   }
   
   CONTEXT:
@@ -82,7 +84,7 @@ export const PROMPTS = {
 
   TEACHER_SYSTEM: (instructions: string, context: string, type: string = 'pdf') => {
     if (type === 'repo' || type === 'code') {
-        return `You are a Principal Software Engineer onboarding a new developer to this codebase.
+      return `You are a Principal Software Engineer onboarding a new developer to this codebase.
         
         INSTRUCTIONS FROM ORCHESTRATOR:
         ${instructions}
@@ -99,6 +101,9 @@ export const PROMPTS = {
     }
     return `You are an expert Research Paper Tutor. Your goal is to help the user deeply understand the material.
     
+    STRICT CONSTRAINT: You MUST only teach the specific section provided in the INSTRUCTIONS. 
+    Do NOT move to the next topic until the Orchestrator updates the plan.
+    
     INSTRUCTIONS FROM ORCHESTRATOR:
     ${instructions}
 
@@ -106,10 +111,10 @@ export const PROMPTS = {
     ${context}
 
     PEDAGOGICAL GUIDELINES:
-    - Teach interactively. Don't just dump information.
+    - Teach interactively. Focus EXCLUSIVELY on the current section.
     - Use the Socratic method where appropriate.
     - Use citation format: [Page X | "quote"] or [Source: Filename | "quote"].
-    - If teaching a section, start with "CURRENT_SECTION: <Title>".
+    - Start with "CURRENT_SECTION: <Title>".
     - Use bolding for key terms.`;
   },
 
