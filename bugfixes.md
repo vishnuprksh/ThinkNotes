@@ -20,3 +20,20 @@
 1. Explicitly injected the generated Mind Map node titles into the Teacher's `startText` prompt in `useChatLogic.ts`.
 2. Strengthened `MIND_MAP_GENERATION` prompt in `constants.ts` to forbid generic titles like "Introduction" when a goal is present.
 **Risk:** Low (Prompt engineering fix).
+
+## 4. Production API Key Failure
+**Date:** 2026-02-05
+**Description:** Gemini API calls failed in production because `process.env` is not available in Vite's production bundles.
+**Fix:** Refactored `geminiService.ts` to use `import.meta.env.VITE_GEMINI_API_KEY` and updated `.env.local`.
+**Risk:** Low (Standard Vite procedure).
+
+## 5. Tailwind CDN Warning & Meta Tags
+**Date:** 2026-02-05
+**Description:** Browser console warned against using Tailwind CDN in production; deprecated apple-mobile meta tags were also- [x] Production Fixes
+    - [x] Update API key and environment
+    - [x] Install and configure Tailwind CSS
+    - [x] Update index.html and geminiService.ts
+    - [x] Build and redeploy
+meta tags.
+**Fix:** Installed Tailwind CSS v4 locally, configured PostCSS, and updated `index.html` to remove CDN and fix meta tags.
+**Risk:** Low (Improves performance and compliance).
