@@ -1,7 +1,21 @@
 @import "tailwindcss";
+
 @theme {
-  --dark-mode: class;
+    --color-brand-bg: #fafafa;
+    --color-brand-surface: #ffffff;
+    --color-brand-pdfBg: #f4f4f5;
+    --color-brand-teal: #18181b;
+    --color-brand-grey: #71717a;
+    --color-brand-lightGrey: #e4e4e7;
+    --color-brand-sky: #3b82f6;
+    --color-brand-coral: #f43f5e;
+    --color-brand-peach: #fef3c7;
+    --color-brand-darkRed: #be123c;
+
+    --dark-mode: selector(.dark);
 }
+
+@variant dark (&:where(.dark, .dark *));
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Merriweather:wght@300;400;700&display=swap');
 
