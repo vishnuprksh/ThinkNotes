@@ -24,23 +24,23 @@ const processOutlineNodes = async (pdfDoc: any, items: any[]): Promise<PDFOutlin
           dest = await pdfDoc.getDestination(dest);
         }
         if (Array.isArray(dest) && dest.length > 0) {
-           const destRef = dest[0];
-           if (typeof destRef === 'object' && destRef !== null) {
-               const pageIndex = await pdfDoc.getPageIndex(destRef);
-               if (typeof pageIndex === 'number' && pageIndex >= 0) {
-                   pageNumber = pageIndex + 1; 
-               }
-           } else if (Number.isInteger(destRef)) {
-               pageNumber = destRef + 1;
-           }
+          const destRef = dest[0];
+          if (typeof destRef === 'object' && destRef !== null) {
+            const pageIndex = await pdfDoc.getPageIndex(destRef);
+            if (typeof pageIndex === 'number' && pageIndex >= 0) {
+              pageNumber = pageIndex + 1;
+            }
+          } else if (Number.isInteger(destRef)) {
+            pageNumber = destRef + 1;
+          }
         }
       } catch (e) {
-         console.debug("Failed to resolve outline item destination:", item.title, e);
+        console.debug("Failed to resolve outline item destination:", item.title, e);
       }
     }
 
-    const children = item.items && item.items.length > 0 
-      ? await processOutlineNodes(pdfDoc, item.items) 
+    const children = item.items && item.items.length > 0
+      ? await processOutlineNodes(pdfDoc, item.items)
       : [];
 
     result.push({
@@ -54,67 +54,72 @@ const processOutlineNodes = async (pdfDoc: any, items: any[]): Promise<PDFOutlin
 };
 
 export const createDocumentAssetFromPDF = async (file: File): Promise<DocumentAsset> => {
-    const arrayBuffer = await file.arrayBuffer();
-    try {
-        // We do a "light" read first just to get page count, but full text extraction is part of the asset now
-        // To support "Start Session" flow, we might extract immediately or delay.
-        // For now, let's extract immediately as per original design, but return DocumentAsset structure.
-        
-        const bufferForExtraction = arrayBuffer.slice(0);
-        const loadingTask = window.pdfjsLib.getDocument({ data: new Uint8Array(bufferForExtraction) });
-        const pdf = await loadingTask.promise;
-        const numPages = pdf.numPages;
-        
-        const pages: PDFPageData[] = [];
-        const chunkSize = 5; // Conservative chunking
+  const arrayBuffer = await file.arrayBuffer();
+  try {
+    // We do a "light" read first just to get page count, but full text extraction is part of the asset now
+    // To support "Start Session" flow, we might extract immediately or delay.
+    // For now, let's extract immediately as per original design, but return DocumentAsset structure.
 
-        for (let i = 1; i <= numPages; i += chunkSize) {
-            const chunkPromises = [];
-            for (let j = 0; j < chunkSize && (i + j) <= numPages; j++) {
-                const pageNum = i + j;
-                chunkPromises.push(
-                    pdf.getPage(pageNum).then(async (page: any) => {
-                        const textContent = await page.getTextContent();
-                        const text = textContent.items.map((item: any) => item.str).join(' ');
-                        return { pageNumber: pageNum, text, sourceId: file.name };
-                    })
-                );
-            }
-            const chunkResults = await Promise.all(chunkPromises);
-            pages.push(...chunkResults);
-        }
-        
-        pages.sort((a, b) => a.pageNumber - b.pageNumber);
+    const bufferForExtraction = arrayBuffer.slice(0);
+    const loadingTask = window.pdfjsLib.getDocument({ data: new Uint8Array(bufferForExtraction) });
+    const pdf = await loadingTask.promise;
+    const numPages = pdf.numPages;
 
-        if (pdf.destroy) pdf.destroy();
+    const outlineNodes = await pdf.getOutline();
+    const outline = await processOutlineNodes(pdf, outlineNodes);
 
-        return {
-            id: Date.now().toString() + Math.random().toString(),
-            name: file.name,
-            type: 'pdf',
-            pageCount: numPages,
-            pages: pages,
-            fileData: arrayBuffer,
-            isIndexed: true // Default to indexed if explicitly uploaded
-        };
+    const pages: PDFPageData[] = [];
+    const chunkSize = 5; // Conservative chunking
 
-    } catch (error) {
-        console.error("Error parsing PDF:", error);
-        throw new Error("Failed to parse PDF file.");
+    for (let i = 1; i <= numPages; i += chunkSize) {
+      const chunkPromises = [];
+      for (let j = 0; j < chunkSize && (i + j) <= numPages; j++) {
+        const pageNum = i + j;
+        chunkPromises.push(
+          pdf.getPage(pageNum).then(async (page: any) => {
+            const textContent = await page.getTextContent();
+            const text = textContent.items.map((item: any) => item.str).join(' ');
+            return { pageNumber: pageNum, text, sourceId: file.name };
+          })
+        );
+      }
+      const chunkResults = await Promise.all(chunkPromises);
+      pages.push(...chunkResults);
     }
+
+    pages.sort((a, b) => a.pageNumber - b.pageNumber);
+
+    if (pdf.destroy) pdf.destroy();
+
+    return {
+      id: Date.now().toString() + Math.random().toString(),
+      name: file.name,
+      type: 'pdf',
+      pageCount: numPages,
+      pages: pages,
+      fileData: arrayBuffer,
+      isIndexed: true, // Default to indexed if explicitly uploaded
+      outline: outline
+    };
+
+  } catch (error) {
+    console.error("Error parsing PDF:", error);
+    throw new Error("Failed to parse PDF file.");
+  }
 }
 
 export const extractTextFromPDF = async (file: File): Promise<PDFDocumentData> => {
-    const asset = await createDocumentAssetFromPDF(file);
-    return {
-        sourceType: 'pdf',
-        fileName: asset.name,
-        totalPages: asset.pageCount || 0,
-        pages: asset.pages || [],
-        fileData: asset.fileData || null,
-        documents: [asset],
-        activeDocumentId: asset.id
-    };
+  const asset = await createDocumentAssetFromPDF(file);
+  return {
+    sourceType: 'pdf',
+    fileName: asset.name,
+    totalPages: asset.pageCount || 0,
+    pages: asset.pages || [],
+    fileData: asset.fileData || null,
+    documents: [asset],
+    activeDocumentId: asset.id,
+    outline: asset.outline
+  };
 }
 
 export const downloadHighlightedPDF = async (
@@ -141,58 +146,58 @@ export const downloadHighlightedPDF = async (
     for (const pageNumStr of Object.keys(highlightsByPage)) {
       const pageNum = parseInt(pageNumStr);
       const pageHighlights = highlightsByPage[pageNum];
-      
+
       const pdfJsPage = await pdfJsDoc.getPage(pageNum);
       const textContent = await pdfJsPage.getTextContent();
       const items = textContent.items;
 
       let fullString = "";
       const charToItemMap: number[] = [];
-      
+
       items.forEach((item: any, itemIdx: number) => {
-          const s = normalize(item.str);
-          for(let i=0; i<s.length; i++) {
-              fullString += s[i];
-              charToItemMap.push(itemIdx);
-          }
+        const s = normalize(item.str);
+        for (let i = 0; i < s.length; i++) {
+          fullString += s[i];
+          charToItemMap.push(itemIdx);
+        }
       });
 
       if (pageNum - 1 >= pages.length) continue;
       const pdfLibPage = pages[pageNum - 1];
 
       for (const targetText of pageHighlights) {
-          const searchStr = normalize(targetText);
-          if (searchStr.length === 0) continue;
+        const searchStr = normalize(targetText);
+        if (searchStr.length === 0) continue;
 
-          const matchIndex = fullString.indexOf(searchStr);
-          
-          if (matchIndex !== -1) {
-              const startItemIdx = charToItemMap[matchIndex];
-              const endItemIdx = charToItemMap[matchIndex + searchStr.length - 1];
-              
-              for(let i = startItemIdx; i <= endItemIdx; i++) {
-                  const item = items[i];
-                  const tx = item.transform;
-                  const x = tx[4];
-                  const y = tx[5]; 
-                  const w = item.width;
-                  const h = item.height || Math.abs(tx[3]);
-                  
-                  pdfLibPage.drawRectangle({
-                      x,
-                      y, 
-                      width: w,
-                      height: h,
-                      color: rgb(1, 1, 0),
-                      opacity: 0.4,
-                  });
-              }
+        const matchIndex = fullString.indexOf(searchStr);
+
+        if (matchIndex !== -1) {
+          const startItemIdx = charToItemMap[matchIndex];
+          const endItemIdx = charToItemMap[matchIndex + searchStr.length - 1];
+
+          for (let i = startItemIdx; i <= endItemIdx; i++) {
+            const item = items[i];
+            const tx = item.transform;
+            const x = tx[4];
+            const y = tx[5];
+            const w = item.width;
+            const h = item.height || Math.abs(tx[3]);
+
+            pdfLibPage.drawRectangle({
+              x,
+              y,
+              width: w,
+              height: h,
+              color: rgb(1, 1, 0),
+              opacity: 0.4,
+            });
           }
+        }
       }
     }
 
     const pdfBytes = await pdfLibDoc.save();
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const blob = new Blob([pdfBytes as any], { type: 'application/pdf' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'highlighted_research_paper.pdf';

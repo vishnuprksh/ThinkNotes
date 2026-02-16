@@ -32,6 +32,7 @@ export interface DocumentAsset {
   language?: string;
   isIndexed?: boolean; // If selected by AI for the session
   isProcessing?: boolean;
+  outline?: PDFOutlineItem[];
 }
 
 export interface PDFDocumentData {
