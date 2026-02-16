@@ -192,25 +192,26 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
     return (
         <div className="flex flex-col h-full bg-brand-surface dark:bg-zinc-950 border-r border-brand-lightGrey dark:border-zinc-800">
             {/* Tabs */}
-            <div className="px-4 py-2 border-b border-brand-lightGrey dark:border-zinc-800 bg-brand-surface dark:bg-zinc-950 z-10">
-                <div className="max-w-3xl mx-auto w-full flex items-center justify-between">
-                    <div className="flex gap-4 text-xs font-medium overflow-x-auto no-scrollbar">
+            {/* Tabs */}
+            <div className="px-4 pt-3 pb-0 bg-brand-surface dark:bg-zinc-950 z-10 sticky top-0 backdrop-blur-sm bg-opacity-90 dark:bg-opacity-90">
+                <div className="max-w-3xl mx-auto w-full flex items-center justify-between border-b border-brand-lightGrey dark:border-zinc-800">
+                    <div className="flex gap-6 text-sm font-medium overflow-x-auto no-scrollbar">
                         {['chat', (showFilesTab ? 'files' : ''), ...(viewMode === 'single' ? ['plan'] : []), 'highlights', 'notes', 'summary'].filter(Boolean).map((tab) => (
                             <button
                                 key={tab}
                                 onClick={() => setActiveTab(tab as any)}
-                                className={`pb-2 border-b-2 transition-colors whitespace-nowrap capitalize flex items-center gap-2 ${activeTab === tab ? 'border-brand-teal text-brand-teal dark:border-white dark:text-white' : 'border-transparent text-brand-grey hover:text-brand-teal dark:text-zinc-500 dark:hover:text-zinc-300'}`}
+                                className={`pb-3 border-b-2 transition-all whitespace-nowrap capitalize flex items-center gap-2 ${activeTab === tab ? 'border-brand-primary text-brand-primary dark:border-brand-secondary dark:text-brand-secondary' : 'border-transparent text-brand-grey hover:text-brand-teal dark:text-zinc-500 dark:hover:text-zinc-300'}`}
                             >
                                 {tab}
-                                {tab === 'plan' && mindMap.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-brand-teal dark:bg-white"></span>}
+                                {tab === 'plan' && mindMap.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-brand-primary dark:bg-brand-secondary"></span>}
                                 {tab === 'highlights' && savedHighlights.length > 0 && <span className="bg-brand-lightGrey dark:bg-zinc-800 text-brand-teal dark:text-zinc-300 text-[10px] px-1.5 rounded-full">{savedHighlights.length}</span>}
                                 {tab === 'notes' && notes.length > 0 && <span className="bg-brand-lightGrey dark:bg-zinc-800 text-brand-teal dark:text-zinc-300 text-[10px] px-1.5 rounded-full">{notes.length}</span>}
                             </button>
                         ))}
                     </div>
                     {activeTab === 'chat' && (
-                        <button onClick={onNewChat} className="p-1.5 text-brand-grey hover:text-brand-teal rounded-md transition-all shrink-0 ml-2" title="New Chat">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                        <button onClick={onNewChat} className="p-2 text-brand-grey hover:text-brand-primary dark:hover:text-brand-secondary rounded-full hover:bg-brand-lightGrey/50 transition-all shrink-0 ml-2 mb-2" title="New Chat">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                         </button>
                     )}
                 </div>
@@ -241,14 +242,14 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                 </div>
                             )}
                             {messages.map((msg) => (
-                                <div key={msg.id} className={`flex flex-col ${msg.role === MessageRole.USER ? 'items-end' : 'items-start'} animate-in slide-in-from-bottom-2 fade-in duration-300`}>
-                                    <div className={`text-[10px] mb-1 font-medium uppercase tracking-wider ${msg.role === MessageRole.USER ? 'text-brand-grey dark:text-zinc-500 mr-1' : 'text-brand-teal dark:text-zinc-400 ml-1'}`}>
+                                <div key={msg.id} className={`flex flex-col ${msg.role === MessageRole.USER ? 'items-end' : 'items-start'} animate-in slide-in-from-bottom-2 fade-in duration-300 group`}>
+                                    <div className={`text-[10px] mb-1 font-semibold uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity ${msg.role === MessageRole.USER ? 'text-brand-grey dark:text-zinc-500 mr-1' : 'text-brand-primary dark:text-brand-secondary ml-1'}`}>
                                         {msg.role === MessageRole.USER ? 'You' : 'ThinkNotes'}
                                     </div>
                                     {msg.role === MessageRole.MODEL ? (
-                                        <div className="w-full pl-0 pr-2"><MessageContent text={msg.text} /></div>
+                                        <div className="w-full pl-0 pr-4"><MessageContent text={msg.text} /></div>
                                     ) : (
-                                        <div className="bg-brand-lightGrey/50 dark:bg-zinc-800 text-brand-teal dark:text-zinc-100 px-4 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-sm">{msg.text}</div>
+                                        <div className="bg-brand-bg dark:bg-zinc-800 text-brand-teal dark:text-zinc-100 px-5 py-3 rounded-2xl rounded-tr-sm max-w-[85%] text-sm leading-relaxed shadow-sm border border-brand-lightGrey dark:border-zinc-700">{msg.text}</div>
                                     )}
                                 </div>
                             ))}
@@ -273,13 +274,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                     type="text"
                                     value={input}
                                     onChange={(e) => setInput(e.target.value)}
-                                    placeholder={messages.length === 0 ? "What's your goal for this session? (max 80 chars)" : "Type a message..."}
+                                    placeholder={messages.length === 0 ? "What's your goal for this session?" : "Type a message..."}
                                     maxLength={messages.length === 0 ? 80 : undefined}
-                                    className="w-full bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 placeholder-brand-grey border border-brand-lightGrey dark:border-zinc-700 rounded-lg py-3 pl-4 pr-12 text-sm focus:outline-none focus:ring-1 focus:ring-brand-teal transition-all shadow-sm"
+                                    className="w-full bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 placeholder-brand-grey border border-brand-lightGrey dark:border-zinc-700 rounded-xl py-4 pl-5 pr-14 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all shadow-sm"
                                     disabled={isLoading || isMindMapLoading}
                                 />
-                                <button type="submit" disabled={!input.trim() || isLoading || isMindMapLoading} className="absolute right-2 top-2 p-1.5 text-brand-grey hover:text-brand-teal disabled:opacity-30 transition-colors">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clipRule="evenodd" /></svg>
+                                <button type="submit" disabled={!input.trim() || isLoading || isMindMapLoading} className="absolute right-2 top-2 p-2 text-brand-grey hover:text-brand-primary dark:hover:text-brand-secondary disabled:opacity-30 transition-colors">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clipRule="evenodd" /></svg>
                                 </button>
                             </form>
                         </div>
