@@ -10,5 +10,6 @@ export const APP_CONFIG = {
     messagingSenderId: "696124371972",
     appId: "1:696124371972:web:12663ad488461061e5b151",
     measurementId: "G-PLD0DEH5HJ"
-  }
+  },
+  GEMINI_API_KEY: import.meta.env.VITE_GEMINI_API_KEY || ""
 };
