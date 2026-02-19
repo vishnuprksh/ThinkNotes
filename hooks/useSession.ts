@@ -336,6 +336,20 @@ export const useSession = (user: User | null) => {
         handleSendMessage(goal);
     }, [handleSendMessage]);
 
+    const handleGenerateLearningPlan = useCallback(async (goal: string) => {
+        if (!pdfData) return;
+        setIsMindMapLoading(true);
+        setSessionGoal(goal);
+        try {
+            const nodes = await generateMindMap(pdfData.pages, pdfData.sourceType, goal);
+            setMindMap(nodes);
+        } catch (e) {
+            console.error("Generate learning plan failed", e);
+        } finally {
+            setIsMindMapLoading(false);
+        }
+    }, [pdfData]);
+
 
     const handleMindMapNodeClick = useCallback((node: MindMapNode) => {
         const updateTree = (nodes: MindMapNode[]): MindMapNode[] => {
@@ -664,6 +678,7 @@ export const useSession = (user: User | null) => {
             createNote,
             enterBrainstormMode,
             downloadPDF,
+            generateLearningPlan: handleGenerateLearningPlan,
             clearSession: () => {
                 setPdfData(null);
                 setMessages([]);

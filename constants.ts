@@ -11,7 +11,9 @@ export const PROMPTS = {
     if (type === 'repo' || type === 'code') {
       return `Analyze this codebase and create a structured onboarding curriculum for a new developer.${goalInstruction}
       Return a JSON object with a 'nodes' array.
-      Each node: { id, title, description (max 15 words), pageNumber }.
+      Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
+      - pageNumber: the starting page/source index for this section.
+      - pageEnd: the ending page/source index for this section (inclusive). Must be >= pageNumber.
       
       MANDATORY CURRICULUM ORDER:
       1. **Project Overview**: High-level summary. What does this repo do? What is the tech stack?
@@ -25,9 +27,12 @@ export const PROMPTS = {
       CONTENT CONTEXT:
       ${context}`;
     }
-    return `Create a structured learning plan (Mind Map) for this content.${goalInstruction}
+    return `Create a structured learning plan for this content.${goalInstruction}
     Return a JSON object with a 'nodes' array.
-    Each node: { id, title, description (max 15 words), pageNumber }.
+    Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
+    - pageNumber: the starting page of the document section this topic covers.
+    - pageEnd: the ending page of the document section this topic covers (inclusive). Must be >= pageNumber.
+    Each section should map to a specific range of pages in the document.
     
     CONTENT CONTEXT:
     ${context}`;

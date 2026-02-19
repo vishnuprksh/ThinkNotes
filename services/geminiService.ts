@@ -118,6 +118,7 @@ export const generateMindMap = async (pages: PDFPageData[], sourceType: string =
                   title: { type: Type.STRING },
                   description: { type: Type.STRING },
                   pageNumber: { type: Type.NUMBER },
+                  pageEnd: { type: Type.NUMBER },
                 },
                 required: ["id", "title", "description", "pageNumber"]
               }
@@ -173,6 +174,7 @@ export const expandMindMapNode = async (
                   title: { type: Type.STRING },
                   description: { type: Type.STRING },
                   pageNumber: { type: Type.NUMBER },
+                  pageEnd: { type: Type.NUMBER },
                 },
                 required: ["id", "title", "description", "pageNumber"]
               }

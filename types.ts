@@ -90,6 +90,7 @@ export interface MindMapNode {
   title: string;
   description: string;
   pageNumber: number;
+  pageEnd?: number;
   children: MindMapNode[];
   status: 'locked' | 'unlocked' | 'in-progress' | 'completed';
 }

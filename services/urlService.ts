@@ -1,6 +1,6 @@
 
 import { PDFDocumentData, PDFPageData, PDFOutlineItem } from '../types';
-import { GoogleGenAI } from "@google/genai";
+
 import { APP_CONFIG } from '../config';
 
 /**
@@ -167,46 +167,39 @@ export const scrapeUrl = async (url: string): Promise<PDFDocumentData> => {
 };
 
 export const scrapeYoutubeVideo = async (url: string): Promise<PDFDocumentData> => {
-    const apiKey = APP_CONFIG.GEMINI_API_KEY;
-    if (!apiKey) {
-        throw new Error("Authentication failed: API Key missing.");
-    }
-
     try {
-        const ai = new GoogleGenAI({ apiKey });
-        const model = 'gemini-3-flash-preview';
+        const serviceUrl = APP_CONFIG.SCRAPER_SERVICE_URL;
+        if (!serviceUrl) {
+            throw new Error("Scraper service URL configuration is missing.");
+        }
 
-        const response = await ai.models.generateContent({
-            model,
-            contents: [
-                {
-                    role: 'user',
-                    parts: [
-                        {
-                            text: `Retrieve the full transcript for the YouTube video at this URL: ${url}. 
-              
-              Strict Requirements:
-              1. Search specifically for the complete transcript or closed captions text.
-              2. Output ONLY the transcript text in Markdown.
-              3. Do NOT generate a summary, overview, or description.
-              4. If the transcript is not available, output exactly: "ERROR: NO_TRANSCRIPT_FOUND"`,
-                        },
-                    ],
-                },
-            ],
-            config: {
-                tools: [{ googleSearch: {} }]
-            }
+        const fetchUrl = new URL(serviceUrl);
+        fetchUrl.searchParams.set('url', url);
+        fetchUrl.searchParams.set('type', 'youtube');
+
+        const response = await fetch(fetchUrl.toString(), {
+            method: 'GET',
+            mode: 'cors',
         });
 
-        const fullText = response.text;
+        if (!response.ok) {
+            const errText = await response.text().catch(() => '');
+            if (response.status === 404) {
+                throw new Error("No transcript found for this video.");
+            }
+            throw new Error(`YouTube service error (${response.status}): ${errText}`);
+        }
 
-        if (!fullText || fullText.includes("ERROR: NO_TRANSCRIPT_FOUND") || fullText.length < 50) {
-            throw new Error("Could not retrieve a valid transcript.");
+        const data = await response.json();
+        const markdownText = data.markdown || "";
+        const pageTitle = data.title || "YouTube Transcript";
+
+        if (!markdownText || markdownText.length < 50) {
+            throw new Error('Retrieved transcript is too sparse/empty.');
         }
 
         const charsPerPage = 3500;
-        const totalLength = fullText.length;
+        const totalLength = markdownText.length;
         const totalPages = Math.max(1, Math.ceil(totalLength / charsPerPage));
         const pages: PDFPageData[] = [];
 
@@ -215,14 +208,14 @@ export const scrapeYoutubeVideo = async (url: string): Promise<PDFDocumentData> 
             const end = Math.min(start + charsPerPage, totalLength);
             pages.push({
                 pageNumber: i + 1,
-                text: fullText.substring(start, end)
+                text: markdownText.substring(start, end)
             });
         }
 
         return {
             sourceType: 'youtube',
             url: url,
-            fileName: `YouTube Transcript`,
+            fileName: pageTitle,
             totalPages: totalPages,
             pages: pages,
             fileData: null,
@@ -231,6 +224,6 @@ export const scrapeYoutubeVideo = async (url: string): Promise<PDFDocumentData> 
 
     } catch (error) {
         console.error("YouTube transcription failed:", error);
-        throw new Error("YouTube transcription failed: Could not retrieve a valid transcript.");
+        throw new Error(`YouTube transcription failed: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
 };

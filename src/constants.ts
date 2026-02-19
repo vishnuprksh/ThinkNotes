@@ -1,7 +1,7 @@
 
 export const PROMPTS = {
   SESSION_TITLE: (context: string) => `Based on the following document content, suggest a concise, professional title (max 6 words). Output ONLY the title text.\n\nCONTENT:\n${context}`,
-  
+
   GOAL_REFINEMENT: (goal: string, filesList: string) => `
   You are an expert Research Planner.
   
@@ -45,7 +45,7 @@ export const PROMPTS = {
     }
 
     if (goal) {
-        return `
+      return `
     You are an expert Curriculum Designer and Research Assistant.
     
     USER GOAL: "${goal}"
@@ -84,13 +84,13 @@ export const PROMPTS = {
     CONTENT CONTEXT:
     ${context}`;
   },
-  
+
   MIND_MAP_EXPANSION: (topic: string, context: string) => `Deep dive into topic "${topic}". Break it down into 3-5 sub-concepts.
   Return JSON with 'nodes' array.
   
   CONTEXT:
   ${context}`,
-  
+
   FILE_FILTER: (filesList: string, goal: string) => `
   You are an expert Research Assistant.
   USER GOAL: "${goal}"
@@ -137,7 +137,7 @@ export const PROMPTS = {
 
   TEACHER_SYSTEM: (instructions: string, context: string, type: string = 'pdf') => {
     if (type === 'repo' || type === 'code') {
-        return `You are a Principal Software Engineer onboarding a new developer to this codebase.
+      return `You are a Principal Software Engineer onboarding a new developer to this codebase.
         
         INSTRUCTIONS FROM ORCHESTRATOR:
         ${instructions}

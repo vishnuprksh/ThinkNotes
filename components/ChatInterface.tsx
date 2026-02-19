@@ -44,8 +44,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
 
     const [input, setInput] = useState('');
     const [noteInput, setNoteInput] = useState('');
-    const [activeTab, setActiveTab] = useState<'chat' | 'files' | 'plan' | 'highlights' | 'notes' | 'summary'>('chat');
+    const [activeTab, setActiveTab] = useState<'chat' | 'files' | 'plan' | 'highlights' | 'notes' | 'summary'>('plan');
     const scrollRef = useRef<HTMLDivElement>(null);
+    const [planGoalInput, setPlanGoalInput] = useState('');
 
     useEffect(() => {
         if (activeTab === 'chat' && scrollRef.current) {
@@ -196,7 +197,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             <div className="px-4 pt-3 pb-0 bg-brand-surface dark:bg-zinc-950 z-10 sticky top-0 backdrop-blur-sm bg-opacity-90 dark:bg-opacity-90">
                 <div className="max-w-3xl mx-auto w-full flex items-center justify-between border-b border-brand-lightGrey dark:border-zinc-800">
                     <div className="flex gap-6 text-sm font-medium overflow-x-auto no-scrollbar">
-                        {['chat', (showFilesTab ? 'files' : ''), ...(viewMode === 'single' ? ['plan'] : []), 'highlights', 'notes', 'summary'].filter(Boolean).map((tab) => (
+                        {[...(viewMode === 'single' ? ['plan'] : []), 'chat', (showFilesTab ? 'files' : ''), 'highlights', 'notes', 'summary'].filter(Boolean).map((tab) => (
                             <button
                                 key={tab}
                                 onClick={() => setActiveTab(tab as any)}
@@ -346,12 +347,41 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
 
             {/* PLAN TAB */}
             {activeTab === 'plan' && viewMode === 'single' && (
-                <MindMapViewer
-                    nodes={mindMap}
-                    onNodeClick={(node) => { actions.handleMindMapNodeClick(node); setActiveTab('chat'); }}
-                    onExpandNode={actions.handleExpandMindMapNode}
-                    isLoading={isMindMapLoading}
-                />
+                pdfData && mindMap.length === 0 && !isMindMapLoading ? (
+                    <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center bg-brand-surface dark:bg-zinc-950">
+                        <div className="w-16 h-16 bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 dark:from-indigo-900/30 dark:to-violet-900/30 rounded-2xl flex items-center justify-center mb-6">
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-primary dark:text-brand-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                            </svg>
+                        </div>
+                        <h3 className="text-lg font-semibold text-brand-teal dark:text-zinc-100 mb-2">Create a Learning Plan</h3>
+                        <p className="text-sm text-brand-grey dark:text-zinc-500 max-w-sm mb-6">Tell me your goal and I'll build a structured plan from your document.</p>
+                        <form onSubmit={(e) => { e.preventDefault(); if (planGoalInput.trim()) { actions.generateLearningPlan(planGoalInput.trim()); setPlanGoalInput(''); } }} className="w-full max-w-md">
+                            <input
+                                type="text"
+                                value={planGoalInput}
+                                onChange={(e) => setPlanGoalInput(e.target.value)}
+                                placeholder="e.g. Learn the key concepts in this paper"
+                                maxLength={120}
+                                className="w-full bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 placeholder-brand-grey border border-brand-lightGrey dark:border-zinc-700 rounded-xl py-3 px-5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all shadow-sm mb-3"
+                            />
+                            <button
+                                type="submit"
+                                disabled={!planGoalInput.trim()}
+                                className="w-full px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-brand-primary to-brand-secondary hover:from-indigo-600 hover:to-violet-600 rounded-xl shadow-lg shadow-brand-primary/20 hover:shadow-brand-primary/40 transition-all transform hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
+                            >
+                                Generate Plan
+                            </button>
+                        </form>
+                    </div>
+                ) : (
+                    <MindMapViewer
+                        nodes={mindMap}
+                        onNodeClick={(node) => { actions.handleMindMapNodeClick(node); setActiveTab('chat'); }}
+                        onExpandNode={actions.handleExpandMindMapNode}
+                        isLoading={isMindMapLoading}
+                    />
+                )
             )}
 
             {/* HIGHLIGHTS TAB */}

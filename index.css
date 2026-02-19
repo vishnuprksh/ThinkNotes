@@ -53,7 +53,12 @@
             opacity: 1;
         }
     }
+
+    /* Configure class-based dark mode */
+    --dark-mode: selector(.dark);
 }
+
+@variant dark (&:where(.dark, .dark *));
 
 /* Base changes */
 @layer base {
