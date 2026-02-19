@@ -197,6 +197,31 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden bg-brand-bg dark:bg-zinc-950 text-brand-teal dark:text-zinc-200 transition-colors duration-300">
 
+      {session.isImporting && (
+        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-brand-surface/60 dark:bg-zinc-950/60 backdrop-blur-md animate-fade-in">
+          <div className="relative flex flex-col items-center p-8 rounded-3xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-2xl">
+            <div className="relative w-20 h-20 mb-6">
+              <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-brand-primary/20 to-brand-secondary/20 animate-pulse-slow"></div>
+              <div className="absolute inset-0 flex items-center justify-center">
+                <svg className="w-12 h-12 text-brand-primary animate-bounce" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+                </svg>
+              </div>
+              <div className="absolute -inset-1 rounded-2xl border-2 border-brand-primary/30 border-t-brand-primary animate-spin"></div>
+            </div>
+
+            <h3 className="text-xl font-bold text-brand-teal dark:text-white mb-2">Importing Content</h3>
+            <p className="text-sm text-brand-grey dark:text-zinc-400 max-w-[200px] text-center">
+              Please wait while we process your request...
+            </p>
+
+            <div className="mt-6 w-48 h-1.5 bg-brand-lightGrey dark:bg-zinc-800 rounded-full overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-brand-primary to-brand-secondary w-full animate-shimmer bg-[length:200%_100%]"></div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {importModal.isOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 animate-fade-in">
           <div className="bg-brand-surface dark:bg-zinc-900 w-full max-w-xl p-6 rounded-2xl shadow-2xl border border-brand-lightGrey dark:border-zinc-800 animate-slide-up">
