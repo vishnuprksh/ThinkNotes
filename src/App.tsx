@@ -278,20 +278,6 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
             Brainstorm
           </button>
 
-          <button
-            onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            className="hidden md:block p-1.5 rounded-md text-brand-grey hover:bg-brand-lightGrey dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors"
-            title={isSidebarOpen ? "Close Chat Sidebar" : "Open Chat Sidebar"}
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          </button>
-
-          <button onClick={() => setIsChatOnRight(!isChatOnRight)} className="hidden md:block p-1.5 rounded-md text-brand-grey hover:bg-brand-lightGrey transition-colors" title="Toggle Layout">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
-          </button>
-
           <div className="relative" ref={settingsRef}>
             <button onClick={() => setIsSettingsOpen(!isSettingsOpen)} className="p-1.5 rounded-md text-brand-grey hover:bg-brand-lightGrey transition-colors">
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
@@ -303,6 +289,20 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 ) : (
                   <button onClick={() => { setAuthMessage(''); setIsAuthModalOpen(true); setIsSettingsOpen(false); }} className="w-full text-left px-4 py-2 text-sm font-medium text-brand-teal hover:bg-brand-bg">Log In / Sign Up</button>
                 )}
+                <button
+                  onClick={() => { setIsSidebarOpen(!isSidebarOpen); setIsSettingsOpen(false); }}
+                  className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg flex items-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                  {isSidebarOpen ? 'Close Chat Sidebar' : 'Open Chat Sidebar'}
+                </button>
+                <button
+                  onClick={() => { setIsChatOnRight(!isChatOnRight); setIsSettingsOpen(false); }}
+                  className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg flex items-center gap-2"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
+                  Toggle Layout
+                </button>
                 <button onClick={() => setIsDarkMode(!isDarkMode)} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg flex items-center justify-between">Dark Mode <div className={`w-6 h-3 rounded-full p-0.5 transition-colors ${isDarkMode ? 'bg-brand-teal' : 'bg-brand-lightGrey'}`}><div className={`w-2 h-2 bg-white rounded-full transform transition-transform ${isDarkMode ? 'translate-x-3' : 'translate-x-0'}`}></div></div></button>
                 {user && <button onClick={handleLogout} className="w-full text-left px-4 py-2 text-sm text-brand-coral hover:bg-brand-bg border-t border-brand-lightGrey">Log Out</button>}
               </div>
