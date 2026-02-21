@@ -111,12 +111,7 @@ exports.scrapeUrl = onRequest(
       // --- YOUTUBE TRANSCRIPT MODE ---
       if (type === 'youtube') {
         try {
-          const { Innertube, UniversalCache, Utils } = await import('youtubei.js');
-
-          const yt = await Innertube.create({
-            cache: new UniversalCache(false),
-            generate_session_locally: true
-          });
+          const { YoutubeTranscript } = await import('youtube-transcript');
 
           const videoId = url.match(/(?:v=|\/)([\w-]{11})(?:\?|&|\/|$)/)?.[1];
           if (!videoId) {
@@ -124,21 +119,31 @@ exports.scrapeUrl = onRequest(
             return;
           }
 
-          const info = await yt.getInfo(videoId);
-          const transcriptData = await info.getTranscript();
+          const transcript = await YoutubeTranscript.fetchTranscript(videoId);
 
-          if (!transcriptData || !transcriptData.transcript) {
+          if (!transcript || transcript.length === 0) {
             response.status(404).send("No transcript found for this video.");
             return;
           }
 
           // Convert transcript segments to a single string
-          const transcriptText = transcriptData.transcript.content.body.initial_segments.map(
-            (segment) => segment.snippet.text
-          ).join(' ');
+          const transcriptText = transcript.map(t => t.text).join(' ');
+
+          // Try to get video title via simple fetch as youtube-transcript doesn't provide it
+          let title = "YouTube Video";
+          try {
+            const pageResp = await fetch(url);
+            const html = await pageResp.text();
+            const titleMatch = html.match(/<title>(.*?)<\/title>/);
+            if (titleMatch && titleMatch[1]) {
+              title = titleMatch[1].replace(" - YouTube", "");
+            }
+          } catch (e) {
+            console.warn("Failed to fetch video title:", e);
+          }
 
           response.status(200).json({
-            title: info.basic_info.title || "YouTube Video",
+            title: title,
             markdown: transcriptText
           });
 
