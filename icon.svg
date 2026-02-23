@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" shape-rendering="geometricPrecision">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="60" y1="20" x2="78" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4b5fd" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0.75"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect width="100" height="100" rx="22" fill="url(#bg)"/>
+
+  <!-- Subtle inner glow -->
+  <rect width="100" height="100" rx="22" fill="white" fill-opacity="0.04"/>
+
+  <!-- Document body (white, slightly rounded inner corners) -->
+  <path d="M21 19 L59 19 L79 37 L79 81 L21 81 Z" fill="white" fill-opacity="0.96"/>
+
+  <!-- Fold crease shadow -->
+  <path d="M59 19 L79 37 L59 37 Z" fill="url(#fold)"/>
+
+  <!-- Fold highlight line -->
+  <line x1="59" y1="19" x2="79" y2="37" stroke="white" stroke-width="0.75" stroke-opacity="0.3"/>
+
+  <!-- Neural / thinking symbol (3 connected nodes) -->
+  <!-- Connector lines -->
+  <line x1="40" y1="26" x2="32" y2="38" stroke="#6366f1" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.45"/>
+  <line x1="40" y1="26" x2="48" y2="38" stroke="#6366f1" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.45"/>
+  <line x1="32" y1="38" x2="48" y2="38" stroke="#6366f1" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.35"/>
+  <!-- Outer glow rings on nodes -->
+  <circle cx="40" cy="26" r="5.5" fill="#6366f1" fill-opacity="0.12"/>
+  <circle cx="32" cy="38" r="4.5" fill="#8b5cf6" fill-opacity="0.10"/>
+  <circle cx="48" cy="38" r="4.5" fill="#8b5cf6" fill-opacity="0.10"/>
+  <!-- Node dots -->
+  <circle cx="40" cy="26" r="3.5" fill="#6366f1" fill-opacity="0.85"/>
+  <circle cx="32" cy="38" r="2.8" fill="#8b5cf6" fill-opacity="0.75"/>
+  <circle cx="48" cy="38" r="2.8" fill="#8b5cf6" fill-opacity="0.75"/>
+
+  <!-- Text lines (representing notes) -->
+  <rect x="28" y="50" width="35" height="3" rx="1.5" fill="#6366f1" fill-opacity="0.32"/>
+  <rect x="28" y="58" width="26" height="3" rx="1.5" fill="#6366f1" fill-opacity="0.26"/>
+  <rect x="28" y="66" width="31" height="3" rx="1.5" fill="#6366f1" fill-opacity="0.29"/>
+</svg>

@@ -7,6 +7,7 @@ import { SessionList } from './components/SessionList';
 import { WorkspaceRenderer } from './components/WorkspaceRenderer';
 import { GroupSelectionModal } from './components/GroupSelectionModal';
 import { Sidebar } from './components/Sidebar';
+import { HistoryPage } from './components/HistoryPage';
 import { authService } from './services/auth';
 import { User } from './types';
 import { SessionProvider, useSessionContext } from './contexts/SessionContext';
@@ -18,6 +19,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   const [authMessage, setAuthMessage] = useState<string>("");
   const [isSessionListOpen, setIsSessionListOpen] = useState(false);
   const [isBrainstormModalOpen, setIsBrainstormModalOpen] = useState(false);
+  const [currentView, setCurrentView] = useState<'workspace' | 'history'>('workspace');
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isChatOnRight, setIsChatOnRight] = useState(() => {
@@ -304,10 +306,8 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
       <header className="absolute top-0 left-0 right-0 h-14 bg-brand-surface/80 dark:bg-zinc-900/80 backdrop-blur-md border-b border-brand-lightGrey/50 dark:border-zinc-800/50 flex items-center justify-between px-4 sm:px-6 shrink-0 z-50 transition-all duration-300">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity" onClick={actions.clearSession} title="Home / Clear Session">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-primary to-brand-secondary flex items-center justify-center text-white font-bold text-lg shadow-md">
-              T
-            </div>
+          <div className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => { actions.clearSession(); setCurrentView('workspace'); }} title="Home / Clear Session">
+            <img src="/icon.svg" alt="ThinkNotes" className="w-8 h-8 rounded-lg shadow-md" />
             <div className="flex flex-col">
               <h1 className="font-bold text-sm tracking-tight text-brand-teal dark:text-zinc-100 leading-tight">ThinkNotes</h1>
               {(session.sessionTitle || session.viewMode === 'brainstorm') ? (
@@ -341,7 +341,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
           />
 
           {user && (
-            <button onClick={() => setIsSessionListOpen(true)} className="hidden sm:inline-flex items-center px-3 py-1.5 text-xs font-medium text-brand-grey hover:bg-brand-lightGrey/50 dark:text-zinc-400 dark:hover:bg-zinc-800 rounded-lg transition-colors gap-2">
+            <button onClick={() => setCurrentView(currentView === 'history' ? 'workspace' : 'history')} className={`hidden sm:inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg transition-all gap-2 ${currentView === 'history' ? 'bg-brand-primary/10 text-brand-primary dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-brand-grey hover:bg-brand-lightGrey/50 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}>
               <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               History
             </button>
@@ -384,6 +384,15 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 )}
 
                 <div className="py-2">
+                  {user && (
+                    <button
+                      onClick={() => { setCurrentView(currentView === 'history' ? 'workspace' : 'history'); setIsSettingsOpen(false); }}
+                      className="w-full text-left px-5 py-2.5 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-bg dark:hover:bg-zinc-800 flex items-center gap-3 transition-colors sm:hidden"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                      <span>{currentView === 'history' ? 'Back to Workspace' : 'History'}</span>
+                    </button>
+                  )}
                   <button
                     onClick={() => { setIsSidebarOpen(!isSidebarOpen); setIsSettingsOpen(false); }}
                     className="w-full text-left px-5 py-2.5 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-bg dark:hover:bg-zinc-800 flex items-center gap-3 transition-colors"
@@ -423,6 +432,18 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
       </header>
 
       {/* --- Main Layout --- */}
+      {currentView === 'history' && user ? (
+        <main className="flex-1 flex overflow-hidden relative pt-14">
+          <HistoryPage
+            userId={user.id}
+            onSelectSession={(sessionData) => {
+              setCurrentView('workspace');
+              handleSelectSession(sessionData);
+            }}
+            onBack={() => setCurrentView('workspace')}
+          />
+        </main>
+      ) : (
       <main className="flex-1 flex overflow-hidden relative pt-14">
         {isChatOnRight ? (
           <>
@@ -462,6 +483,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
           </>
         )}
       </main>
+      )}
     </div>
   );
 };
