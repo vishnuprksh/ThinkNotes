@@ -37,3 +37,4 @@ dist-ssr
 .eslintcache
 .stylelintcache
 .next
+.firebase/
