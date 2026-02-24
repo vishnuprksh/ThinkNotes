@@ -490,13 +490,34 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [isAuthChecked, setIsAuthChecked] = useState(false);
 
   useEffect(() => {
     const unsubscribe = authService.onAuthStateChange((currentUser) => {
       setUser(currentUser);
+      setIsAuthChecked(true);
     });
     return () => unsubscribe();
   }, []);
+
+  if (!isAuthChecked) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-brand-bg dark:bg-zinc-950">
+        <div className="w-8 h-8 border-4 border-brand-teal/30 border-t-brand-teal rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <AuthModal
+        isOpen={true}
+        onClose={() => {}}
+        onLoginSuccess={(loggedInUser) => setUser(loggedInUser)}
+        required={true}
+      />
+    );
+  }
 
   return (
     <SessionProvider user={user}>
