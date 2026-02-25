@@ -31,6 +31,7 @@ export const useSession = (user: User | null) => {
     const [isMindMapLoading, setIsMindMapLoading] = useState(false);
     const [allSessions, setAllSessions] = useState<Session[]>([]);
     const [sessionGroups, setSessionGroups] = useState<SessionGroup[]>([]);
+    const [currentAbortController, setCurrentAbortController] = useState<AbortController | null>(null);
     const [brainstormFocusedId, setBrainstormFocusedId] = useState<string | null>(null);
 
     useEffect(() => {
@@ -113,6 +114,21 @@ export const useSession = (user: User | null) => {
         }
     };
 
+    const handleGenerateLearningPlan = useCallback(async (goal: string, dataOverride?: PDFDocumentData) => {
+        const targetData = dataOverride || pdfData;
+        if (!targetData) return;
+        setIsMindMapLoading(true);
+        setSessionGoal(goal);
+        try {
+            const nodes = await generateMindMap(targetData.pages, targetData.sourceType, goal);
+            setMindMap(nodes);
+        } catch (e) {
+            console.error("Generate learning plan failed", e);
+        } finally {
+            setIsMindMapLoading(false);
+        }
+    }, [pdfData]);
+
     const handleInitializeSession = useCallback(async (data: PDFDocumentData, targetGroupId = 'general') => {
         setViewMode('single');
         setMessages([]);
@@ -149,10 +165,15 @@ export const useSession = (user: User | null) => {
 
             setPdfData(updatedData);
             setCurrentPage(1);
+
+            // Auto-generate learning plan for new documents/repos
+            if (updatedData.sourceType !== 'note' && updatedData.sourceType !== 'brainstorm') {
+                handleGenerateLearningPlan("Understand the core concepts", updatedData);
+            }
         } catch (error) {
             setMessages([{ id: 'error', role: MessageRole.MODEL, text: "Error initializing session." }]);
         }
-    }, [user]);
+    }, [user, handleGenerateLearningPlan]);
 
     const handleRestoreSession = useCallback(async (session: Session) => {
         try {
@@ -272,6 +293,8 @@ export const useSession = (user: User | null) => {
     }, [pdfData, currentSessionId, user, sessionTitle, messages, savedHighlights, notes, summary, editorContent, mindMap, currentGroupId]);
 
     const handleSendMessage = useCallback(async (text: string) => {
+        const abortController = new AbortController();
+        setCurrentAbortController(abortController);
         const newUserMsg: ChatMessage = { id: Date.now().toString(), role: MessageRole.USER, text: text };
         setMessages(prev => [...prev, newUserMsg]);
         setIsLoading(true);
@@ -329,26 +352,18 @@ export const useSession = (user: User | null) => {
             setMessages(prev => prev.map(msg => msg.id === responseId ? { ...msg, text: "I encountered an error. Please try again." } : msg));
         } finally {
             setIsLoading(false);
+            setCurrentAbortController(null);
         }
     }, [messages, viewMode, allSessions, pdfData, editorContent, mindMap]);
 
-    const handleStartSession = useCallback((goal: string) => {
-        handleSendMessage(goal);
-    }, [handleSendMessage]);
-
-    const handleGenerateLearningPlan = useCallback(async (goal: string) => {
-        if (!pdfData) return;
-        setIsMindMapLoading(true);
-        setSessionGoal(goal);
-        try {
-            const nodes = await generateMindMap(pdfData.pages, pdfData.sourceType, goal);
-            setMindMap(nodes);
-        } catch (e) {
-            console.error("Generate learning plan failed", e);
-        } finally {
-            setIsMindMapLoading(false);
+    const handleCancelSendMessage = useCallback(() => {
+        if (currentAbortController) {
+            currentAbortController.abort();
+            setCurrentAbortController(null);
+            setIsLoading(false);
         }
-    }, [pdfData]);
+    }, [currentAbortController]);
+
 
 
     const handleMindMapNodeClick = useCallback((node: MindMapNode) => {
@@ -667,7 +682,7 @@ export const useSession = (user: User | null) => {
             restoreSession: handleRestoreSession,
             startNewChat: handleStartNewChat,
             sendMessage: handleSendMessage,
-            startSession: handleStartSession,
+            cancelSendMessage: handleCancelSendMessage,
             handleMindMapNodeClick,
             handleExpandMindMapNode,
             importFile,

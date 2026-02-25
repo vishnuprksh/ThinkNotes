@@ -29,30 +29,74 @@ const MarkdownComponents = {
             ? <code {...props} className="bg-brand-lightGrey/50 dark:bg-zinc-800 text-brand-teal dark:text-zinc-200 px-1.5 py-0.5 rounded text-xs font-mono" />
             : <div className="block my-3"><code {...props} className="block bg-brand-lightGrey/30 dark:bg-zinc-900 p-2 rounded-md font-mono text-xs overflow-x-auto border border-brand-lightGrey dark:border-zinc-800" /></div>;
     },
-    a: ({ node, ...props }: any) => <a {...props} className="text-brand-sky hover:underline" target="_blank" rel="noopener noreferrer" />,
+    a: ({ node, ...props }: any) => {
+        const { href, children } = props;
+        if (href?.startsWith('#ref:page:')) {
+            const parts = href.split(':');
+            const pageNum = parseInt(parts[2]);
+            // Handle snippet if present after the second colon
+            // Format: #ref:page:NUM:snippet or #ref:page:NUM
+            const snippetEncoded = parts.slice(3).join(':');
+            const snippet = decodeURIComponent(snippetEncoded);
+
+            return (
+                <button
+                    onClick={(e) => {
+                        e.preventDefault();
+                        if (window.handleReferenceClick) window.handleReferenceClick(pageNum, snippet);
+                    }}
+                    className="inline-flex items-center justify-center h-5 px-1.5 mx-0.5 text-[10px] font-semibold bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-sky hover:text-white dark:hover:bg-blue-600 transition-colors align-middle select-none transform translate-y-[-1px]"
+                    title={snippet || `Go to page ${pageNum}`}
+                >
+                    {children}
+                </button>
+            );
+        }
+        if (href?.startsWith('#ref:source:')) {
+            const titleEncoded = href.substring('#ref:source:'.length);
+            const title = decodeURIComponent(titleEncoded);
+            return (
+                <button
+                    onClick={(e) => {
+                        e.preventDefault();
+                        if (window.handleSourceClick) window.handleSourceClick(title);
+                    }}
+                    className="inline-flex items-center gap-1 mx-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-teal hover:text-white dark:hover:bg-zinc-700 transition-colors align-middle select-none cursor-pointer"
+                >
+                    {children}
+                </button>
+            );
+        }
+        return <a {...props} className="text-brand-sky hover:underline" target="_blank" rel="noopener noreferrer" />;
+    },
     table: ({ node, ...props }: any) => <div className="overflow-x-auto my-4 rounded border border-brand-lightGrey dark:border-zinc-800"><table {...props} className="min-w-full divide-y divide-brand-lightGrey dark:divide-zinc-800" /></div>,
     th: ({ node, ...props }: any) => <th {...props} className="px-2 py-1.5 text-left text-xs font-bold text-brand-grey dark:text-zinc-500 uppercase bg-brand-bg dark:bg-zinc-900" />,
     td: ({ node, ...props }: any) => <td {...props} className="px-2 py-1.5 text-sm text-brand-teal dark:text-zinc-300 border-t border-brand-lightGrey dark:border-zinc-800" />,
 };
 
+// Extend Window interface for global helpers
+declare global {
+    interface Window {
+        handleReferenceClick?: (page: number, snippet?: string) => void;
+        handleSourceClick?: (title: string) => void;
+    }
+}
+
 export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onReferenceClick, onSourceClick }) => {
     const { state, actions } = useSessionContext();
     const {
-        messages, isLoading, savedHighlights, notes, summary, isSummaryLoading,
+        messages, isLoading,
         viewMode, mindMap, isMindMapLoading, allSessions, pdfData
     } = state;
 
     const [input, setInput] = useState('');
-    const [noteInput, setNoteInput] = useState('');
-    const [activeTab, setActiveTab] = useState<'chat' | 'files' | 'plan' | 'highlights' | 'notes' | 'summary'>('plan');
     const scrollRef = useRef<HTMLDivElement>(null);
-    const [planGoalInput, setPlanGoalInput] = useState('');
 
     useEffect(() => {
-        if (activeTab === 'chat' && scrollRef.current) {
+        if (scrollRef.current) {
             scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
         }
-    }, [messages, activeTab]);
+    }, [messages]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -62,16 +106,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
         }
     };
 
-    const handleAddNote = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (noteInput.trim()) {
-            actions.setNotes(prev => [{ id: Date.now().toString(), text: noteInput.trim(), createdAt: Date.now() }, ...prev]);
-            setNoteInput('');
-        }
-    };
-
     // --- Helpers ---
-    const handleReferenceClick = (page: number, snippet?: string) => {
+    const handleReferenceClickLocal = (page: number, snippet?: string) => {
         if (onReferenceClick) {
             onReferenceClick(page, snippet);
         } else {
@@ -79,7 +115,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
         }
     };
 
-    const handleSourceClick = (title: string) => {
+    const handleSourceClickLocal = (title: string) => {
         if (onSourceClick) {
             onSourceClick(title);
         } else {
@@ -88,362 +124,155 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
         }
     };
 
-    const findCurrentNode = (nodes: MindMapNode[]): MindMapNode | null => {
-        for (const node of nodes) {
-            if (node.status === 'in-progress') return node;
-            if (node.children) {
-                const found = findCurrentNode(node.children);
-                if (found) return found;
-            }
-        }
-        return null;
-    };
-
-    const findNextNode = (nodes: MindMapNode[]): MindMapNode | null => {
-        const flatList: MindMapNode[] = [];
-        const traverse = (n: MindMapNode[]) => {
-            for (const node of n) {
-                flatList.push(node);
-                if (node.children) traverse(node.children);
-            }
+    // Expose helpers to window for markdown component access
+    useEffect(() => {
+        window.handleReferenceClick = handleReferenceClickLocal;
+        window.handleSourceClick = handleSourceClickLocal;
+        return () => {
+            window.handleReferenceClick = undefined;
+            window.handleSourceClick = undefined;
         };
-        traverse(nodes);
-        const currentIndex = flatList.findIndex(n => n.status === 'in-progress');
-        if (currentIndex === -1) return flatList.length > 0 ? flatList[0] : null;
-        if (currentIndex + 1 < flatList.length) return flatList[currentIndex + 1];
-        return null;
-    };
-
-    const handleExpand = () => {
-        if (!mindMap) return;
-        const currentNode = findCurrentNode(mindMap);
-        if (currentNode) {
-            actions.handleExpandMindMapNode(currentNode);
-            actions.sendMessage(`Expand on the section "${currentNode.title}" with more detailed sub-topics.`);
-        } else {
-            actions.sendMessage("Expand on the current topic.");
-        }
-    };
-
-    const handleProceed = () => {
-        if (!mindMap) return;
-        const nextNode = findNextNode(mindMap);
-        if (nextNode) {
-            actions.handleMindMapNodeClick(nextNode);
-        } else {
-            actions.sendMessage("What should we cover next?");
-        }
-    };
-
-    const showFilesTab = !!pdfData;
-
+    }, [onReferenceClick, onSourceClick, actions, allSessions]);
 
     // --- Render Components ---
 
     const MessageContent = React.memo(({ text }: { text: string }) => {
-        const parts = text.split(/(\[Page\s+\d+(?:\s*\|\s*"[^"]*")?\]|\[Source:\s+[^\]]+\])/g);
+        const transformedText = text
+            .replace(/\[Page\s+(\d+)(?:\s*\|\s*"([^"]*)")?\]/g, (match, p1, p2) => {
+                const snippet = p2 ? `:${encodeURIComponent(p2)}` : '';
+                return `[p.${p1}](#ref:page:${p1}${snippet})`;
+            })
+            .replace(/\[Source:\s+([^\]]+)\]/g, (match, p1) => {
+                return `[${p1}](#ref:source:${encodeURIComponent(p1)})`;
+            });
+
         return (
             <div className="text-brand-teal dark:text-zinc-200 text-sm leading-relaxed w-full">
-                {parts.map((part, index) => {
-                    const citationMatch = part.match(/^\[Page\s+(\d+)(?:\s*\|\s*"([^"]*)")?\]$/);
-                    const sourceMatch = part.match(/^\[Source:\s+([^\]]+)\]$/);
-
-                    if (citationMatch) {
-                        const pageNum = parseInt(citationMatch[1]);
-                        const snippet = citationMatch[2];
-                        return (
-                            <button
-                                key={index}
-                                onClick={() => handleReferenceClick(pageNum, snippet)}
-                                className="inline-flex items-center justify-center h-5 px-1.5 mx-1 text-[10px] font-semibold bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-sky hover:text-white dark:hover:bg-blue-600 transition-colors align-middle select-none transform translate-y-[-1px]"
-                                title={snippet || `Go to page ${pageNum}`}
-                            >
-                                p.{pageNum}
-                            </button>
-                        );
-                    }
-                    if (sourceMatch) {
-                        const title = sourceMatch[1];
-                        return (
-                            <button
-                                key={index}
-                                onClick={() => handleSourceClick(title)}
-                                className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.5 text-[10px] font-medium bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-teal hover:text-white dark:hover:bg-zinc-700 transition-colors align-middle select-none cursor-pointer"
-                            >
-                                {title.length > 20 ? title.substring(0, 20) + '...' : title}
-                            </button>
-                        );
-                    }
-                    if (!part) return null;
-                    return (
-                        <ReactMarkdown
-                            key={index}
-                            remarkPlugins={[remarkGfm, remarkMath]}
-                            rehypePlugins={[rehypeKatex]}
-                            components={MarkdownComponents}
-                        >
-                            {part}
-                        </ReactMarkdown>
-                    );
-                })}
+                <ReactMarkdown
+                    remarkPlugins={[remarkGfm, remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
+                    components={MarkdownComponents}
+                >
+                    {transformedText}
+                </ReactMarkdown>
             </div>
         );
     });
 
     return (
-        <div className="flex flex-col h-full bg-brand-surface dark:bg-zinc-950 border-r border-brand-lightGrey dark:border-zinc-800">
-            {/* Tabs */}
-            {/* Tabs */}
-            <div className="px-4 pt-3 pb-0 bg-brand-surface dark:bg-zinc-950 z-10 sticky top-0 backdrop-blur-sm bg-opacity-90 dark:bg-opacity-90">
-                <div className="max-w-3xl mx-auto w-full flex items-center justify-between border-b border-brand-lightGrey dark:border-zinc-800">
-                    <div className="flex gap-6 text-sm font-medium overflow-x-auto no-scrollbar">
-                        {[...(viewMode === 'single' ? ['plan'] : []), 'chat', (showFilesTab ? 'files' : ''), 'highlights', 'notes', 'summary'].filter(Boolean).map((tab) => (
+        <div className="flex flex-col h-full bg-brand-surface dark:bg-zinc-950">
+            {/* Header */}
+            <div className="px-4 py-3 border-b border-brand-lightGrey dark:border-zinc-800 flex items-center justify-between bg-brand-surface/40 backdrop-blur-sm">
+                <h3 className="text-xs font-bold text-brand-teal dark:text-zinc-300 uppercase tracking-widest flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                    </svg>
+                    Chat Assistant
+                </h3>
+                <button onClick={onNewChat} className="p-1.5 text-brand-grey hover:text-brand-primary dark:hover:text-brand-secondary rounded-lg hover:bg-brand-lightGrey/50 transition-all" title="New Chat">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                </button>
+            </div>
+
+            {/* CHAT AREA */}
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6 scroll-smooth">
+                <div className="max-w-3xl mx-auto space-y-6 pb-4">
+                    {/* Intelligent Onboarding / Status */}
+                    {messages.length === 0 && (
+                        <div className="flex flex-col items-center justify-center py-12 px-4 text-center animate-in fade-in duration-700">
+                            <div className="w-16 h-16 bg-brand-teal/5 dark:bg-white/5 rounded-2xl flex items-center justify-center mb-6 text-brand-teal dark:text-zinc-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                                </svg>
+                            </div>
+
+                            <h3 className="text-lg font-semibold text-brand-teal dark:text-zinc-100 mb-2">
+                                How can I help you today?
+                            </h3>
+
+                            <div className="space-y-4 max-w-sm mx-auto">
+                                {!pdfData ? (
+                                    <div className="p-4 rounded-xl border border-brand-peach/30 bg-brand-peach/10 text-brand-peach dark:text-peach-400 text-xs font-medium">
+                                        <p className="mb-2">⚠️ I'm ready to research, but I need some <strong>sources</strong> first.</p>
+                                        <p className="opacity-80">Upload a PDF, paste a link, or import a repo to get started.</p>
+                                    </div>
+                                ) : (mindMap.length === 0 && isMindMapLoading) ? (
+                                    <div className="p-4 rounded-xl border border-brand-teal/30 bg-brand-teal/10 text-brand-teal dark:text-zinc-300 text-xs font-medium">
+                                        <p className="mb-2">✨ I'm currently distilling your sources into a <strong>Learning Plan</strong>...</p>
+                                        <p className="opacity-80">Check the Plan tab on the right to see the structure emerge.</p>
+                                    </div>
+                                ) : mindMap.length === 0 ? (
+                                    <div className="p-4 rounded-xl border border-brand-sky/30 bg-brand-sky/10 text-brand-sky dark:text-sky-400 text-xs font-medium">
+                                        <p className="mb-2">✅ Sources loaded. Should we create a <strong>Learning Plan</strong>?</p>
+                                        <p className="opacity-80">Check the Plan tab on the right to define your goal and build a structure.</p>
+                                    </div>
+                                ) : (
+                                    <p className="text-brand-grey dark:text-zinc-500 text-sm font-medium">
+                                        Plan is active. Ask me anything about your current topic or the whole collection.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {messages.map((msg) => (
+                        <div key={msg.id} className={`flex flex-col ${msg.role === MessageRole.USER ? 'items-end' : 'items-start'} animate-in slide-in-from-bottom-2 fade-in duration-300 group`}>
+                            <div className={`text-[10px] mb-1 font-semibold uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity ${msg.role === MessageRole.USER ? 'text-brand-grey dark:text-zinc-500 mr-1' : 'text-brand-primary dark:text-brand-secondary ml-1'}`}>
+                                {msg.role === MessageRole.USER ? 'You' : 'Assistant'}
+                            </div>
+                            {msg.role === MessageRole.MODEL ? (
+                                <div className="w-full pl-0 pr-4"><MessageContent text={msg.text} /></div>
+                            ) : (
+                                <div className="bg-brand-bg dark:bg-zinc-800 text-brand-teal dark:text-zinc-100 px-5 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-sm border border-brand-lightGrey dark:border-zinc-700">{msg.text}</div>
+                            )}
+                        </div>
+                    ))}
+                    {isLoading && (
+                        <div className="flex items-center gap-3 text-brand-grey text-xs pl-2 py-4">
+                            <div className="flex gap-1">
+                                <span className="w-1.5 h-1.5 bg-brand-teal/60 rounded-full animate-bounce"></span>
+                                <span className="w-1.5 h-1.5 bg-brand-teal/60 rounded-full animate-bounce [animation-delay:-0.15s]"></span>
+                                <span className="w-1.5 h-1.5 bg-brand-teal/60 rounded-full animate-bounce [animation-delay:-0.3s]"></span>
+                            </div>
                             <button
-                                key={tab}
-                                onClick={() => setActiveTab(tab as any)}
-                                className={`pb-3 border-b-2 transition-all whitespace-nowrap capitalize flex items-center gap-2 ${activeTab === tab ? 'border-brand-primary text-brand-primary dark:border-brand-secondary dark:text-brand-secondary' : 'border-transparent text-brand-grey hover:text-brand-teal dark:text-zinc-500 dark:hover:text-zinc-300'}`}
+                                onClick={() => actions.cancelSendMessage()}
+                                className="text-[10px] px-2 py-1 border border-red-500/30 text-red-500 rounded-md hover:bg-red-500/10 transition-colors"
                             >
-                                {tab}
-                                {tab === 'plan' && mindMap.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-brand-primary dark:bg-brand-secondary"></span>}
-                                {tab === 'highlights' && savedHighlights.length > 0 && <span className="bg-brand-lightGrey dark:bg-zinc-800 text-brand-teal dark:text-zinc-300 text-[10px] px-1.5 rounded-full">{savedHighlights.length}</span>}
-                                {tab === 'notes' && notes.length > 0 && <span className="bg-brand-lightGrey dark:bg-zinc-800 text-brand-teal dark:text-zinc-300 text-[10px] px-1.5 rounded-full">{notes.length}</span>}
+                                Stop Generation
                             </button>
-                        ))}
-                    </div>
-                    {activeTab === 'chat' && (
-                        <button onClick={onNewChat} className="p-2 text-brand-grey hover:text-brand-primary dark:hover:text-brand-secondary rounded-full hover:bg-brand-lightGrey/50 transition-all shrink-0 ml-2 mb-2" title="New Chat">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                        </button>
+                        </div>
                     )}
                 </div>
             </div>
 
-            {/* CHAT TAB */}
-            {activeTab === 'chat' && (
-                <>
-                    <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 scroll-smooth bg-brand-surface dark:bg-zinc-950">
-                        <div className="max-w-3xl mx-auto space-y-6 h-full pb-4">
-                            {messages.length === 0 && (
-                                <div className="flex flex-col items-center justify-center h-full px-4 text-center animate-in fade-in duration-500">
-                                    <div className="w-16 h-16 bg-brand-teal/5 dark:bg-white/5 rounded-2xl flex items-center justify-center mb-6 text-brand-teal dark:text-zinc-200">
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
-                                        </svg>
-                                    </div>
-
-                                    <h3 className="text-xl font-semibold text-brand-teal dark:text-zinc-100 mb-2">
-                                        {viewMode === 'brainstorm' ? 'Knowledge Synthesis' : 'Define Your Goal'}
-                                    </h3>
-                                    <p className="text-brand-grey dark:text-zinc-500 max-w-md mb-8 text-sm font-medium">
-                                        {viewMode === 'brainstorm'
-                                            ? "Ask me to connect ideas across your collection. I'll search all your sources for you."
-                                            : "Tell me your goal for this document. I'll build a plan to help you achieve it."}
-                                    </p>
-
-                                </div>
-                            )}
-                            {messages.map((msg) => (
-                                <div key={msg.id} className={`flex flex-col ${msg.role === MessageRole.USER ? 'items-end' : 'items-start'} animate-in slide-in-from-bottom-2 fade-in duration-300 group`}>
-                                    <div className={`text-[10px] mb-1 font-semibold uppercase tracking-wider opacity-0 group-hover:opacity-100 transition-opacity ${msg.role === MessageRole.USER ? 'text-brand-grey dark:text-zinc-500 mr-1' : 'text-brand-primary dark:text-brand-secondary ml-1'}`}>
-                                        {msg.role === MessageRole.USER ? 'You' : 'ThinkNotes'}
-                                    </div>
-                                    {msg.role === MessageRole.MODEL ? (
-                                        <div className="w-full pl-0 pr-4"><MessageContent text={msg.text} /></div>
-                                    ) : (
-                                        <div className="bg-brand-bg dark:bg-zinc-800 text-brand-teal dark:text-zinc-100 px-5 py-3 rounded-2xl rounded-tr-sm max-w-[85%] text-sm leading-relaxed shadow-sm border border-brand-lightGrey dark:border-zinc-700">{msg.text}</div>
-                                    )}
-                                </div>
-                            ))}
-                            {isLoading && <div className="flex items-center gap-1.5 text-brand-grey text-xs pl-2 py-2 animate-pulse">Thinking...</div>}
-                        </div>
-                    </div>
-
-                    <div className="p-4 border-t border-brand-lightGrey dark:border-zinc-800 bg-brand-surface dark:bg-zinc-950 z-20">
-                        <div className="max-w-3xl mx-auto w-full">
-                            {(!isLoading && viewMode === 'single' && messages.length > 0) && (
-                                <div className="grid grid-cols-2 gap-3 mb-4 animate-in slide-in-from-bottom-2 fade-in duration-300">
-                                    <button onClick={handleExpand} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-brand-lightGrey dark:border-zinc-700 bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-300 text-xs font-semibold hover:bg-brand-lightGrey/50 transition-colors shadow-sm">
-                                        Expand Section
-                                    </button>
-                                    <button onClick={handleProceed} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-brand-teal hover:bg-brand-teal/90 text-white dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-white text-xs font-semibold transition-all shadow-md">
-                                        Proceed
-                                    </button>
-                                </div>
-                            )}
-                            <form onSubmit={handleSubmit} className="relative w-full">
-                                <input
-                                    type="text"
-                                    value={input}
-                                    onChange={(e) => setInput(e.target.value)}
-                                    placeholder={messages.length === 0 ? "What's your goal for this session?" : "Type a message..."}
-                                    maxLength={messages.length === 0 ? 80 : undefined}
-                                    className="w-full bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 placeholder-brand-grey border border-brand-lightGrey dark:border-zinc-700 rounded-xl py-4 pl-5 pr-14 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all shadow-sm"
-                                    disabled={isLoading || isMindMapLoading}
-                                />
-                                <button type="submit" disabled={!input.trim() || isLoading || isMindMapLoading} className="absolute right-2 top-2 p-2 text-brand-grey hover:text-brand-primary dark:hover:text-brand-secondary disabled:opacity-30 transition-colors">
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clipRule="evenodd" /></svg>
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-                </>
-            )}
-
-            {/* FILES TAB */}
-            {activeTab === 'files' && showFilesTab && (
-                <div className="flex-1 overflow-y-auto px-4 py-6 scroll-smooth bg-brand-surface dark:bg-zinc-950">
-                    <div className="max-w-3xl mx-auto w-full">
-                        <div className="mb-4">
-                            <h3 className="text-xs font-bold text-brand-grey dark:text-zinc-500 uppercase tracking-widest mb-2">
-                                {pdfData?.sourceType === 'repo' ? 'Repository Files' : 'Documents'}
-                            </h3>
-                            <p className="text-sm text-brand-grey dark:text-zinc-400 mb-4">
-                                {pdfData?.sourceType === 'repo' ? pdfData.files?.length : pdfData?.documents?.length} items loaded
-                            </p>
-                        </div>
-                        <div className="space-y-1">
-                            {/* REPO FILES */}
-                            {pdfData?.sourceType === 'repo' && pdfData?.files?.map((file, idx) => (
-                                <button
-                                    key={idx}
-                                    onClick={() => {
-                                        actions.handleSelectRepoFile(idx);
-                                    }}
-                                    className={`w-full text-left flex items-center gap-3 p-3 rounded-lg border transition-all ${pdfData.activeFileIndex === idx
-                                        ? 'bg-brand-teal/5 border-brand-teal/20 dark:bg-indigo-900/30 dark:border-indigo-500/30 text-brand-teal dark:text-indigo-200 shadow-sm'
-                                        : 'border-transparent hover:bg-brand-bg dark:hover:bg-zinc-800 text-brand-grey dark:text-zinc-400'
-                                        }`}
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 opacity-70" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                    <span className="text-sm font-mono truncate">{file.path}</span>
-                                </button>
-                            ))}
-
-                            {/* PDF/DOCUMENTS */}
-                            {pdfData?.sourceType !== 'repo' && pdfData?.documents?.map((doc, idx) => (
-                                <button
-                                    key={doc.id}
-                                    onClick={() => actions.handleSelectDocument(doc.id)}
-                                    className={`w-full text-left flex items-center gap-3 p-3 rounded-lg border transition-all ${(pdfData.activeDocumentId === doc.id)
-                                        ? 'bg-brand-teal/5 border-brand-teal/20 dark:bg-indigo-900/30 dark:border-indigo-500/30 text-brand-teal dark:text-indigo-200 shadow-sm'
-                                        : 'border-transparent hover:bg-brand-bg dark:hover:bg-zinc-800 text-brand-grey dark:text-zinc-400'
-                                        }`}
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 opacity-70 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                                    </svg>
-                                    <div className="flex-1 min-w-0">
-                                        <span className="block text-sm font-medium truncate">{doc.name}</span>
-                                        <span className="block text-[10px] opacity-60">{doc.pageCount} pages</span>
-                                    </div>
-                                </button>
-                            ))}
-                        </div>
-                    </div>
+            {/* INPUT AREA */}
+            <div className="p-4 border-t border-brand-lightGrey dark:border-zinc-800 bg-brand-surface/80 backdrop-blur-md">
+                <div className="max-w-3xl mx-auto w-full">
+                    <form onSubmit={handleSubmit} className="relative w-full">
+                        <textarea
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleSubmit(e);
+                                }
+                            }}
+                            placeholder={!pdfData ? "Upload sources to unlock full potential..." : "Ask me anything about your sources..."}
+                            rows={1}
+                            className="w-full bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 placeholder-brand-grey border border-brand-lightGrey dark:border-zinc-700 rounded-xl py-3.5 pl-5 pr-14 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all shadow-sm resize-none overflow-hidden"
+                            disabled={isLoading || isMindMapLoading}
+                        />
+                        <button
+                            type="submit"
+                            disabled={!input.trim() || isLoading || isMindMapLoading}
+                            className="absolute right-2.5 top-2.5 p-2 text-brand-grey hover:text-brand-primary dark:hover:text-brand-secondary disabled:opacity-20 transition-all transform active:scale-95"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clipRule="evenodd" /></svg>
+                        </button>
+                    </form>
                 </div>
-            )}
-
-            {/* PLAN TAB */}
-            {activeTab === 'plan' && viewMode === 'single' && (
-                pdfData && mindMap.length === 0 && !isMindMapLoading ? (
-                    <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center bg-brand-surface dark:bg-zinc-950">
-                        <div className="w-16 h-16 bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 dark:from-indigo-900/30 dark:to-violet-900/30 rounded-2xl flex items-center justify-center mb-6">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-primary dark:text-brand-secondary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-                            </svg>
-                        </div>
-                        <h3 className="text-lg font-semibold text-brand-teal dark:text-zinc-100 mb-2">Create a Learning Plan</h3>
-                        <p className="text-sm text-brand-grey dark:text-zinc-500 max-w-sm mb-6">Tell me your goal and I'll build a structured plan from your document.</p>
-                        <form onSubmit={(e) => { e.preventDefault(); if (planGoalInput.trim()) { actions.generateLearningPlan(planGoalInput.trim()); setPlanGoalInput(''); } }} className="w-full max-w-md">
-                            <input
-                                type="text"
-                                value={planGoalInput}
-                                onChange={(e) => setPlanGoalInput(e.target.value)}
-                                placeholder="e.g. Learn the key concepts in this paper"
-                                maxLength={120}
-                                className="w-full bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 placeholder-brand-grey border border-brand-lightGrey dark:border-zinc-700 rounded-xl py-3 px-5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all shadow-sm mb-3"
-                            />
-                            <button
-                                type="submit"
-                                disabled={!planGoalInput.trim()}
-                                className="w-full px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-brand-primary to-brand-secondary hover:from-indigo-600 hover:to-violet-600 rounded-xl shadow-lg shadow-brand-primary/20 hover:shadow-brand-primary/40 transition-all transform hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
-                            >
-                                Generate Plan
-                            </button>
-                        </form>
-                    </div>
-                ) : (
-                    <MindMapViewer
-                        nodes={mindMap}
-                        onNodeClick={(node) => { actions.handleMindMapNodeClick(node); setActiveTab('chat'); }}
-                        onExpandNode={actions.handleExpandMindMapNode}
-                        isLoading={isMindMapLoading}
-                    />
-                )
-            )}
-
-            {/* HIGHLIGHTS TAB */}
-            {activeTab === 'highlights' && (
-                <div className="flex-1 overflow-y-auto px-4 py-6 scroll-smooth bg-brand-surface dark:bg-zinc-950">
-                    <div className="max-w-3xl mx-auto w-full space-y-6">
-                        {savedHighlights.length === 0 ? <div className="text-center py-10 text-brand-grey dark:text-zinc-500 text-sm">No highlights yet.</div> :
-                            savedHighlights.map((highlight, idx) => (
-                                <div key={idx} className="group relative bg-brand-bg dark:bg-zinc-900 border border-brand-lightGrey dark:border-zinc-800 rounded p-3 hover:border-brand-grey transition-all cursor-pointer" onClick={() => handleReferenceClick(highlight.page, highlight.text)}>
-                                    <div className="flex justify-between items-start gap-3">
-                                        <p className="text-brand-teal dark:text-zinc-300 text-sm leading-relaxed border-l-2 border-brand-peach pl-3">"{highlight.text}"</p>
-                                        <span className="text-[10px] text-brand-grey">P.{highlight.page}</span>
-                                    </div>
-                                </div>
-                            ))
-                        }
-                    </div>
-                </div>
-            )}
-
-            {/* NOTES TAB */}
-            {activeTab === 'notes' && (
-                <div className="flex-1 flex flex-col overflow-hidden bg-brand-surface dark:bg-zinc-900">
-                    <div className="flex-1 overflow-y-auto px-4 py-6">
-                        <div className="max-w-3xl mx-auto w-full space-y-4">
-                            {notes.map((note) => (
-                                <div key={note.id} className="group bg-brand-bg dark:bg-zinc-900 border border-brand-lightGrey dark:border-zinc-800 rounded p-4 hover:border-brand-grey transition-all">
-                                    <div className="flex justify-between items-start gap-4">
-                                        <div className="flex-1"><p className="text-sm text-brand-teal dark:text-zinc-300 whitespace-pre-wrap leading-relaxed">{note.text}</p></div>
-                                        <button onClick={() => actions.setNotes(prev => prev.filter(n => n.id !== note.id))} className="text-brand-grey hover:text-brand-coral opacity-0 group-hover:opacity-100 transition-opacity">×</button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                    <div className="p-4 border-t border-brand-lightGrey dark:border-zinc-800 bg-brand-surface dark:bg-zinc-950 z-20">
-                        <form onSubmit={handleAddNote} className="max-w-3xl mx-auto flex gap-2">
-                            <textarea value={noteInput} onChange={(e) => setNoteInput(e.target.value)} placeholder="Add a note..." className="flex-1 bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 border border-brand-lightGrey dark:border-zinc-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-brand-grey resize-none h-16" />
-                            <button type="submit" disabled={!noteInput.trim()} className="bg-brand-teal text-white dark:bg-zinc-800 dark:text-zinc-200 px-4 rounded-lg self-end disabled:opacity-30 hover:bg-brand-teal/90 h-16 transition-colors text-xs font-medium">Add</button>
-                        </form>
-                    </div>
-                </div>
-            )}
-
-            {/* SUMMARY TAB */}
-            {activeTab === 'summary' && (
-                <div className="flex-1 overflow-y-auto px-4 py-6 scroll-smooth bg-brand-surface dark:bg-zinc-950">
-                    <div className="max-w-3xl mx-auto w-full">
-                        <div className="bg-brand-bg dark:bg-zinc-900 border border-brand-lightGrey dark:border-zinc-800 rounded-lg p-6">
-                            <div className="flex items-center justify-between mb-6 pb-4 border-b border-brand-lightGrey dark:border-zinc-800">
-                                <div className="flex items-center gap-2">
-                                    <h2 className="text-sm font-bold text-brand-teal dark:text-zinc-200 uppercase tracking-wider">Summary</h2>
-                                    {isSummaryLoading && <span className="text-xs text-brand-grey italic">Updating...</span>}
-                                </div>
-                            </div>
-                            <div className="prose prose-sm dark:prose-invert max-w-none text-brand-teal dark:text-zinc-300">
-                                {summary ? <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={MarkdownComponents}>{summary}</ReactMarkdown> : <p className="text-brand-grey italic">Generating summary...</p>}
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
+            </div>
         </div>
     );
 };

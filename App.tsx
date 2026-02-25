@@ -7,6 +7,7 @@ import { SessionList } from './components/SessionList';
 import { WorkspaceRenderer } from './components/WorkspaceRenderer';
 import { GroupSelectionModal } from './components/GroupSelectionModal';
 import { Sidebar } from './components/Sidebar';
+import { ExtrasPanel } from './components/ExtrasPanel';
 import { HistoryPage } from './components/HistoryPage';
 import { authService } from './services/auth';
 import { User } from './types';
@@ -34,6 +35,9 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     return saved === 'dark';
   });
   const [sidebarWidth, setSidebarWidth] = useState(() => typeof window !== 'undefined' ? Math.max(320, window.innerWidth * 0.3) : 400);
+  const [leftPanelWidth, setLeftPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.35 : 400);
+  const [rightPanelWidth, setRightPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.35 : 400);
+  const [resizingPanel, setResizingPanel] = useState<'left' | 'right' | null>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
 
@@ -118,21 +122,32 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     }
   }, []);
 
-  const startResizing = useCallback((e: React.MouseEvent) => {
+  const startResizing = useCallback((e: React.MouseEvent, panel: 'left' | 'right') => {
     e.preventDefault();
+    setResizingPanel(panel);
     setIsResizing(true);
   }, []);
 
-  const stopResizing = useCallback(() => setIsResizing(false), []);
+  const stopResizing = useCallback(() => {
+    setIsResizing(false);
+    setResizingPanel(null);
+  }, []);
 
   const resize = useCallback((e: MouseEvent) => {
-    if (isResizing) {
-      let newWidth = isChatOnRight ? window.innerWidth - e.clientX : e.clientX;
-      if (newWidth > 280 && newWidth < window.innerWidth - 100) {
-        setSidebarWidth(newWidth);
+    if (isResizing && resizingPanel) {
+      if (resizingPanel === 'left') {
+        let newWidth = e.clientX;
+        if (newWidth > 200 && newWidth < window.innerWidth * 0.6) {
+          setLeftPanelWidth(newWidth);
+        }
+      } else if (resizingPanel === 'right') {
+        let newWidth = window.innerWidth - e.clientX;
+        if (newWidth > 200 && newWidth < window.innerWidth * 0.6) {
+          setRightPanelWidth(newWidth);
+        }
       }
     }
-  }, [isResizing, isChatOnRight]);
+  }, [isResizing, resizingPanel]);
 
   useEffect(() => {
     if (isResizing) {
@@ -444,45 +459,88 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
           />
         </main>
       ) : (
-      <main className="flex-1 flex overflow-hidden relative pt-14">
-        {isChatOnRight ? (
-          <>
-            {Workspace}
-            {!isMobile && isSidebarOpen && <div className="hidden md:block w-1 hover:bg-brand-sky/50 cursor-col-resize z-50 transition-colors flex-shrink-0" onMouseDown={startResizing} />}
-            <Sidebar
-              width={sidebarWidth}
-              isMobile={isMobile}
-              isOpen={isSidebarOpen}
-              isRight={true}
-              onClose={() => setIsSidebarOpen(false)}
-              onNewChat={actions.startNewChat}
-              onReferenceClick={handleReferenceClick}
-              onSourceClick={(title) => {
-                const s = session.allSessions.find(sess => sess.title === title);
-                if (s) { actions.setBrainstormFocusedId(s.id); if (isMobile) setIsSidebarOpen(false); }
-              }}
-            />
-          </>
-        ) : (
-          <>
-            <Sidebar
-              width={sidebarWidth}
-              isMobile={isMobile}
-              isOpen={isSidebarOpen}
-              isRight={false}
-              onClose={() => setIsSidebarOpen(false)}
-              onNewChat={actions.startNewChat}
-              onReferenceClick={handleReferenceClick}
-              onSourceClick={(title) => {
-                const s = session.allSessions.find(sess => sess.title === title);
-                if (s) { actions.setBrainstormFocusedId(s.id); if (isMobile) setIsSidebarOpen(false); }
-              }}
-            />
-            {!isMobile && isSidebarOpen && <div className="hidden md:block w-1 hover:bg-brand-sky/50 cursor-col-resize z-50 transition-colors flex-shrink-0" onMouseDown={startResizing} />}
-            {Workspace}
-          </>
-        )}
-      </main>
+        <main className="flex-1 flex overflow-hidden relative pt-14">
+          {isMobile ? (
+            // Mobile View: Still use a toggle/overlay approach for Chat
+            <div className="flex-1 flex flex-col relative">
+              {!isSidebarOpen ? (
+                <WorkspaceRenderer
+                  activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
+                  onToggleHighlight={handleToggleHighlight}
+                  onUploadPDF={() => fileInputRef.current?.click()}
+                  onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
+                  onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
+                  onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
+                  onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
+                  onCreateNote={actions.createNote}
+                />
+              ) : (
+                <div className="flex-1 flex flex-col bg-brand-surface dark:bg-zinc-950">
+                  <ChatInterface
+                    onNewChat={actions.startNewChat}
+                    onReferenceClick={handleReferenceClick}
+                    onSourceClick={(title) => {
+                      const s = session.allSessions.find(sess => sess.title === title);
+                      if (s) { actions.setBrainstormFocusedId(s.id); }
+                    }}
+                  />
+                  <button
+                    onClick={() => setIsSidebarOpen(false)}
+                    className="p-3 bg-brand-lightGrey dark:bg-zinc-800 text-xs font-bold text-center"
+                  >
+                    Close Assistant
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            // Desktop: 3-Window Workspace
+            <div className="flex-1 flex overflow-hidden w-full">
+              {/* 1. Preview Panel (Left) */}
+              <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 border-r border-brand-lightGrey dark:border-zinc-800 bg-brand-surface">
+                <WorkspaceRenderer
+                  activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
+                  onToggleHighlight={handleToggleHighlight}
+                  onUploadPDF={() => fileInputRef.current?.click()}
+                  onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
+                  onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
+                  onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
+                  onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
+                  onCreateNote={actions.createNote}
+                />
+              </div>
+
+              {/* Splitter 1 */}
+              <div
+                className="w-1.5 hover:bg-brand-primary/20 cursor-col-resize z-50 transition-colors flex-shrink-0 border-x border-transparent"
+                onMouseDown={(e) => startResizing(e, 'left')}
+              />
+
+              {/* 2. Chat Panel (Center) */}
+              <div className="flex-1 flex flex-col min-w-0 bg-brand-bg dark:bg-zinc-950">
+                <ChatInterface
+                  onNewChat={actions.startNewChat}
+                  onReferenceClick={handleReferenceClick}
+                  onSourceClick={(title) => {
+                    const s = session.allSessions.find(sess => sess.title === title);
+                    if (s) { actions.setBrainstormFocusedId(s.id); }
+                  }}
+                />
+              </div>
+
+              {/* Splitter 2 */}
+              <div
+                className="w-1.5 hover:bg-brand-primary/20 cursor-col-resize z-50 transition-colors flex-shrink-0 border-x border-transparent"
+                onMouseDown={(e) => startResizing(e, 'right')}
+              />
+
+              {/* 3. Extras Panel (Right) */}
+              <div style={{ width: rightPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0">
+                <ExtrasPanel onReferenceClick={handleReferenceClick} />
+              </div>
+            </div>
+          )}
+        </main>
       )}
     </div>
   );
@@ -512,7 +570,7 @@ function App() {
     return (
       <AuthModal
         isOpen={true}
-        onClose={() => {}}
+        onClose={() => { }}
         onLoginSuccess={(loggedInUser) => setUser(loggedInUser)}
         required={true}
       />
