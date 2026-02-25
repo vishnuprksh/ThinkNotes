@@ -126,7 +126,7 @@ const PROMPTS = {
     RESPONSE GUIDELINES:
     - Focus EXCLUSIVELY on the current section.
     - Be direct and goal-oriented. 
-    - Use citation format: [Page X | "quote"] or [Source: Filename | "quote"].
+    - Use citation format: [Page X | "quote"] or [Source: Filename | "quote"] where "quote" is a SHORT verbatim phrase (5-10 words) copied exactly as it appears in the source.
     - Start with "CURRENT_SECTION: <Title>".
     - Use bolding for key terms.`;
   },
@@ -146,6 +146,7 @@ const PROMPTS = {
   
   CITATION RULES:
   - You MUST cite using the format: [Page SourceID | "exact quote"].
+  - "exact quote" must be a SHORT verbatim phrase (5-10 words) copied exactly as it appears in the source — no paraphrasing.
   - "SourceID" is the INTEGER found in the context header.
   
   Use the provided highlights and notes to ground your answers.`

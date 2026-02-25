@@ -206,7 +206,11 @@ export const PDFPage = React.memo(({
                  if (activeHighlight) textsToProcess.add(activeHighlight);
                  savedHighlights.forEach(t => textsToProcess.add(t));
                  
-                 const normalize = (str: string) => str.toLowerCase().replace(/[\s\p{P}]+/gu, '');
+                 const normalize = (str: string) => str
+                    .replace(/ﬁ/g, 'fi').replace(/ﬂ/g, 'fl').replace(/ﬀ/g, 'ff')
+                    .replace(/ﬃ/g, 'ffi').replace(/ﬄ/g, 'ffl').replace(/ﬅ/g, 'st')
+                    .replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+                    .toLowerCase().replace(/[\s\p{P}]+/gu, '');
 
                  const computeRects = (targetText: string) => {
                     const isActive = targetText === activeHighlight;
@@ -226,11 +230,22 @@ export const PDFPage = React.memo(({
                             charToItemMap.push(itemIdx);
                         }
                     });
-                    
-                    const matchIndex = fullString.indexOf(searchStr);
+
+                    // Try exact match first, then progressively shorter leading substrings (fuzzy fallback)
+                    let matchIndex = fullString.indexOf(searchStr);
+                    let matchLen = searchStr.length;
+                    if (matchIndex === -1 && searchStr.length > 15) {
+                        let truncated = searchStr.substring(0, Math.floor(searchStr.length * 0.8));
+                        while (matchIndex === -1 && truncated.length >= 15) {
+                            matchIndex = fullString.indexOf(truncated);
+                            if (matchIndex !== -1) { matchLen = truncated.length; break; }
+                            truncated = truncated.substring(0, Math.floor(truncated.length * 0.75));
+                        }
+                    }
+
                     if (matchIndex !== -1) {
                         const startItemIdx = charToItemMap[matchIndex];
-                        const endItemIdx = charToItemMap[matchIndex + searchStr.length - 1];
+                        const endItemIdx = charToItemMap[matchIndex + matchLen - 1];
                         for(let i = startItemIdx; i <= endItemIdx; i++) {
                             const item = items[i];
                             const tx = item.transform;
