@@ -1,7 +1,547 @@
 const { onRequest } = require("firebase-functions/v2/https");
 const cors = require('cors')({ origin: true });
 const AdmZip = require("adm-zip");
-const { GoogleGenAI } = require("@google/genai");
+const { GoogleGenAI, Type } = require("@google/genai");
+
+// Constants
+const PROMPTS = {
+  SESSION_TITLE: (context) => `Based on the following document content, suggest a concise, professional title (max 6 words). Output ONLY the title text.\n\nCONTENT:\n${context}`,
+
+  MIND_MAP_GENERATION: (context, type = 'pdf', goal) => {
+    const goalInstruction = goal ? `\nUSER GOAL: "${goal}"\nTailor the curriculum/plan specifically to achieve this goal.` : '';
+
+    if (type === 'repo' || type === 'code') {
+      return `Analyze this codebase and create a structured onboarding curriculum for a new developer.${goalInstruction}
+      Return a JSON object with a 'nodes' array.
+      Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
+      - pageNumber: the starting page/source index for this section.
+      - pageEnd: the ending page/source index for this section (inclusive). Must be >= pageNumber.
+      
+      MANDATORY CURRICULUM ORDER:
+      1. **Project Overview**: High-level summary. What does this repo do? What is the tech stack?
+      2. **Architecture & Structure**: How is the code organized? Key directories and design patterns.
+      3. **Core Workflows**: The main logical flows (e.g., "Authentication Flow", "Data Processing", "API Handling").
+      4. **Key Modules**: Deep dive into the most critical specific files/components.
+      5. **Deployment & Infrastructure**: Configuration, build scripts, Docker, CI/CD (Keep this LAST).
+
+      pageNumber should refer to the file/source ID index if possible.
+      
+      CONTENT CONTEXT:
+      ${context}`;
+    }
+    return `Create a structured learning plan for this content.${goalInstruction}
+    Return a JSON object with a 'nodes' array.
+    Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
+    - pageNumber: the starting page of the document section this topic covers.
+    - pageEnd: the ending page of the document section this topic covers (inclusive). Must be >= pageNumber.
+    Each section should map to a specific range of pages in the document.
+    
+    CONTENT CONTEXT:
+    ${context}`;
+  },
+
+  MIND_MAP_EXPANSION: (topic, context) => `Deep dive into topic "${topic}". Break it down into 3-5 sub-concepts.
+  Return JSON with 'nodes' array.
+  
+  CONTEXT:
+  ${context}`,
+
+  FILE_FILTER: (filesList, goal) => `
+  You are an expert Research Assistant.
+  USER GOAL: "${goal}"
+  
+  AVAILABLE FILES:
+  ${filesList}
+  
+  TASK:
+  Select the files that are most relevant to achieving the user's goal.
+  Ignore unrelated files (e.g., license files, config files, unrelated topics).
+  
+  OUTPUT:
+  Return a JSON array of the "id"s of the selected files.
+  Example: ["file-1", "file-3"]
+  `,
+
+  ORCHESTRATOR: (mindMapContext, lastUserMessage, fullTextContext, sessionGoal = "") => `
+  You are the Session Orchestrator.
+  
+  CORE MISSION: Maintain absolute focus on the USER GOAL: "${sessionGoal || "Not explicitly set, infer from conversation"}"
+
+  INPUTS:
+  1. Current Execution Plan (JSON): ${mindMapContext}
+  2. User Message: "${lastUserMessage}"
+  3. Context: (Provided below)
+
+  TASKS:
+  1. If the Execution Plan is empty, generate a structured plan based on the USER GOAL. Mark the first node as "in-progress".
+  2. STRICT ADHERENCE: You MUST follow the Execution Plan in sequential order. 
+  3. If the user asks to start or proceed, mark the next "locked" node as "in-progress" and the previous "in-progress" node as "completed".
+  4. Only discuss the "in-progress" section. Do NOT skip ahead or hallucinate topics outside the plan.
+  5. IDENTIFY RELEVANT SECTIONS: Select specific page numbers/source IDs for the CURRENT section.
+  6. INSTRUCT GUIDE: Write a specific prompt for the "Guide" model for ONLY the current section to execute the user's goal.
+
+  OUTPUT JSON SCHEMA:
+  {
+    "plan": [ ...nodes... ], 
+    "relevantPageNumbers": [1, 2, ...],
+    "teacherInstructions": "Execute strictly the current section: [Title]. Stay focused on the goal."
+  }
+  
+  CONTEXT:
+  ${fullTextContext}
+  `,
+
+  TEACHER_SYSTEM: (instructions, context, type = 'pdf', sessionGoal = "") => {
+    if (type === 'repo' || type === 'code') {
+      return `You are a Principal Software Engineer onboarding a new developer to this codebase.
+        
+        CORE MISSION: Maintain absolute focus on the USER GOAL: "${sessionGoal || "Not explicitly set, infer from conversation"}"
+
+        INSTRUCTIONS FROM ORCHESTRATOR:
+        ${instructions}
+
+        CONTEXT:
+        ${context}
+
+        GUIDELINES:
+        - Start by explaining the "Why" and "What" before the "How".
+        - Explain the overall architecture, key modules, and data flow.
+        - When discussing specific files, cite them like [Source: filename.ext].
+        - Use bolding for class names, functions, and key terms.
+        - Be technical but accessible.`;
+    }
+    return `You are an expert Session Guide. Your goal is to execute the user's requirements based on the material.
+    
+    PRIMARY USER GOAL: "${sessionGoal}"
+    
+    STRICT CONSTRAINT: You MUST only address the specific section provided in the INSTRUCTIONS. 
+    Do NOT move to the next topic until the Orchestrator updates the plan.
+    
+    INSTRUCTIONS FROM ORCHESTRATOR:
+    ${instructions}
+
+    CONTEXT:
+    ${context}
+
+    RESPONSE GUIDELINES:
+    - Focus EXCLUSIVELY on the current section.
+    - Be direct and goal-oriented. 
+    - Use citation format: [Page X | "quote"] or [Source: Filename | "quote"].
+    - Start with "CURRENT_SECTION: <Title>".
+    - Use bolding for key terms.`;
+  },
+
+  SUMMARY: (highlights, notes) => `Synthesize these highlights and notes into a cohesive research summary.
+  
+  HIGHLIGHTS:
+  ${highlights}
+  
+  NOTES:
+  ${notes}`,
+
+  BRAINSTORM_IDENTIFY: (query, sessions) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.
+  SESSIONS: ${sessions}`,
+
+  BRAINSTORM_SYNTHESIS: `You are a Synthesis Partner. Connect ideas across documents.
+  
+  CITATION RULES:
+  - You MUST cite using the format: [Page SourceID | "exact quote"].
+  - "SourceID" is the INTEGER found in the context header.
+  
+  Use the provided highlights and notes to ground your answers.`
+};
+
+const MODEL_CONFIGS = {
+  FLASH: 'gemini-3-flash-preview',
+  TEACHER_TEMP: 0.5,
+  MAX_CONTEXT_PAGES: 5,
+};
+
+// Helpers
+const getAIClient = () => new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+
+async function retryWithBackoff(operation, retries = 3, delay = 1000, fallbackToFlash = false) {
+  try {
+    return await operation();
+  } catch (error) {
+    if ((error?.status === 429 || error?.code === 429 || error?.status === 503) && retries > 0) {
+      console.warn(`API Rate Limit hit. Retrying in ${delay}ms... (${retries} retries left)`);
+      await new Promise(resolve => setTimeout(resolve, delay));
+      return retryWithBackoff(operation, retries - 1, delay * 2, fallbackToFlash);
+    }
+
+    if (fallbackToFlash && (error?.status === 429 || error?.code === 429)) {
+      console.warn("Switching to fallback due to quota exhaustion.");
+      throw new Error("FALLBACK_TO_FLASH");
+    }
+
+    throw error;
+  }
+}
+
+const extractJSON = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    const match = text.match(/\[[\s\S]*\]|\{[\s\S]*\}/);
+    if (match) {
+      try { return JSON.parse(match[0]); } catch (e2) { return null; }
+    }
+    return null;
+  }
+};
+
+// AI Functions
+const generateMindMap = async (pages, sourceType = 'pdf', goal) => {
+  const ai = getAIClient();
+  const step = Math.ceil(pages.length / 20);
+  const contextPages = pages.filter((_, i) => i % step === 0);
+  const context = contextPages.map(p => `--- Source: ${p.sourceId || 'Doc'} Page ${p.pageNumber} ---\n${p.text}`).join('\n\n').substring(0, 30000);
+
+  try {
+    const response = await ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.MIND_MAP_GENERATION(context, sourceType, goal),
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            nodes: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  id: { type: Type.STRING },
+                  title: { type: Type.STRING },
+                  description: { type: Type.STRING },
+                  pageNumber: { type: Type.NUMBER },
+                  pageEnd: { type: Type.NUMBER },
+                },
+                required: ["id", "title", "description", "pageNumber"]
+              }
+            }
+          },
+          required: ["nodes"]
+        }
+      }
+    });
+
+    const parsed = extractJSON(response.text || "{}");
+    const rawNodes = parsed?.nodes || (Array.isArray(parsed) ? parsed : []);
+
+    return rawNodes.map((n) => ({
+      ...n,
+      children: [],
+      status: 'locked'
+    }));
+  } catch (error) {
+    console.error("generateMindMap error:", error);
+    return [];
+  }
+};
+
+const generateSessionTitle = async (pages) => {
+  const ai = getAIClient();
+  const context = pages.slice(0, 3).map(p => p.text).join('\n').substring(0, 4000);
+
+  try {
+    const response = await ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.SESSION_TITLE(context),
+    });
+    return response.text?.trim().replace(/^["']|["']$/g, '');
+  } catch (error) {
+    console.error("generateSessionTitle error:", error);
+    return undefined;
+  }
+};
+
+// Non-streaming AI functions
+
+const expandMindMapNode = async (nodeTitle, pages, pageNumberHint) => {
+  const ai = getAIClient();
+  const pageIndex = pages.findIndex(p => p.pageNumber === pageNumberHint);
+  const start = Math.max(0, pageIndex - 2);
+  const contextPages = pages.slice(start, start + 5);
+  const context = contextPages.map(p => `--- Page ${p.pageNumber} ---\n${p.text}`).join('\n\n');
+
+  try {
+    const response = await retryWithBackoff(() => ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.MIND_MAP_EXPANSION(nodeTitle, context),
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            nodes: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  id: { type: Type.STRING },
+                  title: { type: Type.STRING },
+                  description: { type: Type.STRING },
+                  pageNumber: { type: Type.NUMBER },
+                  pageEnd: { type: Type.NUMBER },
+                },
+                required: ["id", "title", "description", "pageNumber"]
+              }
+            }
+          },
+          required: ["nodes"]
+        }
+      }
+    }));
+
+    const parsed = extractJSON(response.text || "{}");
+    const rawNodes = parsed?.nodes || (Array.isArray(parsed) ? parsed : []);
+    return rawNodes.map((n) => ({ ...n, children: [], status: 'unlocked' }));
+  } catch (error) {
+    console.error("expandMindMapNode error:", error);
+    return [];
+  }
+};
+
+const identifyRelevantSessions = async (queryText, sessions) => {
+  const ai = getAIClient();
+  const sessionList = sessions.map(s => ({
+    id: s.id,
+    title: s.title,
+    summary: (s.summary || "No summary.").substring(0, 300)
+  }));
+
+  try {
+    const response = await ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.BRAINSTORM_IDENTIFY(queryText, JSON.stringify(sessionList)),
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: { type: Type.ARRAY, items: { type: Type.STRING } }
+      }
+    });
+    return extractJSON(response.text || "[]") || [];
+  } catch (error) {
+    return [];
+  }
+};
+
+const filterRelevantFiles = async (files, goal) => {
+  if (files.length <= 1) return files.map(f => f.id);
+  const ai = getAIClient();
+  const filesList = files.map(f => `ID: ${f.id}, Name: ${f.name}, Type: ${f.type}`).join('\n');
+
+  try {
+    const response = await ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.FILE_FILTER(filesList, goal),
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: { type: Type.ARRAY, items: { type: Type.STRING } }
+      }
+    });
+    return extractJSON(response.text || "[]") || [];
+  } catch (error) {
+    return files.map(f => f.id);
+  }
+};
+
+exports.aiCall = onRequest(
+  {
+    memory: "1GiB",
+    timeoutSeconds: 60,
+    region: "us-central1",
+    maxInstances: 10,
+    secrets: ["GEMINI_API_KEY"]
+  },
+  (request, response) => {
+    cors(request, response, async () => {
+      const { action, params } = request.body;
+
+      if (!action) {
+        response.status(400).send("Missing 'action' parameter.");
+        return;
+      }
+
+      try {
+        let result;
+        switch (action) {
+          case 'generateMindMap':
+            result = await generateMindMap(params.pages, params.sourceType, params.goal);
+            break;
+          case 'generateSessionTitle':
+            result = await generateSessionTitle(params.pages);
+            break;
+          case 'expandMindMapNode':
+            result = await expandMindMapNode(params.nodeTitle, params.pages, params.pageNumberHint);
+            break;
+          case 'identifyRelevantSessions':
+            result = await identifyRelevantSessions(params.queryText, params.sessions);
+            break;
+          case 'filterRelevantFiles':
+            result = await filterRelevantFiles(params.files, params.goal);
+            break;
+          default:
+            response.status(400).send(`Unknown action: ${action}`);
+            return;
+        }
+        response.status(200).json(result);
+      } catch (error) {
+        console.error("AI Call error:", error);
+        response.status(500).send(`AI call failed: ${error.message}`);
+      }
+    });
+  }
+);
+
+exports.aiCallStream = onRequest(
+  {
+    memory: "1GiB",
+    timeoutSeconds: 120,
+    region: "us-central1",
+    maxInstances: 10,
+    secrets: ["GEMINI_API_KEY"]
+  },
+  (request, response) => {
+    cors(request, response, async () => {
+      const { action, params } = request.body;
+
+      if (!action) {
+        response.status(400).send("Missing 'action' parameter.");
+        return;
+      }
+
+      response.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      response.setHeader('Cache-Control', 'no-cache');
+      response.setHeader('X-Accel-Buffering', 'no');
+
+      const send = (obj) => response.write(JSON.stringify(obj) + '\n');
+
+      try {
+        if (action === 'generateResponse') {
+          const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '' } = params;
+          const ai = getAIClient();
+          const lastUserMessage = messages[messages.length - 1].text;
+          const fullTextContext = allPages.map(p => `[Page ${p.pageNumber} | Source: ${p.sourceId}]: ${p.text}`).join('\n\n');
+          const mindMapContext = JSON.stringify(currentMindMap);
+
+          // Orchestrator step
+          let orchestrationResult = {};
+          try {
+            const orchestratorResponse = await retryWithBackoff(() => ai.models.generateContent({
+              model: MODEL_CONFIGS.FLASH,
+              contents: PROMPTS.ORCHESTRATOR(mindMapContext, lastUserMessage, fullTextContext.substring(0, 100000), sessionGoal),
+              config: {
+                responseMimeType: "application/json",
+                responseSchema: {
+                  type: Type.OBJECT,
+                  properties: {
+                    plan: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { id: { type: Type.STRING }, title: { type: Type.STRING }, description: { type: Type.STRING }, pageNumber: { type: Type.NUMBER }, status: { type: Type.STRING } }, required: ["id", "title", "description", "pageNumber", "status"] } },
+                    relevantPageNumbers: { type: Type.ARRAY, items: { type: Type.NUMBER } },
+                    teacherInstructions: { type: Type.STRING }
+                  },
+                  required: ["plan", "relevantPageNumbers", "teacherInstructions"]
+                }
+              }
+            }));
+
+            orchestrationResult = extractJSON(orchestratorResponse.text || "{}");
+            if (orchestrationResult?.plan && Array.isArray(orchestrationResult.plan)) {
+              send({ type: 'mindmap', nodes: orchestrationResult.plan });
+            }
+          } catch (e) {
+            console.error("Orchestrator failed:", e);
+            orchestrationResult = {
+              relevantPageNumbers: allPages.slice(0, 5).map(p => p.pageNumber),
+              teacherInstructions: "Answer the user's request based on the document."
+            };
+          }
+
+          // Teacher step
+          const relevantPages = allPages.filter(p => (orchestrationResult.relevantPageNumbers || []).includes(p.pageNumber));
+          const teacherContextPages = relevantPages.length > 0 ? relevantPages : allPages.slice(0, 5);
+          const teacherContextText = teacherContextPages.map(p => `--- PAGE ${p.pageNumber} (Source: ${p.sourceId}) ---\n${p.text}`).join('\n\n');
+          const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(orchestrationResult.teacherInstructions, teacherContextText, sourceType, sessionGoal);
+
+          const recentHistory = messages.slice(-6).map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.text }]
+          }));
+
+          const streamResponse = await ai.models.generateContentStream({
+            model: MODEL_CONFIGS.FLASH,
+            contents: [
+              ...recentHistory,
+              { role: 'user', parts: [{ text: `(System: Follow instructions) ${lastUserMessage}` }] }
+            ],
+            config: { systemInstruction: teacherSystemPrompt, temperature: MODEL_CONFIGS.TEACHER_TEMP },
+          });
+
+          for await (const chunk of streamResponse) {
+            const delta = chunk.text || "";
+            if (delta) send({ type: 'chunk', delta });
+          }
+
+        } else if (action === 'generateSummary') {
+          const { highlights, notes } = params;
+          const ai = getAIClient();
+          const highlightContext = highlights.map(h => `[Page ${h.page}] ${h.text}`).join('\n');
+          const noteContext = notes.map(n => n.text).join('\n');
+
+          const streamResponse = await ai.models.generateContentStream({
+            model: MODEL_CONFIGS.FLASH,
+            contents: PROMPTS.SUMMARY(highlightContext, noteContext),
+          });
+          for await (const chunk of streamResponse) {
+            const delta = chunk.text || "";
+            if (delta) send({ type: 'chunk', delta });
+          }
+
+        } else if (action === 'generateBrainstormResponse') {
+          const { messages, allSessions, relevantIds } = params;
+          const ai = getAIClient();
+
+          const context = allSessions
+            .map((s, i) => ({ s, sourceId: i + 1 }))
+            .filter(({ s }) => relevantIds.includes(s.id))
+            .map(({ s, sourceId }) => `--- SOURCE ID: ${sourceId} (Title: ${s.title}) ---\nSUMMARY:\n${s.summary || "No summary"}\nNOTES:\n${(s.notes || []).map(n => n.text).join('\n')}`)
+            .join('\n\n');
+
+          const history = messages.map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.text }]
+          }));
+          if (history.length > 0 && history[history.length - 1].role === 'user') {
+            history[history.length - 1].parts[0].text = `CONTEXT:\n${context}\n\nQUERY: ${history[history.length - 1].parts[0].text}`;
+          }
+
+          const streamResponse = await ai.models.generateContentStream({
+            model: MODEL_CONFIGS.FLASH,
+            contents: history,
+            config: { systemInstruction: PROMPTS.BRAINSTORM_SYNTHESIS },
+          });
+          for await (const chunk of streamResponse) {
+            const delta = chunk.text || "";
+            if (delta) send({ type: 'chunk', delta });
+          }
+
+        } else {
+          send({ type: 'error', message: `Unknown streaming action: ${action}` });
+          response.end();
+          return;
+        }
+
+        send({ type: 'done' });
+        response.end();
+      } catch (error) {
+        console.error("AI Stream error:", error);
+        send({ type: 'error', message: error.message });
+        response.end();
+      }
+    });
+  }
+);
 
 /**
  * Universal Content Scraper & Ingestor
@@ -174,66 +714,6 @@ exports.scrapeUrl = onRequest(
       } catch (error) {
         console.error("Scraping Error:", error);
         response.status(500).send(`Failed to scrape URL: ${error.message}`);
-      }
-    });
-  }
-);
-
-exports.generateMindMap = onRequest(
-  {
-    memory: "1GiB",
-    timeoutSeconds: 60,
-    region: "us-central1",
-    maxInstances: 10,
-  },
-  (request, response) => {
-    cors(request, response, async () => {
-      const { pages, sourceType, goal } = request.body;
-
-      if (!pages) {
-        response.status(400).send("Missing pages");
-        return;
-      }
-
-      try {
-        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-        // Sample roughly 20 pages or chunks evenly distributed
-        const step = Math.ceil(pages.length / 20);
-        const contextPages = pages.filter((_, i) => i % step === 0);
-        const context = contextPages.map(p => `Page ${p.pageNumber}: ${p.text}`).join('\n').substring(0, 30000);
-
-        const prompt = `Generate a structured learning plan (mind map) for the following content. The goal is: "${goal || 'Understand the content'}"
-
-Content:
-${context}
-
-Return a JSON array of mind map nodes with this structure:
-[
-  {
-    "id": "unique_id",
-    "title": "Node Title",
-    "description": "Brief description",
-    "pageNumber": 1,
-    "children": [],
-    "status": "locked"
-  }
-]
-
-Make it hierarchical with main topics as top-level nodes, and subtopics as children. Include page numbers where relevant.`;
-
-        const result = await ai.models.generateContent({
-          model: "gemini-1.5-flash",
-          contents: prompt,
-          config: {
-            responseMimeType: "application/json"
-          }
-        });
-
-        const nodes = JSON.parse(result.response.text());
-        response.status(200).send(nodes);
-      } catch (error) {
-        console.error("Generate mind map error:", error);
-        response.status(500).send("Failed to generate mind map");
       }
     });
   }

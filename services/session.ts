@@ -21,7 +21,11 @@ export const sessionService = {
                     pageNumber: p.pageNumber,
                     text: p.text
                 })),
-                fileData: null // Never store binary in Firestore
+                fileData: null, // Never store binary in Firestore
+                documents: session.pdfData.documents.map(d => ({
+                    ...d,
+                    fileData: null // Never store binary
+                }))
             },
             messages: session.messages.map(m => ({
                 id: m.id,

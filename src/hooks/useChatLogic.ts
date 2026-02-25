@@ -1,7 +1,8 @@
 
 import React, { useState, useCallback } from 'react';
 import { ChatMessage, MessageRole, MindMapNode, Session, PDFDocumentData, SessionStatus, PDFPageData } from '../types';
-import { generateResponse, generateBrainstormResponse, generateMindMap, expandMindMapNode, identifyRelevantSessions, refineGoalAndFilterFiles } from '../services/geminiService';
+import { generateResponse, generateBrainstormResponse, expandMindMapNode, identifyRelevantSessions, refineGoalAndFilterFiles } from '../services/geminiService';
+import { generateMindMap } from '../services/aiService';
 import { sessionService } from '../services/session';
 import { storageService } from '../services/storage';
 
