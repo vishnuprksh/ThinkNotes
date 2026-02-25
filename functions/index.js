@@ -1,6 +1,7 @@
 const { onRequest } = require("firebase-functions/v2/https");
 const cors = require('cors')({ origin: true });
 const AdmZip = require("adm-zip");
+const { GoogleGenAI } = require("@google/genai");
 
 /**
  * Universal Content Scraper & Ingestor
@@ -173,6 +174,66 @@ exports.scrapeUrl = onRequest(
       } catch (error) {
         console.error("Scraping Error:", error);
         response.status(500).send(`Failed to scrape URL: ${error.message}`);
+      }
+    });
+  }
+);
+
+exports.generateMindMap = onRequest(
+  {
+    memory: "1GiB",
+    timeoutSeconds: 60,
+    region: "us-central1",
+    maxInstances: 10,
+  },
+  (request, response) => {
+    cors(request, response, async () => {
+      const { pages, sourceType, goal } = request.body;
+
+      if (!pages) {
+        response.status(400).send("Missing pages");
+        return;
+      }
+
+      try {
+        const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+        // Sample roughly 20 pages or chunks evenly distributed
+        const step = Math.ceil(pages.length / 20);
+        const contextPages = pages.filter((_, i) => i % step === 0);
+        const context = contextPages.map(p => `Page ${p.pageNumber}: ${p.text}`).join('\n').substring(0, 30000);
+
+        const prompt = `Generate a structured learning plan (mind map) for the following content. The goal is: "${goal || 'Understand the content'}"
+
+Content:
+${context}
+
+Return a JSON array of mind map nodes with this structure:
+[
+  {
+    "id": "unique_id",
+    "title": "Node Title",
+    "description": "Brief description",
+    "pageNumber": 1,
+    "children": [],
+    "status": "locked"
+  }
+]
+
+Make it hierarchical with main topics as top-level nodes, and subtopics as children. Include page numbers where relevant.`;
+
+        const result = await ai.models.generateContent({
+          model: "gemini-1.5-flash",
+          contents: prompt,
+          config: {
+            responseMimeType: "application/json"
+          }
+        });
+
+        const nodes = JSON.parse(result.response.text());
+        response.status(200).send(nodes);
+      } catch (error) {
+        console.error("Generate mind map error:", error);
+        response.status(500).send("Failed to generate mind map");
       }
     });
   }
