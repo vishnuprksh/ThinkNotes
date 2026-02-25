@@ -30,13 +30,9 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     }
     return true;
   });
-  const [isDarkMode, setIsDarkMode] = useState(() => {
-    const saved = localStorage.getItem('theme');
-    return saved === 'dark';
-  });
   const [sidebarWidth, setSidebarWidth] = useState(() => typeof window !== 'undefined' ? Math.max(320, window.innerWidth * 0.3) : 400);
-  const [leftPanelWidth, setLeftPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.35 : 400);
-  const [rightPanelWidth, setRightPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.35 : 400);
+  const [leftPanelWidth, setLeftPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.40 : 400);
+  const [rightPanelWidth, setRightPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.20 : 300);
   const [resizingPanel, setResizingPanel] = useState<'left' | 'right' | null>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
@@ -57,14 +53,8 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   }, [isChatOnRight]);
 
   useEffect(() => {
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('theme', 'light');
-    }
-  }, [isDarkMode]);
+    localStorage.setItem('layout_chat_right', String(isChatOnRight));
+  }, [isChatOnRight]);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -319,16 +309,20 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
         }}
       />
 
-      <header className="absolute top-0 left-0 right-0 h-14 bg-brand-surface/80 dark:bg-zinc-900/80 backdrop-blur-md border-b border-brand-lightGrey/50 dark:border-zinc-800/50 flex items-center justify-between px-4 sm:px-6 shrink-0 z-50 transition-all duration-300">
+      <header className="absolute top-0 left-0 right-0 h-16 bg-[#09090b]/85 backdrop-blur-2xl border-b border-white/5 flex items-center justify-between px-4 sm:px-6 shrink-0 z-[60] transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
+        <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-brand-primary/40 to-transparent"></div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => { actions.clearSession(); setCurrentView('workspace'); }} title="Home / Clear Session">
-            <img src="/icon.svg" alt="ThinkNotes" className="w-8 h-8 rounded-lg shadow-md" />
+          <div className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity group" onClick={() => { actions.clearSession(); setCurrentView('workspace'); }} title="Home / Clear Session">
+            <div className="relative">
+              <div className="absolute inset-0 bg-brand-primary blur-md opacity-20 group-hover:opacity-40 transition-opacity rounded-lg"></div>
+              <img src="/icon.svg" alt="ThinkNotes" className="w-8 h-8 rounded-lg relative z-10" />
+            </div>
             <div className="flex flex-col">
-              <h1 className="font-bold text-sm tracking-tight text-brand-teal dark:text-zinc-100 leading-tight">ThinkNotes</h1>
+              <h1 className="font-bold text-base tracking-tight text-brand-teal leading-tight group-hover:text-brand-primary transition-colors">ThinkNotes</h1>
               {(session.sessionTitle || session.viewMode === 'brainstorm') ? (
-                <h2 className="text-[10px] font-medium text-brand-grey dark:text-zinc-400 truncate max-w-[150px] sm:max-w-xs">{session.viewMode === 'brainstorm' ? 'Brainstorming' : session.sessionTitle}</h2>
+                <h2 className="text-xs font-medium text-brand-grey truncate max-w-[150px] sm:max-w-xs">{session.viewMode === 'brainstorm' ? 'Brainstorming' : session.sessionTitle}</h2>
               ) : (
-                <span className="text-[10px] font-medium text-brand-grey dark:text-zinc-500">Intelligent Workspace</span>
+                <span className="text-xs font-medium text-brand-grey">Intelligent Workspace</span>
               )}
             </div>
           </div>
@@ -371,12 +365,12 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               }
               setIsBrainstormModalOpen(true);
             }}
-            className="hidden sm:block px-4 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-brand-primary to-brand-secondary hover:from-indigo-600 hover:to-violet-600 rounded-full transition-all shadow-lg shadow-brand-primary/20 hover:shadow-brand-primary/40 transform hover:-translate-y-0.5"
+            className="hidden sm:block px-5 py-2 text-xs font-bold tracking-wider text-white bg-gradient-to-r from-brand-primary to-brand-secondary hover:from-indigo-500 hover:to-violet-500 rounded-xl transition-all shadow-lg shadow-brand-primary/25 border border-white/10 hover:-translate-y-0.5"
           >
-            Brainstorm
+            BRAINSTORM
           </button>
 
-          <div className="w-px h-6 bg-brand-lightGrey dark:bg-zinc-800 mx-1 hidden md:block"></div>
+          <div className="w-px h-8 bg-white/10 mx-2 hidden md:block"></div>
 
           <div className="relative" ref={settingsRef}>
             <button onClick={() => setIsSettingsOpen(!isSettingsOpen)} className="p-2 rounded-full text-brand-grey hover:bg-brand-lightGrey/50 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors">
@@ -388,7 +382,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               <div className="absolute right-0 mt-2 w-64 bg-brand-surface dark:bg-zinc-900 rounded-xl shadow-xl border border-brand-lightGrey dark:border-zinc-800 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                 {user ? (
                   <div className="px-5 py-3 border-b border-brand-lightGrey dark:border-zinc-800">
-                    <p className="text-[10px] font-bold text-brand-grey uppercase tracking-wider mb-1">Signed in as</p>
+                    <p className="text-xs font-bold text-brand-grey uppercase tracking-wider mb-1">Signed in as</p>
                     <p className="text-sm font-bold text-brand-teal dark:text-zinc-100 truncate">{user.name}</p>
                     <p className="text-xs text-brand-grey dark:text-zinc-500 truncate">{user.email}</p>
                   </div>
@@ -402,7 +396,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                   {user && (
                     <button
                       onClick={() => { setCurrentView(currentView === 'history' ? 'workspace' : 'history'); setIsSettingsOpen(false); }}
-                      className="w-full text-left px-5 py-2.5 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-bg dark:hover:bg-zinc-800 flex items-center gap-3 transition-colors sm:hidden"
+                      className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors sm:hidden"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                       <span>{currentView === 'history' ? 'Back to Workspace' : 'History'}</span>
@@ -410,23 +404,17 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                   )}
                   <button
                     onClick={() => { setIsSidebarOpen(!isSidebarOpen); setIsSettingsOpen(false); }}
-                    className="w-full text-left px-5 py-2.5 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-bg dark:hover:bg-zinc-800 flex items-center gap-3 transition-colors"
+                    className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
                     <span>{isSidebarOpen ? 'Close Chat Sidebar' : 'Open Chat Sidebar'}</span>
                   </button>
                   <button
                     onClick={() => { setIsChatOnRight(!isChatOnRight); setIsSettingsOpen(false); }}
-                    className="w-full text-left px-5 py-2.5 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-bg dark:hover:bg-zinc-800 flex items-center gap-3 transition-colors"
+                    className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
                     <span>Toggle Layout</span>
-                  </button>
-                  <button onClick={() => setIsDarkMode(!isDarkMode)} className="w-full text-left px-5 py-2.5 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-bg dark:hover:bg-zinc-800 flex items-center justify-between transition-colors group">
-                    <span>Dark Mode</span>
-                    <div className={`w-9 h-5 rounded-full p-0.5 transition-colors duration-300 ${isDarkMode ? 'bg-brand-primary' : 'bg-zinc-300 group-hover:bg-zinc-400'}`}>
-                      <div className={`w-4 h-4 bg-white rounded-full shadow-sm transform transition-transform duration-300 ${isDarkMode ? 'translate-x-4' : 'translate-x-0'}`}></div>
-                    </div>
                   </button>
                 </div>
 
@@ -475,7 +463,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                   onCreateNote={actions.createNote}
                 />
               ) : (
-                <div className="flex-1 flex flex-col bg-brand-surface dark:bg-zinc-950">
+                <div className="flex-1 flex flex-col bg-brand-surface border-t border-white/5">
                   <ChatInterface
                     onNewChat={actions.startNewChat}
                     onReferenceClick={handleReferenceClick}
@@ -486,7 +474,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                   />
                   <button
                     onClick={() => setIsSidebarOpen(false)}
-                    className="p-3 bg-brand-lightGrey dark:bg-zinc-800 text-xs font-bold text-center"
+                    className="p-3 bg-brand-surface border-t border-white/5 text-xs font-bold text-center hover:bg-white/5 transition-colors"
                   >
                     Close Assistant
                   </button>
@@ -497,7 +485,8 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
             // Desktop: 3-Window Workspace
             <div className="flex-1 flex overflow-hidden w-full">
               {/* 1. Preview Panel (Left) */}
-              <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 border-r border-brand-lightGrey dark:border-zinc-800 bg-brand-surface">
+              <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface shadow-[4px_0_24px_rgba(0,0,0,0.2)] z-10 relative">
+                <div className="absolute inset-y-0 right-0 w-[1px] bg-gradient-to-b from-transparent via-white/5 to-transparent"></div>
                 <WorkspaceRenderer
                   activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
                   onToggleHighlight={handleToggleHighlight}
@@ -512,12 +501,12 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
               {/* Splitter 1 */}
               <div
-                className="w-1.5 hover:bg-brand-primary/20 cursor-col-resize z-50 transition-colors flex-shrink-0 border-x border-transparent"
+                className="w-1.5 bg-white/10 hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
                 onMouseDown={(e) => startResizing(e, 'left')}
               />
 
               {/* 2. Chat Panel (Center) */}
-              <div className="flex-1 flex flex-col min-w-0 bg-brand-bg dark:bg-zinc-950">
+              <div className="flex-1 flex flex-col min-w-0 bg-brand-bg">
                 <ChatInterface
                   onNewChat={actions.startNewChat}
                   onReferenceClick={handleReferenceClick}
@@ -530,7 +519,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
               {/* Splitter 2 */}
               <div
-                className="w-1.5 hover:bg-brand-primary/20 cursor-col-resize z-50 transition-colors flex-shrink-0 border-x border-transparent"
+                className="w-1.5 bg-white/10 hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
                 onMouseDown={(e) => startResizing(e, 'right')}
               />
 
@@ -560,8 +549,8 @@ function App() {
 
   if (!isAuthChecked) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center bg-brand-bg dark:bg-zinc-950">
-        <div className="w-8 h-8 border-4 border-brand-teal/30 border-t-brand-teal rounded-full animate-spin" />
+      <div className="fixed inset-0 flex items-center justify-center bg-brand-bg">
+        <div className="w-10 h-10 border-4 border-brand-primary/30 border-t-brand-primary rounded-full animate-spin filter drop-shadow-[0_0_8px_rgba(129,140,248,0.5)]" />
       </div>
     );
   }

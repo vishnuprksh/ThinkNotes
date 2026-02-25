@@ -1,72 +1,110 @@
 @import "tailwindcss";
 
 @theme {
-    /* Brand Colors */
-    --color-brand-bg: #fafafa;
-    --color-brand-surface: #ffffff;
-    --color-brand-pdfBg: #f4f4f5;
-    --color-brand-teal: #18181b;
-    --color-brand-grey: #71717a;
-    --color-brand-lightGrey: #e4e4e7;
+    /* Brand Colors - Premium Dark Theme */
+    --color-brand-bg: #18181b;
+    --color-brand-surface: #27272a;
+    --color-brand-pdfBg: #27272a;
+    --color-brand-teal: #f4f4f5;
+    /* Primary text */
+    --color-brand-grey: #a1a1aa;
+    /* Secondary text */
+    --color-brand-lightGrey: #3f3f46;
+    /* Borders and subtle backgrounds */
     --color-brand-cream: #ffffff;
     --color-brand-sky: #3b82f6;
-    --color-brand-coral: #f43f5e;
-    --color-brand-peach: #fef3c7;
-    --color-brand-darkRed: #be123c;
-    --color-brand-primary: #6366f1;
-    --color-brand-secondary: #8b5cf6;
+    --color-brand-coral: #ef4444;
+    --color-brand-peach: #fbbf24;
+    --color-brand-darkRed: #991b1b;
+    --color-brand-primary: #818cf8;
+    /* Soft Indigo */
+    --color-brand-secondary: #c084fc;
+    /* Soft Fuchsia */
+    --color-brand-accent: #2dd4bf;
+    /* Neo energetic teal */
 
     /* Fonts */
-    --font-sans: "Inter", sans-serif;
-    --font-serif: "Merriweather", serif;
+    --font-sans: "Inter",
+        sans-serif;
+    --font-serif: "Merriweather",
+        serif;
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-default: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-md: 0 6px 10px -2px rgb(0 0 0 / 0.1), 0 3px 6px -3px rgb(0 0 0 / 0.1);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --shadow-default: 0 4px 6px -1px rgb(0 0 0 / 0.1),
+        0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-md: 0 6px 10px -2px rgb(0 0 0 / 0.1),
+        0 3px 6px -3px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1),
+        0 4px 6px -4px rgb(0 0 0 / 0.1);
     --shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
 
     /* Animations */
-    --animate-fade-in: fadeIn 0.3s ease-in-out;
-    --animate-slide-up: slideUp 0.4s ease-out;
-    --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    --animate-shimmer: shimmer 2s linear infinite;
+    --animate-fade-in: fadeIn 0.4s ease-out forwards;
+    --animate-slide-up: slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    --animate-slide-in-right: slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    --animate-pulse-glow: pulseGlow 3s ease-in-out infinite;
+    --animate-shimmer: shimmer 2.5s linear infinite;
 
-    @keyframes fadeIn {
-        0% {
-            opacity: 0;
-        }
-
-        100% {
-            opacity: 1;
-        }
-    }
-
-    @keyframes slideUp {
-        0% {
-            transform: translateY(10px);
-            opacity: 0;
-        }
-
-        100% {
-            transform: translateY(0);
-            opacity: 1;
-        }
-    }
-
-    @keyframes shimmer {
-        0% {
-            background-position: -200% 0;
-        }
-        100% {
-            background-position: 200% 0;
-        }
-    }
-
-    /* Configure class-based dark mode */
-    --dark-mode: selector(.dark);
 }
+
+
+@keyframes fadeIn {
+    0% {
+        opacity: 0;
+    }
+
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes slideUp {
+    0% {
+        transform: translateY(20px);
+        opacity: 0;
+    }
+
+    100% {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes slideInRight {
+    0% {
+        transform: translateX(20px);
+        opacity: 0;
+    }
+
+    100% {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -200% 0;
+    }
+
+    100% {
+        background-position: 200% 0;
+    }
+}
+
+@keyframes pulseGlow {
+
+    0%,
+    100% {
+        box-shadow: 0 0 15px -3px rgba(139, 92, 246, 0.3);
+    }
+
+    50% {
+        box-shadow: 0 0 25px 2px rgba(139, 92, 246, 0.6);
+    }
+}
+
 
 @variant dark (&:where(.dark, .dark *));
 
@@ -76,11 +114,12 @@
         font-family: var(--font-sans);
         background-color: var(--color-brand-bg);
         color: var(--color-brand-teal);
+        background-image: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.05), transparent 60%);
     }
 
     .dark body {
-        background-color: #09090b;
-        color: #e4e4e7;
+        background-color: var(--color-brand-bg);
+        color: var(--color-brand-teal);
     }
 }
 
@@ -130,6 +169,7 @@
 .scrollbar-none::-webkit-scrollbar {
     display: none;
 }
+
 .scrollbar-none {
     -ms-overflow-style: none;
     scrollbar-width: none;
