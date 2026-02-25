@@ -144,51 +144,56 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
     // --- Render Components ---
 
     const MessageContent = React.memo(({ text }: { text: string }) => {
-        const parts = text.split(/(\[Page\s+\d+(?:\s*\|\s*"[^"]*")?\]|\[Source:\s+[^\]]+\])/g);
+        const processedText = text
+            .replace(/\[Page\s+(\d+)(?:\s*\|\s*"([^"]*)")?\]/g, (match, p1, p2) => {
+                const s = p2 ? `?s=${encodeURIComponent(p2)}` : '';
+                return `[p.${p1}](cite:p:${p1}${s})`;
+            })
+            .replace(/\[Source:\s+([^\]]+)\]/g, (match, p1) => {
+                return `[${p1}](cite:s:${encodeURIComponent(p1)})`;
+            });
+
         return (
             <div className="text-brand-teal dark:text-zinc-200 text-sm leading-relaxed w-full">
-                {parts.map((part, index) => {
-                    const citationMatch = part.match(/^\[Page\s+(\d+)(?:\s*\|\s*"([^"]*)")?\]$/);
-                    const sourceMatch = part.match(/^\[Source:\s+([^\]]+)\]$/);
-
-                    if (citationMatch) {
-                        const pageNum = parseInt(citationMatch[1]);
-                        const snippet = citationMatch[2];
-                        return (
-                            <button
-                                key={index}
-                                onClick={() => handleReferenceClick(pageNum, snippet)}
-                                className="inline-flex items-center justify-center h-5 px-1.5 mx-1 text-[10px] font-semibold bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-sky hover:text-white dark:hover:bg-blue-600 transition-colors align-middle select-none transform translate-y-[-1px]"
-                                title={snippet || `Go to page ${pageNum}`}
-                            >
-                                p.{pageNum}
-                            </button>
-                        );
-                    }
-                    if (sourceMatch) {
-                        const title = sourceMatch[1];
-                        return (
-                            <button
-                                key={index}
-                                onClick={() => handleSourceClick(title)}
-                                className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.5 text-[10px] font-medium bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-teal hover:text-white dark:hover:bg-zinc-700 transition-colors align-middle select-none cursor-pointer"
-                            >
-                                {title.length > 20 ? title.substring(0, 20) + '...' : title}
-                            </button>
-                        );
-                    }
-                    if (!part) return null;
-                    return (
-                        <ReactMarkdown
-                            key={index}
-                            remarkPlugins={[remarkGfm, remarkMath]}
-                            rehypePlugins={[rehypeKatex]}
-                            components={MarkdownComponents}
-                        >
-                            {part}
-                        </ReactMarkdown>
-                    );
-                })}
+                <ReactMarkdown
+                    remarkPlugins={[remarkGfm, remarkMath]}
+                    rehypePlugins={[rehypeKatex]}
+                    components={{
+                        ...MarkdownComponents,
+                        a: ({ node, ...props }: any) => {
+                            const href = props.href || '';
+                            if (href.startsWith('cite:p:')) {
+                                const parts = href.split(':');
+                                const pageInfo = parts[2].split('?s=');
+                                const pageNum = parseInt(pageInfo[0]);
+                                const snippet = pageInfo[1] ? decodeURIComponent(pageInfo[1]) : undefined;
+                                return (
+                                    <button
+                                        onClick={() => handleReferenceClick(pageNum, snippet)}
+                                        className="inline-flex items-center justify-center h-5 px-1.5 mx-1 text-[10px] font-semibold bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-sky hover:text-white dark:hover:bg-blue-600 transition-colors align-middle select-none transform translate-y-[-1px]"
+                                        title={snippet || `Go to page ${pageNum}`}
+                                    >
+                                        p.{pageNum}
+                                    </button>
+                                );
+                            }
+                            if (href.startsWith('cite:s:')) {
+                                const title = decodeURIComponent(href.split(':')[2]);
+                                return (
+                                    <button
+                                        onClick={() => handleSourceClick(title)}
+                                        className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.5 text-[10px] font-medium bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-teal hover:text-white dark:hover:bg-zinc-700 transition-colors align-middle select-none cursor-pointer"
+                                    >
+                                        {title.length > 20 ? title.substring(0, 20) + '...' : title}
+                                    </button>
+                                );
+                            }
+                            return <a {...props} />;
+                        }
+                    }}
+                >
+                    {processedText}
+                </ReactMarkdown>
             </div>
         );
     });
