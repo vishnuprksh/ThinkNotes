@@ -145,6 +145,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
 
     const MessageContent = React.memo(({ text }: { text: string }) => {
         const processedText = text
+            // Pull citations up to the previous line if they're on a new line
+            .replace(/(\S)\s*\n\s*(\[Page\s+\d+)/g, '$1 $2')
+            // Pull punctuation following a citation up to the same line
+            .replace(/(\[Page\s+\d+(?:\s*\|\s*"[^"]*")?\])\s*\n\s*([.,!?;:])/g, '$1$2')
             .replace(/\[Page\s+(\d+)(?:\s*\|\s*"([^"]*)")?\]/g, (match, p1, p2) => {
                 const s = p2 ? `?s=${encodeURIComponent(p2)}` : '';
                 return `[p.${p1}](cite:p:${p1}${s})`;
@@ -170,7 +174,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                 return (
                                     <button
                                         onClick={() => handleReferenceClick(pageNum, snippet)}
-                                        className="inline-flex items-center justify-center h-5 px-1.5 mx-1 text-[10px] font-semibold bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-sky hover:text-white dark:hover:bg-blue-600 transition-colors align-middle select-none transform translate-y-[-1px]"
+                                        className="inline-flex items-center justify-center h-5 px-1.5 ml-1 mr-0.5 text-[10px] font-semibold bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-sky hover:text-white dark:hover:bg-blue-600 transition-colors align-middle select-none transform translate-y-[-1px]"
                                         title={snippet || `Go to page ${pageNum}`}
                                     >
                                         p.{pageNum}
@@ -182,7 +186,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                 return (
                                     <button
                                         onClick={() => handleSourceClick(title)}
-                                        className="inline-flex items-center gap-1 mx-1 px-1.5 py-0.5 text-[10px] font-medium bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-teal hover:text-white dark:hover:bg-zinc-700 transition-colors align-middle select-none cursor-pointer"
+                                        className="inline-flex items-center gap-1 ml-1 mr-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-teal hover:text-white dark:hover:bg-zinc-700 transition-colors align-middle select-none cursor-pointer"
                                     >
                                         {title.length > 20 ? title.substring(0, 20) + '...' : title}
                                     </button>
