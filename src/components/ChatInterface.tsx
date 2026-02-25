@@ -174,10 +174,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                 return (
                                     <button
                                         onClick={() => handleReferenceClick(pageNum, snippet)}
-                                        className="inline-flex items-center justify-center h-5 px-1.5 ml-1 mr-0.5 text-[10px] font-semibold bg-brand-lightGrey dark:bg-zinc-800 text-brand-grey dark:text-zinc-400 rounded hover:bg-brand-sky hover:text-white dark:hover:bg-blue-600 transition-colors align-middle select-none transform translate-y-[-1px]"
+                                        className="inline-flex items-center justify-center h-4 px-1 text-[9px] font-semibold text-brand-sky dark:text-blue-400 hover:text-brand-teal dark:hover:text-blue-300 hover:underline bg-transparent border-none cursor-pointer align-baseline select-none transform translate-y-[-1px] leading-none"
                                         title={snippet || `Go to page ${pageNum}`}
                                     >
-                                        p.{pageNum}
+                                        {pageNum}
                                     </button>
                                 );
                             }
