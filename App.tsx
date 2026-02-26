@@ -5,10 +5,11 @@ import { ChatInterface } from './components/ChatInterface';
 import { AuthModal } from './components/AuthModal';
 import { SessionList } from './components/SessionList';
 import { WorkspaceRenderer } from './components/WorkspaceRenderer';
+import { VaultPage } from './components/VaultPage';
 import { GroupSelectionModal } from './components/GroupSelectionModal';
 import { Sidebar } from './components/Sidebar';
 import { ExtrasPanel } from './components/ExtrasPanel';
-import { HistoryPage } from './components/HistoryPage';
+
 import { authService } from './services/auth';
 import { User } from './types';
 import { SessionProvider, useSessionContext } from './contexts/SessionContext';
@@ -20,7 +21,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   const [authMessage, setAuthMessage] = useState<string>("");
   const [isSessionListOpen, setIsSessionListOpen] = useState(false);
   const [isBrainstormModalOpen, setIsBrainstormModalOpen] = useState(false);
-  const [currentView, setCurrentView] = useState<'workspace' | 'history'>('workspace');
+
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isChatOnRight, setIsChatOnRight] = useState(() => {
@@ -312,7 +313,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
       <header className="absolute top-0 left-0 right-0 h-16 bg-[#09090b]/85 backdrop-blur-2xl border-b border-white/5 flex items-center justify-between px-4 sm:px-6 shrink-0 z-[60] transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
         <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-brand-primary/40 to-transparent"></div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity group" onClick={() => { actions.clearSession(); setCurrentView('workspace'); }} title="Home / Clear Session">
+          <div className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity group" onClick={() => { actions.clearSession(); }} title="Home / Clear Session">
             <div className="relative">
               <div className="absolute inset-0 bg-brand-primary blur-md opacity-20 group-hover:opacity-40 transition-opacity rounded-lg"></div>
               <img src="/icon.svg" alt="ThinkNotes" className="w-8 h-8 rounded-lg relative z-10" />
@@ -349,12 +350,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
             multiple
           />
 
-          {user && (
-            <button onClick={() => setCurrentView(currentView === 'history' ? 'workspace' : 'history')} className={`hidden sm:inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-lg transition-all gap-2 ${currentView === 'history' ? 'bg-brand-primary/10 text-brand-primary dark:bg-indigo-500/10 dark:text-indigo-400' : 'text-brand-grey hover:bg-brand-lightGrey/50 dark:text-zinc-400 dark:hover:bg-zinc-800'}`}>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-              History
-            </button>
-          )}
+
 
           <button
             onClick={() => {
@@ -393,15 +389,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 )}
 
                 <div className="py-2">
-                  {user && (
-                    <button
-                      onClick={() => { setCurrentView(currentView === 'history' ? 'workspace' : 'history'); setIsSettingsOpen(false); }}
-                      className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors sm:hidden"
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                      <span>{currentView === 'history' ? 'Back to Workspace' : 'History'}</span>
-                    </button>
-                  )}
+
                   <button
                     onClick={() => { setIsSidebarOpen(!isSidebarOpen); setIsSettingsOpen(false); }}
                     className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"
@@ -435,78 +423,35 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
       </header>
 
       {/* --- Main Layout --- */}
-      {currentView === 'history' && user ? (
-        <main className="flex-1 flex overflow-hidden relative pt-14">
-          <HistoryPage
-            userId={user.id}
-            onSelectSession={(sessionData) => {
-              setCurrentView('workspace');
-              handleSelectSession(sessionData);
-            }}
-            onBack={() => setCurrentView('workspace')}
-          />
-        </main>
-      ) : (
-        <main className="flex-1 flex overflow-hidden relative pt-14">
-          {isMobile ? (
-            // Mobile View: Still use a toggle/overlay approach for Chat
-            <div className="flex-1 flex flex-col relative">
-              {!isSidebarOpen ? (
-                <WorkspaceRenderer
-                  activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
-                  onToggleHighlight={handleToggleHighlight}
-                  onUploadPDF={() => fileInputRef.current?.click()}
-                  onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
-                  onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
-                  onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
-                  onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
-                  onCreateNote={actions.createNote}
-                />
-              ) : (
-                <div className="flex-1 flex flex-col bg-brand-surface border-t border-white/5">
-                  <ChatInterface
-                    onNewChat={actions.startNewChat}
-                    onReferenceClick={handleReferenceClick}
-                    onSourceClick={(title) => {
-                      const s = session.allSessions.find(sess => sess.title === title);
-                      if (s) { actions.setBrainstormFocusedId(s.id); }
-                    }}
-                  />
-                  <button
-                    onClick={() => setIsSidebarOpen(false)}
-                    className="p-3 bg-brand-surface border-t border-white/5 text-xs font-bold text-center hover:bg-white/5 transition-colors"
-                  >
-                    Close Assistant
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            // Desktop: 3-Window Workspace
-            <div className="flex-1 flex overflow-hidden w-full">
-              {/* 1. Preview Panel (Left) */}
-              <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface shadow-[4px_0_24px_rgba(0,0,0,0.2)] z-10 relative">
-                <div className="absolute inset-y-0 right-0 w-[1px] bg-gradient-to-b from-transparent via-white/5 to-transparent"></div>
-                <WorkspaceRenderer
-                  activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
-                  onToggleHighlight={handleToggleHighlight}
-                  onUploadPDF={() => fileInputRef.current?.click()}
-                  onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
-                  onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
-                  onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
-                  onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
-                  onCreateNote={actions.createNote}
-                />
-              </div>
-
-              {/* Splitter 1 */}
-              <div
-                className="w-1.5 bg-white/10 hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
-                onMouseDown={(e) => startResizing(e, 'left')}
+      <main className="flex-1 flex overflow-hidden relative pt-14">
+        {(!session.pdfData?.sourceType && session.viewMode !== 'brainstorm') ? (
+          <div className="w-full flex-1 overflow-auto bg-brand-bg dark:bg-zinc-950">
+            <VaultPage
+              onUploadPDF={() => fileInputRef.current?.click()}
+              onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
+              onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
+              onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
+              onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
+              onCreateNote={actions.createNote}
+              onSelectSession={handleSelectSession}
+            />
+          </div>
+        ) : isMobile ? (
+          // Mobile View: Still use a toggle/overlay approach for Chat
+          <div className="flex-1 flex flex-col relative">
+            {!isSidebarOpen ? (
+              <WorkspaceRenderer
+                activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
+                onToggleHighlight={handleToggleHighlight}
+                onUploadPDF={() => fileInputRef.current?.click()}
+                onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
+                onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
+                onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
+                onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
+                onCreateNote={actions.createNote}
               />
-
-              {/* 2. Chat Panel (Center) */}
-              <div className="flex-1 flex flex-col min-w-0 bg-brand-bg">
+            ) : (
+              <div className="flex-1 flex flex-col bg-brand-surface border-t border-white/5">
                 <ChatInterface
                   onNewChat={actions.startNewChat}
                   onReferenceClick={handleReferenceClick}
@@ -515,22 +460,64 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                     if (s) { actions.setBrainstormFocusedId(s.id); }
                   }}
                 />
+                <button
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="p-3 bg-brand-surface border-t border-white/5 text-xs font-bold text-center hover:bg-white/5 transition-colors"
+                >
+                  Close Assistant
+                </button>
               </div>
-
-              {/* Splitter 2 */}
-              <div
-                className="w-1.5 bg-white/10 hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
-                onMouseDown={(e) => startResizing(e, 'right')}
+            )}
+          </div>
+        ) : (
+          // Desktop: 3-Window Workspace
+          <div className="flex-1 flex overflow-hidden w-full">
+            {/* 1. Preview Panel (Left) */}
+            <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface shadow-[4px_0_24px_rgba(0,0,0,0.2)] z-10 relative">
+              <div className="absolute inset-y-0 right-0 w-[1px] bg-gradient-to-b from-transparent via-white/5 to-transparent"></div>
+              <WorkspaceRenderer
+                activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
+                onToggleHighlight={handleToggleHighlight}
+                onUploadPDF={() => fileInputRef.current?.click()}
+                onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
+                onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
+                onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
+                onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
+                onCreateNote={actions.createNote}
               />
-
-              {/* 3. Extras Panel (Right) */}
-              <div style={{ width: rightPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0">
-                <ExtrasPanel onReferenceClick={handleReferenceClick} />
-              </div>
             </div>
-          )}
-        </main>
-      )}
+
+            {/* Splitter 1 */}
+            <div
+              className="w-1.5 bg-white/10 hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
+              onMouseDown={(e) => startResizing(e, 'left')}
+            />
+
+            {/* 2. Chat Panel (Center) */}
+            <div className="flex-1 flex flex-col min-w-0 bg-brand-bg">
+              <ChatInterface
+                onNewChat={actions.startNewChat}
+                onReferenceClick={handleReferenceClick}
+                onSourceClick={(title) => {
+                  const s = session.allSessions.find(sess => sess.title === title);
+                  if (s) { actions.setBrainstormFocusedId(s.id); }
+                }}
+              />
+            </div>
+
+            {/* Splitter 2 */}
+            <div
+              className="w-1.5 bg-white/10 hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
+              onMouseDown={(e) => startResizing(e, 'right')}
+            />
+
+            {/* 3. Extras Panel (Right) */}
+            <div style={{ width: rightPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0">
+              <ExtrasPanel onReferenceClick={handleReferenceClick} />
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 };

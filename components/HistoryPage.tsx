@@ -225,7 +225,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                 </svg>
               </button>
               <div>
-                <h1 className="text-lg font-bold text-brand-teal dark:text-zinc-100">History</h1>
+                <h1 className="text-lg font-bold text-brand-teal dark:text-zinc-100">Vault</h1>
                 <p className="text-xs text-brand-grey dark:text-zinc-500">
                   {filteredSessions.length} session{filteredSessions.length !== 1 ? 's' : ''}
                   {searchQuery && ` matching "${searchQuery}"`}
@@ -263,7 +263,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
               </svg>
               <input
                 type="text"
-                placeholder="Search sessions..."
+                placeholder="Search vault..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-brand-lightGrey/60 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 placeholder:text-brand-grey/60 dark:placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all"
@@ -313,11 +313,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                 <button
                   key={type}
                   onClick={() => setFilterMode(type)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${
-                    filterMode === type
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${filterMode === type
                       ? 'bg-brand-primary text-white shadow-sm shadow-brand-primary/20'
                       : 'bg-brand-lightGrey/40 dark:bg-zinc-800/60 text-brand-grey dark:text-zinc-400 hover:bg-brand-lightGrey dark:hover:bg-zinc-800'
-                  }`}
+                    }`}
                 >
                   {info && <span className={filterMode === type ? 'text-white' : info.color.split(' ')[0]}>{info.icon}</span>}
                   {type === 'all' ? 'All' : info?.label}
@@ -382,15 +381,14 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                     onClick={() => onSelectSession(session)}
                   >
                     {/* Gradient accent */}
-                    <div className={`h-1 bg-gradient-to-r ${
-                      sourceType === 'pdf' ? 'from-red-400 to-orange-400' :
-                      sourceType === 'url' ? 'from-blue-400 to-cyan-400' :
-                      sourceType === 'youtube' ? 'from-rose-400 to-pink-400' :
-                      sourceType === 'note' ? 'from-emerald-400 to-teal-400' :
-                      sourceType === 'code' ? 'from-amber-400 to-yellow-400' :
-                      sourceType === 'repo' ? 'from-cyan-400 to-sky-400' :
-                      'from-purple-400 to-indigo-400'
-                    }`} />
+                    <div className={`h-1 bg-gradient-to-r ${sourceType === 'pdf' ? 'from-red-400 to-orange-400' :
+                        sourceType === 'url' ? 'from-blue-400 to-cyan-400' :
+                          sourceType === 'youtube' ? 'from-rose-400 to-pink-400' :
+                            sourceType === 'note' ? 'from-emerald-400 to-teal-400' :
+                              sourceType === 'code' ? 'from-amber-400 to-yellow-400' :
+                                sourceType === 'repo' ? 'from-cyan-400 to-sky-400' :
+                                  'from-purple-400 to-indigo-400'
+                      }`} />
 
                     <div className="p-4">
                       {/* Header */}

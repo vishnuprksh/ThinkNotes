@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { ChatInterface } from './components/ChatInterface';
 import { AuthModal } from './components/AuthModal';
-import { SessionList } from './components/SessionList';
+
 import { WorkspaceRenderer } from './components/WorkspaceRenderer';
+import { VaultPage } from './components/VaultPage';
 import { GroupSelectionModal } from './components/GroupSelectionModal';
 import { Sidebar } from './components/Sidebar';
 import { authService } from './services/auth';
@@ -14,7 +15,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authMessage, setAuthMessage] = useState<string>("");
-  const [isSessionListOpen, setIsSessionListOpen] = useState(false);
+
   const [isBrainstormModalOpen, setIsBrainstormModalOpen] = useState(false);
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -148,7 +149,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   };
 
   const handleSelectSession = async (sessionData: any) => {
-    setIsSessionListOpen(false);
+
     await actions.restoreSession(sessionData);
     if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
@@ -210,8 +211,6 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
       )}
 
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} onLoginSuccess={handleAuthSuccess} message={authMessage} />
-      <SessionList userId={user?.id || ''} isOpen={isSessionListOpen} onClose={() => setIsSessionListOpen(false)} onSelectSession={handleSelectSession} />
-
       <GroupSelectionModal
         isOpen={isBrainstormModalOpen}
         onClose={() => setIsBrainstormModalOpen(false)}
@@ -260,9 +259,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
             multiple
           />
 
-          {user && (
-            <button onClick={() => setIsSessionListOpen(true)} className="hidden sm:block px-3 py-1.5 text-sm font-medium text-brand-grey hover:bg-brand-lightGrey dark:text-zinc-400 dark:hover:bg-zinc-800 rounded-md transition-colors">History</button>
-          )}
+
 
           <button
             onClick={() => {
@@ -315,7 +312,19 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
       {/* --- Main Layout --- */}
       <main className="flex-1 flex overflow-hidden relative">
-        {isChatOnRight ? (
+        {(!session.pdfData?.sourceType && session.viewMode !== 'brainstorm') ? (
+          <div className="flex-1 w-full relative overflow-hidden bg-brand-bg dark:bg-zinc-950">
+            <VaultPage
+              onUploadPDF={() => fileInputRef.current?.click()}
+              onImportURL={() => { setUrlInputMode('web'); setIsUrlModalOpen(true); }}
+              onImportYoutube={() => { setUrlInputMode('youtube'); setIsUrlModalOpen(true); }}
+              onImportCode={() => { setUrlInputMode('code'); setIsUrlModalOpen(true); }}
+              onImportRepo={() => folderInputRef.current?.click()}
+              onCreateNote={actions.createNote}
+              onSelectSession={handleSelectSession}
+            />
+          </div>
+        ) : isChatOnRight ? (
           <>
             {Workspace}
             {!isMobile && isSidebarOpen && <div className="hidden md:block w-1 hover:bg-brand-sky/50 cursor-col-resize z-50 transition-colors flex-shrink-0" onMouseDown={startResizing} />}

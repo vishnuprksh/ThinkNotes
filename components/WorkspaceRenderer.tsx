@@ -1,7 +1,7 @@
 
 import React from 'react';
 import { useSessionContext } from '../contexts/SessionContext';
-import { LandingPage } from './LandingPage';
+
 import { BrainstormBoard } from './BrainstormBoard';
 import { PDFViewer } from './PDFViewer';
 import { HTMLViewer } from './HTMLViewer';
@@ -48,18 +48,8 @@ export const WorkspaceRenderer: React.FC<WorkspaceRendererProps> = ({
         );
     }
 
-    // 2. Landing Page (No Active Document)
     if (!session.pdfData || !session.pdfData.sourceType) {
-        return (
-            <LandingPage
-                onUploadPDF={onUploadPDF}
-                onImportURL={onImportURL}
-                onImportYoutube={onImportYoutube}
-                onImportRepo={onImportRepo}
-                onImportCode={onImportCode}
-                onCreateNote={onCreateNote}
-            />
-        );
+        return null; // Handled by App.tsx full screen renderer
     }
 
     // 3. Content Viewers based on Source Type
@@ -81,7 +71,7 @@ export const WorkspaceRenderer: React.FC<WorkspaceRendererProps> = ({
 
         case 'url':
         case 'youtube':
-        case 'web':
+
             return (
                 <HTMLViewer
                     data={session.pdfData}
