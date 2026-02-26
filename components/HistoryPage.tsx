@@ -211,7 +211,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
 
       {/* Top Bar */}
       <div className="shrink-0 border-b border-brand-lightGrey/60 dark:border-zinc-800/60 bg-brand-surface/60 dark:bg-zinc-900/60 backdrop-blur-lg">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="px-4 sm:px-6 lg:px-8">
           {/* Main header row */}
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
@@ -331,7 +331,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="px-4 sm:px-6 lg:px-8 py-6">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="w-10 h-10 border-[3px] border-brand-primary/20 border-t-brand-primary rounded-full animate-spin mb-4" />
