@@ -1,4 +1,4 @@
-import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session } from "../types";
+import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session, PDFDocumentData } from "../types";
 import { APP_CONFIG } from "../config";
 
 export const callAI = async (action: string, params: any): Promise<any> => {
@@ -142,14 +142,20 @@ export const generateResponse = async (
 };
 
 export const generateSummary = async (
-  pages: PDFPageData[],
+  pdfData: PDFDocumentData,
   highlights: Array<{ page: number; text: string }>,
   notes: SessionNote[],
   onUpdate: (text: string) => void
 ): Promise<void> => {
+  const metadata = {
+    title: pdfData.fileName,
+    sourceType: pdfData.sourceType,
+    outline: pdfData.outline || [],
+    documents: pdfData.documents?.map(d => ({ name: d.name, type: d.type })) || []
+  };
   await callAIStream(
     'generateSummary',
-    { highlights, notes: notes.map(n => ({ text: n.text })) },
+    { highlights, notes: notes.map(n => ({ text: n.text })), metadata },
     onUpdate
   );
 };

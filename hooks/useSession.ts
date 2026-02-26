@@ -446,7 +446,7 @@ export const useSession = (user: User | null) => {
         const timeoutId = setTimeout(async () => {
             setIsSummaryLoading(true);
             try {
-                await generateSummary(pdfData.pages, savedHighlights, notes, setSummary);
+                await generateSummary(pdfData, savedHighlights, notes, setSummary);
             } catch (e) {
                 console.error(e);
             } finally {

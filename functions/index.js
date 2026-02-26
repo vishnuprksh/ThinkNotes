@@ -131,13 +131,21 @@ const PROMPTS = {
     - Use bolding for key terms.`;
   },
 
-  SUMMARY: (highlights, notes) => `Synthesize these highlights and notes into a cohesive research summary.
+  SUMMARY: (highlights, notes, metadata) => {
+    let metaContext = '';
+    if (metadata) {
+      if (metadata.title) metaContext += `SOURCE TITLE: ${metadata.title}\n`;
+      if (metadata.sourceType) metaContext += `SOURCE TYPE: ${metadata.sourceType}\n`;
+      if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
+    }
+    return `Synthesize the source metadata, highlights, and notes into a cohesive research summary.
   
-  HIGHLIGHTS:
+${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS:
   ${highlights}
   
   NOTES:
-  ${notes}`,
+  ${notes}`;
+  },
 
   BRAINSTORM_IDENTIFY: (query, sessions) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.
   SESSIONS: ${sessions}`,
@@ -485,14 +493,14 @@ exports.aiCallStream = onRequest(
           }
 
         } else if (action === 'generateSummary') {
-          const { highlights, notes } = params;
+          const { highlights, notes, metadata } = params;
           const ai = getAIClient();
-          const highlightContext = highlights.map(h => `[Page ${h.page}] ${h.text}`).join('\n');
-          const noteContext = notes.map(n => n.text).join('\n');
+          const highlightContext = (highlights || []).map(h => `[Page ${h.page}] ${h.text}`).join('\n');
+          const noteContext = (notes || []).map(n => n.text).join('\n');
 
           const streamResponse = await ai.models.generateContentStream({
             model: MODEL_CONFIGS.FLASH,
-            contents: PROMPTS.SUMMARY(highlightContext, noteContext),
+            contents: PROMPTS.SUMMARY(highlightContext, noteContext, metadata),
           });
           for await (const chunk of streamResponse) {
             const delta = chunk.text || "";

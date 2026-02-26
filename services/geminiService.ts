@@ -3,7 +3,7 @@
 
 
 import { GoogleGenAI, Type, GenerateContentResponse } from "@google/genai";
-import { ChatMessage, MessageRole, PDFPageData, SessionNote, Session, MindMapNode, DocumentAsset } from "../types";
+import { ChatMessage, MessageRole, PDFPageData, SessionNote, Session, MindMapNode, DocumentAsset, PDFDocumentData } from "../types";
 import { PROMPTS, MODEL_CONFIGS } from "../constants";
 
 // --- Configuration & Helpers ---
@@ -331,7 +331,7 @@ export const generateResponse = async (
 };
 
 export const generateSummary = async (
-  pages: PDFPageData[],
+  pdfData: PDFDocumentData,
   highlights: Array<{ page: number, text: string }>,
   notes: SessionNote[],
   onUpdate: (text: string) => void
@@ -341,10 +341,17 @@ export const generateSummary = async (
   const highlightContext = highlights.map(h => `[Page ${h.page}] ${h.text}`).join('\n');
   const noteContext = notes.map(n => n.text).join('\n');
 
+  const metadata = {
+    title: pdfData.fileName,
+    sourceType: pdfData.sourceType,
+    outline: pdfData.outline || [],
+    documents: pdfData.documents?.map((d: any) => ({ name: d.name, type: d.type })) || []
+  };
+
   try {
     const response = await ai.models.generateContentStream({
       model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.SUMMARY(highlightContext, noteContext),
+      contents: PROMPTS.SUMMARY(highlightContext, noteContext, metadata),
     });
 
     let fullText = "";

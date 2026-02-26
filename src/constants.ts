@@ -178,13 +178,21 @@ export const PROMPTS = {
     - Use bolding for key terms.`;
   },
 
-  SUMMARY: (highlights: string, notes: string) => `Synthesize these highlights and notes into a cohesive research summary.
+  SUMMARY: (highlights: string, notes: string, metadata?: any) => {
+    let metaContext = '';
+    if (metadata) {
+      if (metadata.title) metaContext += `SOURCE TITLE: ${metadata.title}\n`;
+      if (metadata.sourceType) metaContext += `SOURCE TYPE: ${metadata.sourceType}\n`;
+      if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
+    }
+    return `Synthesize the source metadata, highlights, and notes into a cohesive research summary.
   
-  HIGHLIGHTS:
+${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS:
   ${highlights}
   
   NOTES:
-  ${notes}`,
+  ${notes}`;
+  },
 
   BRAINSTORM_IDENTIFY: (query: string, sessions: string) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.
   SESSIONS: ${sessions}`,
