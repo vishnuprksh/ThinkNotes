@@ -1,11 +1,18 @@
 @import "tailwindcss";
 
 @theme {
-    /* Brand Colors - Premium Dark Theme */
-    --color-brand-bg: #18181b;
-    --color-brand-surface: #27272a;
-    --color-brand-pdfBg: #27272a;
+    /* Brand Colors - Premium Dark Theme (Slightly Brighter) */
+    --color-brand-bg: #1c1c1f;
+    --color-brand-surface: #28282c;
+    --color-brand-pdfBg: #28282c;
     --color-brand-teal: #f4f4f5;
+
+    /* Override Tailwind's darkest zinc colors to brighten the entire app */
+    --color-zinc-950: #1c1c1f;
+    --color-zinc-900: #28282c;
+    --color-zinc-800: #36363d;
+    --color-zinc-700: #4a4a53;
+
     /* Primary text */
     --color-brand-grey: #a1a1aa;
     /* Secondary text */
