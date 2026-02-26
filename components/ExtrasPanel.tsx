@@ -81,6 +81,13 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
     const [noteInput, setNoteInput] = useState('');
     const [planGoalInput, setPlanGoalInput] = useState('');
 
+    // Ensure we don't stay on 'plan' tab if we enter brainstorm mode
+    React.useEffect(() => {
+        if (viewMode === 'brainstorm' && activeTab === 'plan') {
+            setActiveTab('summary');
+        }
+    }, [viewMode, activeTab]);
+
     const handleAddNote = (e: React.FormEvent) => {
         e.preventDefault();
         if (noteInput.trim()) {
@@ -142,18 +149,20 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             <div className="px-4 pt-3 pb-0 bg-brand-surface/60 backdrop-blur-md z-10 sticky top-0 border-b border-white/5 rounded-tr-xl">
                 <div className="w-full flex items-center justify-between">
                     <div className="flex gap-4 text-xs font-semibold overflow-x-auto no-scrollbar">
-                        {['plan', 'highlights', 'notes', 'summary'].map((tab) => (
-                            <button
-                                key={tab}
-                                onClick={() => setActiveTab(tab as any)}
-                                className={`pb-3 border-b-2 transition-all whitespace-nowrap capitalize flex items-center gap-2 ${activeTab === tab ? 'border-brand-primary text-brand-primary drop-shadow-[0_0_8px_rgba(129,140,248,0.8)]' : 'border-transparent text-brand-grey hover:text-white'}`}
-                            >
-                                {tab}
-                                {tab === 'plan' && mindMap.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-brand-primary"></span>}
-                                {tab === 'highlights' && savedHighlights.length > 0 && <span className="bg-brand-lightGrey text-white text-xs px-1.5 rounded-full">{savedHighlights.length}</span>}
-                                {tab === 'notes' && notes.length > 0 && <span className="bg-brand-lightGrey text-white text-xs px-1.5 rounded-full">{notes.length}</span>}
-                            </button>
-                        ))}
+                        {['plan', 'highlights', 'notes', 'summary']
+                            .filter(tab => !(viewMode === 'brainstorm' && tab === 'plan'))
+                            .map((tab) => (
+                                <button
+                                    key={tab}
+                                    onClick={() => setActiveTab(tab as any)}
+                                    className={`pb-3 border-b-2 transition-all whitespace-nowrap capitalize flex items-center gap-2 ${activeTab === tab ? 'border-brand-primary text-brand-primary drop-shadow-[0_0_8px_rgba(129,140,248,0.8)]' : 'border-transparent text-brand-grey hover:text-white'}`}
+                                >
+                                    {tab}
+                                    {tab === 'plan' && mindMap.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-brand-primary"></span>}
+                                    {tab === 'highlights' && savedHighlights.length > 0 && <span className="bg-brand-lightGrey text-white text-xs px-1.5 rounded-full">{savedHighlights.length}</span>}
+                                    {tab === 'notes' && notes.length > 0 && <span className="bg-brand-lightGrey text-white text-xs px-1.5 rounded-full">{notes.length}</span>}
+                                </button>
+                            ))}
                     </div>
                 </div>
             </div>
