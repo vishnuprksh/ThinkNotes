@@ -5,16 +5,14 @@ import { MindMapNode } from '../types';
 interface MindMapViewerProps {
     nodes: MindMapNode[];
     onNodeClick: (node: MindMapNode) => void;
-    onExpandNode: (node: MindMapNode) => void;
     isLoading?: boolean;
 }
 
 const NodeItem: React.FC<{
     node: MindMapNode,
     depth: number,
-    onNodeClick: (node: MindMapNode) => void,
-    onExpandNode: (node: MindMapNode) => void
-}> = ({ node, depth, onNodeClick, onExpandNode }) => {
+    onNodeClick: (node: MindMapNode) => void
+}> = ({ node, depth, onNodeClick }) => {
 
     // Status color mapping
     const getStatusColor = (status: string) => {
@@ -90,18 +88,6 @@ const NodeItem: React.FC<{
                                 ? `P.${node.pageNumber}–${node.pageEnd}`
                                 : `P.${node.pageNumber}`}
                         </span>
-
-                        {(!node.children || node.children.length === 0) && (
-                            <button
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onExpandNode(node);
-                                }}
-                                className="text-[10px] font-medium text-brand-sky hover:text-brand-teal dark:text-blue-400 dark:hover:text-blue-300 underline"
-                            >
-                                Deep Dive
-                            </button>
-                        )}
                     </div>
                 </div>
             </div>
@@ -115,7 +101,6 @@ const NodeItem: React.FC<{
                             node={child}
                             depth={depth + 1}
                             onNodeClick={onNodeClick}
-                            onExpandNode={onExpandNode}
                         />
                     ))}
                 </div>
@@ -127,7 +112,6 @@ const NodeItem: React.FC<{
 export const MindMapViewer: React.FC<MindMapViewerProps> = ({
     nodes,
     onNodeClick,
-    onExpandNode,
     isLoading
 }) => {
 
@@ -170,7 +154,6 @@ export const MindMapViewer: React.FC<MindMapViewerProps> = ({
                             node={node}
                             depth={0}
                             onNodeClick={onNodeClick}
-                            onExpandNode={onExpandNode}
                         />
                     ))}
                 </div>

@@ -172,62 +172,7 @@ export const generateMindMap = async (pages: PDFPageData[], sourceType: string =
   }
 };
 
-export const expandMindMapNode = async (
-  nodeTitle: string,
-  pages: PDFPageData[],
-  pageNumberHint: number
-): Promise<MindMapNode[]> => {
-  const ai = getAIClient();
-
-  // Find context around the hint
-  const pageIndex = pages.findIndex(p => p.pageNumber === pageNumberHint);
-  const start = Math.max(0, pageIndex - 2);
-  const contextPages = pages.slice(start, start + 5);
-  const context = contextPages.map(p => `--- Page ${p.pageNumber} ---\n${p.text}`).join('\n\n');
-
-  try {
-    const response = await retryWithBackoff<GenerateContentResponse>(() => ai.models.generateContent({
-      model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.MIND_MAP_EXPANSION(nodeTitle, context),
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            nodes: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  title: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  pageNumber: { type: Type.NUMBER },
-                  pageEnd: { type: Type.NUMBER },
-                },
-                required: ["id", "title", "description", "pageNumber"]
-              }
-            }
-          },
-          required: ["nodes"]
-        }
-      }
-    }));
-
-    const parsed = extractJSON(response.text || "{}");
-    const rawNodes = parsed?.nodes || (Array.isArray(parsed) ? parsed : []);
-
-    return rawNodes.map((n: any) => ({
-      ...n,
-      children: [],
-      status: 'unlocked'
-    }));
-  } catch (error) {
-    console.error("expandMindMapNode error:", error);
-    return [];
-  }
-};
-
+// Removed expandMindMapNode as part of automatic chunk generation
 export const generateResponse = async (
   messages: ChatMessage[],
   allPages: PDFPageData[],

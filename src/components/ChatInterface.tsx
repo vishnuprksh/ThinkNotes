@@ -118,17 +118,6 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
         return null;
     };
 
-    const handleExpand = () => {
-        if (!mindMap) return;
-        const currentNode = findCurrentNode(mindMap);
-        if (currentNode) {
-            actions.handleExpandMindMapNode(currentNode);
-            actions.sendMessage(`Expand on the section "${currentNode.title}" with more detailed sub-topics.`);
-        } else {
-            actions.sendMessage("Expand on the current topic.");
-        }
-    };
-
     const handleProceed = () => {
         if (!mindMap) return;
         const nextNode = findNextNode(mindMap);
@@ -294,10 +283,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                     <div className="p-4 border-t border-brand-lightGrey dark:border-zinc-800 bg-brand-surface dark:bg-zinc-950 z-20">
                         <div className="max-w-3xl mx-auto w-full">
                             {(!isLoading && viewMode === 'single' && messages.length > 0) && (
-                                <div className="grid grid-cols-2 gap-3 mb-4 animate-in slide-in-from-bottom-2 fade-in duration-300">
-                                    <button onClick={handleExpand} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-brand-lightGrey dark:border-zinc-700 bg-brand-bg dark:bg-zinc-900 text-brand-teal dark:text-zinc-300 text-xs font-semibold hover:bg-brand-lightGrey/50 transition-colors shadow-sm">
-                                        Expand Section
-                                    </button>
+                                <div className="grid grid-cols-1 gap-3 mb-4 animate-in slide-in-from-bottom-2 fade-in duration-300">
                                     <button onClick={handleProceed} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-brand-teal hover:bg-brand-teal/90 text-white dark:bg-zinc-200 dark:text-zinc-900 dark:hover:bg-white text-xs font-semibold transition-all shadow-md">
                                         Proceed
                                     </button>
@@ -403,7 +389,6 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                     <MindMapViewer
                         nodes={mindMap}
                         onNodeClick={(node) => { actions.handleMindMapNodeClick(node); setActiveTab('chat'); }}
-                        onExpandNode={actions.handleExpandMindMapNode}
                         isLoading={isMindMapLoading}
                     />
                 )

@@ -4,7 +4,7 @@ import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, 
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
 import { storageService } from '../services/storage';
-import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode } from '../services/geminiService';
+import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse } from '../services/geminiService';
 import { generateMindMap, generateSessionTitle } from '../services/aiService';
 import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF } from '../services/pdfService';
 import { scrapeUrl, scrapeYoutubeVideo } from '../services/urlService';
@@ -82,7 +82,7 @@ export const useSession = (user: User | null) => {
     const {
         isLoading, isMindMapLoading, loadingStage,
         handleSendMessage, handleStartAssistant,
-        handleMindMapNodeClick, handleExpandMindMapNode, handleStartNewChat
+        handleMindMapNodeClick, handleStartNewChat
     } = useChatLogic({
         user, pdfData, messages, setMessages, mindMap, setMindMap,
         currentSessionId, setCurrentSessionId, setPdfData, setSessionStatus, setCurrentPage,
@@ -287,7 +287,7 @@ export const useSession = (user: User | null) => {
             sendMessage: handleSendMessage,
             startSession: (goal: string) => handleSendMessage(goal),
             startAssistant: handleStartAssistant,
-            handleMindMapNodeClick, handleExpandMindMapNode,
+            handleMindMapNodeClick,
             importFile, importUrl, importRepo,
             handleSelectRepoFile, handleSelectDocument, createNote,
             enterBrainstormMode, downloadPDF,

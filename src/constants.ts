@@ -38,6 +38,10 @@ export const PROMPTS = {
       4. **Key Modules**: Deep dive into the most critical specific files/components.
       5. **Deployment & Infrastructure**: Configuration, build scripts, Docker, CI/CD (Keep this LAST).
 
+      CRITICAL RULES:
+      - If a section contains a large amount of text (e.g., more than 1000 tokens or characters), ALWAYS subdivide it into multiple logical smaller sections. Do NOT summarize large blocks of data into a single node.
+      - Every section in the plan MUST be assigned with a specific text chunk (via pageNumber or pageEnd). This ensures no important text is skipped while going through the plan.
+
       pageNumber should refer to the file/source ID index if possible.
       
       CONTENT CONTEXT:
@@ -69,9 +73,11 @@ export const PROMPTS = {
     3. If the goal is specific, the plan must be specific.
     4. FORBIDDEN TITLES: "Introduction", "Abstract", "Conclusion", "Methodology", "Background" (Unless the goal explicitly asks for these sections).
     5. Return a JSON object with a 'nodes' array.
+    6. If a section contains a large amount of text (e.g., more than 1000 tokens/characters), ALWAYS subdivide it into multiple logical smaller sections. Do NOT summarize too much data into a single node.
+    7. EVERY section in the plan MUST be assigned with a specific text chunk. This ensures that while going through the plan, no important texts are skipped over.
     
-    Each node: { id, title, description (max 15 words), pageNumber }.
-    pageNumber should point to the page where this specific information is found.
+    Each node: { id, title, description (max 15 words), pageNumber, pageEnd (optional) }.
+    pageNumber should point to the page where this specific information starts.
 
     CONTENT CONTEXT:
     ${context}`;
@@ -79,8 +85,12 @@ export const PROMPTS = {
 
     return `Create a structured learning plan (Mind Map) for this content.
     Return a JSON object with a 'nodes' array.
-    Each node: { id, title, description (max 15 words), pageNumber }.
+    Each node: { id, title, description (max 15 words), pageNumber, pageEnd (optional) }.
     
+    CRITICAL RULES:
+    1. If a section contains a large amount of text (e.g., more than 1000 tokens/characters), ALWAYS subdivide it into multiple logical smaller sections. We want detailed, granular plans without summarizing too much.
+    2. EVERY node/section in the plan MUST be assigned with a specific text chunk. Ensure no relevant text is skipped.
+
     CONTENT CONTEXT:
     ${context}`;
   },
