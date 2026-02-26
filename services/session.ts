@@ -117,14 +117,6 @@ export const sessionService = {
 
             if (pdfBytes) {
                 session.pdfData.fileData = pdfBytes;
-            } else if (session.pdfData?.storagePath) {
-                try {
-                    const response = await fetch(session.pdfData.storagePath);
-                    if (response.ok) {
-                        const blob = await response.blob();
-                        session.pdfData.fileData = await blob.arrayBuffer();
-                    }
-                } catch {}
             }
         } else {
             session.pdfData.fileData = null;
