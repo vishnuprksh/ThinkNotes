@@ -145,7 +145,9 @@ export const generateSummary = async (
   pdfData: PDFDocumentData,
   highlights: Array<{ page: number; text: string }>,
   notes: SessionNote[],
-  onUpdate: (text: string) => void
+  editorContent?: string,
+  onUpdate?: (text: string) => void,
+  signal?: AbortSignal
 ): Promise<void> => {
   const metadata = {
     title: pdfData.fileName,
@@ -155,8 +157,10 @@ export const generateSummary = async (
   };
   await callAIStream(
     'generateSummary',
-    { highlights, notes: notes.map(n => ({ text: n.text })), metadata },
-    onUpdate
+    { highlights, notes: notes.map(n => ({ text: n.text })), editorContent, metadata },
+    onUpdate || (() => {}),
+    undefined,
+    signal
   );
 };
 

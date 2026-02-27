@@ -502,14 +502,15 @@ exports.aiCallStream = onRequest(
           }
 
         } else if (action === 'generateSummary') {
-          const { highlights, notes, metadata } = params;
+          const { highlights, notes, metadata, editorContent = "" } = params;
           const ai = getAIClient();
           const highlightContext = (highlights || []).map(h => `[Page ${h.page}] ${h.text}`).join('\n');
           const noteContext = (notes || []).map(n => n.text).join('\n');
+          const fullNoteContext = [noteContext, editorContent].filter(Boolean).join('\n\n--- Main Note Content ---\n');
 
           const streamResponse = await ai.models.generateContentStream({
             model: MODEL_CONFIGS.FLASH,
-            contents: PROMPTS.SUMMARY(highlightContext, noteContext, metadata),
+            contents: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata),
           });
           for await (const chunk of streamResponse) {
             const delta = chunk.text || "";

@@ -422,24 +422,36 @@ export const useSession = (user: User | null) => {
     }, [messages, savedHighlights, notes, summary, user, currentSessionId, pdfData, sessionTitle, editorContent, viewMode, mindMap, currentGroupId, sessionGoal]);
 
     useEffect(() => {
-        if (!pdfData || (savedHighlights.length === 0 && notes.length === 0)) {
-            if (savedHighlights.length === 0 && notes.length === 0) setSummary("");
+        if (!pdfData) return;
+        
+        // If there's literally no content to summarize, clear summary.
+        // Include editorContent check for note-type sessions.
+        const hasContent = savedHighlights.length > 0 || notes.length > 0 || (pdfData.sourceType === 'note' && editorContent && editorContent.length > 50);
+
+        if (!hasContent) {
+            if (summary) setSummary("");
             return;
         }
+
+        const controller = new AbortController();
 
         const timeoutId = setTimeout(async () => {
             setIsSummaryLoading(true);
             try {
-                await generateSummary(pdfData, savedHighlights, notes, setSummary);
+                await generateSummary(pdfData, savedHighlights, notes, editorContent, setSummary, controller.signal);
             } catch (e) {
+                if (e instanceof Error && e.name === 'AbortError') return;
                 console.error(e);
             } finally {
                 setIsSummaryLoading(false);
             }
-        }, 2000);
+        }, 1500);
 
-        return () => clearTimeout(timeoutId);
-    }, [savedHighlights, notes, pdfData]);
+        return () => {
+            clearTimeout(timeoutId);
+            controller.abort();
+        };
+    }, [savedHighlights, notes, editorContent, pdfData]);
 
     useEffect(() => {
         if (pdfData?.sourceType === 'note' && editorContent) {
