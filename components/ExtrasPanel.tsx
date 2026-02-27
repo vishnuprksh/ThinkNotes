@@ -276,25 +276,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                     </button>
                                 </div>
                                 <div className="prose prose-sm max-w-none text-brand-teal font-medium">
-                                    {summary ? (
-                                        <ReactMarkdown 
-                                            remarkPlugins={[remarkGfm, remarkMath]} 
-                                            rehypePlugins={[rehypeKatex]} 
-                                            components={MarkdownComponents}
-                                        >
-                                            {summary
-                                                .replace(/\[Page\s+(\d+)(?:\s*\|\s*"([^"]*)")?\]/g, (match, p1, p2) => {
-                                                    const snippet = p2 ? `:${encodeURIComponent(p2)}` : '';
-                                                    return `[p.${p1}](#ref:page:${p1}${snippet})`;
-                                                })
-                                                .replace(/\[Source:\s+([^\]]+)\]/g, (match, p1) => {
-                                                    return `[${p1}](#ref:source:${encodeURIComponent(p1)})`;
-                                                })
-                                            }
-                                        </ReactMarkdown>
-                                    ) : (
-                                        <p className="text-brand-grey italic">Generating summary...</p>
-                                    )}
+                                    {summary ? <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={MarkdownComponents}>{summary}</ReactMarkdown> : <p className="text-brand-grey italic">Generating summary...</p>}
                                 </div>
                             </div>
                         </div>
