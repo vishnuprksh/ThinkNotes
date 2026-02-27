@@ -144,9 +144,13 @@ Create a concise but data-dense summary of the provided research material using 
 
 CORE REQUIREMENTS:
 1. CONCISE & DENSE: Synthesize information efficiently. Do NOT skip any important data points, core themes, or user-defined notes, but eliminate any fluff, filler, or common knowledge explanations. Every sentence must provide high informational value.
-2. MANDATORY BULLET POINTS: Information MUST be presented primarily through well-organized bullet points (\`-\`). Use nested bullets for added detail only when necessary.
-3. RICH MARKDOWN SYNTAX: Use \`##\` for categorization, \`**bold**\` for key terminology, and \`*italics*\` for emphasis. Do NOT write in long prose paragraphs.
+2. MANDATORY BULLET POINTS: Information MUST be presented primarily through well-organized bullet points (-). Use nested bullets for added detail only when necessary.
+3. RICH MARKDOWN SYNTAX: Use ## for categorization, **bold** for key terminology, and *italics* for emphasis. Do NOT write in long prose paragraphs.
 4. DATA SYNTHESIS: Integrate the source title, structural bookmarks/outline, and user-provided highlights/notes seamlessly into the bullet points.
+5. CITATION RULES: 
+   - You MUST cite specific claims/highlights using the format: [Page X | "exact quote"].
+   - "exact quote" MUST be a COMPLETE, MEANINGFUL SENTENCE from the source, not a partial fragment. This ensures the reader has full context when clicking the citation.
+   - Example: [Page 5 | "The study concluded that the primary cause of the shift was atmospheric pressure, not temperature change."]
 
 ${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS FROM PAGES:
 ${highlights}
@@ -162,6 +166,7 @@ ${notes}`;
   
   CITATION RULES:
   - You MUST cite using the format: [Page SourceID | "exact quote"].
+  - "exact quote" MUST be a COMPLETE, MEANINGFUL SENTENCE from the source (approx. 10-25 words). Do NOT use short partial fragments or clipped phrases.
   - "SourceID" is the INTEGER found in the context header.
   
   Use the provided highlights and notes to ground your answers.`
