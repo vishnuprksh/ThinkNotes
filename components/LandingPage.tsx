@@ -5,8 +5,6 @@ interface LandingPageProps {
    onUploadPDF: () => void;
    onImportURL: () => void;
    onImportYoutube: () => void;
-   onImportRepo: () => void;
-   onImportCode: () => void;
    onCreateNote: () => void;
 }
 
@@ -14,7 +12,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
    onUploadPDF,
    onImportURL,
    onImportYoutube,
-   onImportRepo,
    onCreateNote
 }) => {
    return (
@@ -37,7 +34,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             {/* Quick Actions Grid */}
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 mb-12 sm:mb-16">
+            <div className="grid grid-cols-2 gap-4 sm:gap-5 mb-12 sm:mb-16">
                <button
                   onClick={onCreateNote}
                   className="group relative flex flex-col items-center text-center p-6 bg-brand-surface/80 backdrop-blur-md border border-brand-lightGrey rounded-2xl hover:border-emerald-500/50 hover:shadow-[0_8px_30px_rgba(16,185,129,0.15)] transition-all duration-300 overflow-hidden"
@@ -82,20 +79,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <div className="mb-4 w-14 h-14 rounded-2xl bg-fuchsia-500/10 border border-fuchsia-500/20 flex items-center justify-center text-fuchsia-400 group-hover:scale-110 group-hover:bg-fuchsia-500/20 transition-all duration-300">
                      <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7 drop-shadow-[0_0_8px_rgba(217,70,239,0.5)]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                   </div>
-                  <h3 className="font-bold text-sm text-brand-teal tracking-wide">Import YouTube</h3>
-                  <p className="text-xs text-brand-grey mt-2">Video transcripts & notes</p>
-               </button>
-
-               <button
-                  onClick={onImportRepo}
-                  className="group relative flex flex-col items-center text-center p-6 bg-brand-surface/80 backdrop-blur-md border border-brand-lightGrey rounded-2xl hover:border-cyan-500/50 hover:shadow-[0_8px_30px_rgba(6,182,212,0.15)] transition-all duration-300 overflow-hidden"
-               >
-                  <div className="absolute inset-0 bg-gradient-to-b from-brand-teal/[0.02] dark:from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                  <div className="mb-4 w-14 h-14 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:bg-cyan-500/20 transition-all duration-300">
-                     <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7 drop-shadow-[0_0_8px_rgba(6,182,212,0.5)]" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
-                  </div>
-                  <h3 className="font-bold text-sm text-brand-teal tracking-wide">Import Repo</h3>
-                  <p className="text-xs text-brand-grey mt-2">Code logic & structure</p>
+                  <h3 className="font-bold text-sm text-brand-teal tracking-wide">Import Video</h3>
+                  <p className="text-xs text-brand-grey mt-2">YouTube transcripts & notes</p>
                </button>
             </div>
 

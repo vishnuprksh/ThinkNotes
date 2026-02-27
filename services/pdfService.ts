@@ -122,6 +122,19 @@ export const extractTextFromPDF = async (file: File): Promise<PDFDocumentData> =
   };
 }
 
+export const downloadOriginalPDF = async (fileData: ArrayBuffer, fileName?: string): Promise<void> => {
+  if (!fileData) return;
+
+  const blob = new Blob([fileData as any], { type: 'application/pdf' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName || 'document.pdf';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(link.href);
+};
+
 export const downloadHighlightedPDF = async (
   fileData: ArrayBuffer,
   highlights: Array<{ page: number, text: string }>

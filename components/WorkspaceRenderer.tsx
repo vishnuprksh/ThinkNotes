@@ -1,32 +1,19 @@
-
 import React from 'react';
 import { useSessionContext } from '../contexts/SessionContext';
 
 import { BrainstormBoard } from './BrainstormBoard';
 import { PDFViewer } from './PDFViewer';
 import { HTMLViewer } from './HTMLViewer';
-import { CodeViewer } from './CodeViewer';
+import { NoteEditor } from './NoteEditor';
 
 interface WorkspaceRendererProps {
     activeHighlight?: { page: number; text: string };
     onToggleHighlight: (text: string, page: number) => void;
-    onUploadPDF: () => void;
-    onImportURL: () => void;
-    onImportYoutube: () => void;
-    onImportCode: () => void;
-    onImportRepo: () => void;
-    onCreateNote: () => void;
 }
 
 export const WorkspaceRenderer: React.FC<WorkspaceRendererProps> = ({
     activeHighlight,
     onToggleHighlight,
-    onUploadPDF,
-    onImportURL,
-    onImportYoutube,
-    onImportCode,
-    onImportRepo,
-    onCreateNote
 }) => {
     const { state: session, actions } = useSessionContext();
 
@@ -54,8 +41,20 @@ export const WorkspaceRenderer: React.FC<WorkspaceRendererProps> = ({
 
     // 3. Content Viewers based on Source Type
     switch (session.pdfData.sourceType) {
+        case 'note':
+            return (
+                <NoteEditor
+                    content={session.editorContent || ''}
+                    onChange={actions.setEditorContent}
+                    title={session.sessionTitle}
+                    onTitleChange={actions.setSessionTitle}
+                    activeHighlight={activeHighlight?.text}
+                    savedHighlights={session.savedHighlights}
+                    onToggleHighlight={onToggleHighlight}
+                />
+            );
+
         case 'pdf':
-        case 'note': // Notes essentially behave like PDFs for now regarding viewer logic (or uses PDFViewer with empty/generated fileData)
             return (
                 <PDFViewer
                     fileData={session.pdfData.fileData}
@@ -81,16 +80,6 @@ export const WorkspaceRenderer: React.FC<WorkspaceRendererProps> = ({
                     savedHighlights={session.savedHighlights}
                     onToggleHighlight={onToggleHighlight}
                     outline={session.pdfData.outline}
-                />
-            );
-
-        case 'code':
-        case 'repo':
-            return (
-                <CodeViewer
-                    data={session.pdfData}
-                    activeHighlight={activeHighlight}
-                    onToggleHighlight={onToggleHighlight}
                 />
             );
 

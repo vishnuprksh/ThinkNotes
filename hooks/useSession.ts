@@ -5,9 +5,8 @@ import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
 import { storageService } from '../services/storage';
 import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode, generateMindMap, generateSessionTitle } from '../services/aiService';
-import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF } from '../services/pdfService';
+import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF, downloadOriginalPDF } from '../services/pdfService';
 import { scrapeUrl, scrapeYoutubeVideo } from '../services/urlService';
-import { processRepoUpload, ingestRepoFromUrl, createCodeSessionData } from '../services/codeService';
 
 export const useSession = (user: User | null) => {
     const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
@@ -147,7 +146,7 @@ export const useSession = (user: User | null) => {
         setCurrentSessionId(newSessionId);
 
         try {
-            if (data.sourceType !== 'note' && data.sourceType !== 'code' && data.sourceType !== 'repo') {
+            if (data.sourceType !== 'note') {
                 generateSessionTitle(data.pages).then(generatedTitle => {
                     if (generatedTitle) setSessionTitle(generatedTitle);
                 });
@@ -166,7 +165,7 @@ export const useSession = (user: User | null) => {
             setPdfData(updatedData);
             setCurrentPage(1);
 
-            // Auto-generate learning plan for new documents/repos
+            // Auto-generate learning plan for new documents
             if (updatedData.sourceType !== 'note' && updatedData.sourceType !== 'brainstorm') {
                 handleGenerateLearningPlan("Understand the core concepts", updatedData);
             }
@@ -214,21 +213,6 @@ export const useSession = (user: User | null) => {
             setIsImporting(false);
         }
     }, [user]);
-
-    const handleSelectRepoFile = useCallback((index: number) => {
-        if (!pdfData || !pdfData.files || !pdfData.files[index]) return;
-
-        const selectedFile = pdfData.files[index];
-
-        setPdfData(prev => prev ? ({
-            ...prev,
-            activeFileIndex: index,
-            codeLanguage: selectedFile.language,
-            pages: [{ pageNumber: 1, text: selectedFile.content }]
-        }) : null);
-
-        setMindMap([]);
-    }, [pdfData]);
 
     const handleSelectDocument = useCallback((documentId: string) => {
         setPdfData(prev => prev ? ({
@@ -514,45 +498,17 @@ export const useSession = (user: User | null) => {
         }
     };
 
-    const importRepo = async (fileList: FileList) => {
-        setIsImporting(true);
-        try {
-            const data = await processRepoUpload(fileList);
-            let targetGroupId = 'general';
-            if (user) {
-                const group = await handleCreateGroup(data.fileName, true);
-                if (group) targetGroupId = group.id;
-            }
-            await handleInitializeSession(data, targetGroupId);
-        } catch (error) {
-            alert(`Import failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
-        } finally {
-            setIsImporting(false);
-        }
-    };
-
-    const importUrl = async (input: string, mode: 'web' | 'youtube' | 'repo' | 'code') => {
+    const importUrl = async (input: string, mode: 'web' | 'youtube') => {
         setIsImporting(true);
         try {
             let data: PDFDocumentData;
             if (mode === 'youtube') {
                 data = await scrapeYoutubeVideo(input);
-            } else if (mode === 'repo') {
-                data = await ingestRepoFromUrl(input);
-            } else if (mode === 'code') {
-                data = createCodeSessionData(input);
             } else {
                 data = await scrapeUrl(input);
             }
 
-            // Auto-group repos
-            let targetGroupId = 'general';
-            if (mode === 'repo' && user) {
-                const group = await handleCreateGroup(data.fileName, true);
-                if (group) targetGroupId = group.id;
-            }
-
-            await handleInitializeSession(data, targetGroupId);
+            await handleInitializeSession(data);
         } catch (error) {
             alert(`Failed to process: ${error instanceof Error ? error.message : "Unknown error"}`);
         } finally {
@@ -639,8 +595,12 @@ export const useSession = (user: User | null) => {
     };
 
     const downloadPDF = async () => {
-        if (pdfData?.fileData && savedHighlights.length > 0) {
+        if (!pdfData?.fileData) return;
+
+        if (savedHighlights.length > 0) {
             await downloadHighlightedPDF(pdfData.fileData, savedHighlights);
+        } else {
+            await downloadOriginalPDF(pdfData.fileData, pdfData.fileName);
         }
     };
 
@@ -687,8 +647,6 @@ export const useSession = (user: User | null) => {
             handleExpandMindMapNode,
             importFile,
             importUrl,
-            importRepo,
-            handleSelectRepoFile,
             handleSelectDocument,
             createNote,
             enterBrainstormMode,

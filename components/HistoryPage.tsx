@@ -23,7 +23,7 @@ const SOURCE_ICONS: Record<SourceType, { icon: React.ReactNode; color: string; l
   youtube: {
     icon: <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
     color: 'text-rose-500 bg-rose-50 dark:bg-rose-950/30',
-    label: 'YouTube'
+    label: 'Video'
   },
   note: {
     icon: <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>,
@@ -35,18 +35,7 @@ const SOURCE_ICONS: Record<SourceType, { icon: React.ReactNode; color: string; l
     color: 'text-purple-500 bg-purple-50 dark:bg-purple-950/30',
     label: 'Brainstorm'
   },
-  code: {
-    icon: <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>,
-    color: 'text-amber-500 bg-amber-50 dark:bg-amber-950/30',
-    label: 'Code'
-  },
-  repo: {
-    icon: <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>,
-    color: 'text-cyan-500 bg-cyan-50 dark:bg-cyan-950/30',
-    label: 'Repository'
-  },
 };
-
 function getRelativeTime(timestamp: number): string {
   const now = Date.now();
   const diff = now - timestamp;
@@ -305,7 +294,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
 
           {/* Source type pill filters */}
           <div className="flex items-center gap-1.5 pb-3 overflow-x-auto scrollbar-none">
-            {(['all', 'pdf', 'url', 'youtube', 'note', 'code', 'repo'] as const).map(type => {
+            {(['all', 'pdf', 'url', 'youtube', 'note', 'brainstorm'] as const).map(type => {
               const count = sourceTypeCounts[type] || 0;
               if (type !== 'all' && count === 0) return null;
               const info = type !== 'all' ? SOURCE_ICONS[type] : null;
@@ -385,9 +374,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                         sourceType === 'url' ? 'from-blue-400 to-cyan-400' :
                           sourceType === 'youtube' ? 'from-rose-400 to-pink-400' :
                             sourceType === 'note' ? 'from-emerald-400 to-teal-400' :
-                              sourceType === 'code' ? 'from-amber-400 to-yellow-400' :
-                                sourceType === 'repo' ? 'from-cyan-400 to-sky-400' :
-                                  'from-purple-400 to-indigo-400'
+                              'from-purple-400 to-indigo-400'
                       }`} />
 
                     <div className="p-4">

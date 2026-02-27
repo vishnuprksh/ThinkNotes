@@ -214,6 +214,20 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                 {/* HIGHLIGHTS TAB */}
                 {activeTab === 'highlights' && (
                     <div className="h-full overflow-y-auto px-4 py-6 scroll-smooth bg-transparent">
+                        {pdfData?.sourceType === 'pdf' && pdfData?.fileData && (
+                            <div className="mb-6 flex justify-center">
+                                <button
+                                    onClick={actions.downloadPDF}
+                                    className="bg-brand-primary text-white px-6 py-2 rounded-xl hover:bg-brand-primary/90 transition-colors text-sm font-semibold shadow-[0_0_12px_rgba(129,140,248,0.3)] hover:shadow-[0_0_16px_rgba(129,140,248,0.5)] flex items-center gap-2"
+                                    title={savedHighlights.length > 0 ? "Download PDF with highlights" : "Download original PDF"}
+                                >
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                    </svg>
+                                    {savedHighlights.length > 0 ? 'Download Highlighted PDF' : 'Download PDF'}
+                                </button>
+                            </div>
+                        )}
                         <div className="w-full space-y-6">
                             {savedHighlights.length === 0 ? <div className="text-center py-10 text-brand-grey text-sm">No highlights yet.</div> :
                                 savedHighlights.map((highlight, idx) => (

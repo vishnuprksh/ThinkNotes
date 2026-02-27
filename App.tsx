@@ -46,14 +46,13 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false);
 
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [importModal, setImportModal] = useState<{ isOpen: boolean, type: 'url' | 'youtube' | 'repo' | 'code' | null }>({ isOpen: false, type: null });
+  const [importModal, setImportModal] = useState<{ isOpen: boolean, type: 'url' | 'youtube' | null }>({ isOpen: false, type: null });
   const [urlInput, setUrlInput] = useState('');
 
   const [highlightText, setHighlightText] = useState<string | undefined>(undefined);
   const [highlightPage, setHighlightPage] = useState<number | undefined>(undefined);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const folderInputRef = useRef<HTMLInputElement>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -88,7 +87,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     }
   }, [isDarkMode]);
 
-  const processUrlImport = async (input: string, type: 'url' | 'youtube' | 'repo' | 'code') => {
+  const processUrlImport = async (input: string, type: 'url' | 'youtube') => {
     setImportModal({ isOpen: false, type: null });
     // Map modal type to service mode
     const serviceMode = type === 'url' ? 'web' : type;
@@ -101,19 +100,6 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
         setIsAuthModalOpen(true);
       }
     }, 800);
-  };
-
-  const handleFolderUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setImportModal({ isOpen: false, type: null });
-    if (e.target.files && e.target.files.length > 0) {
-      actions.importRepo(e.target.files);
-      setTimeout(() => {
-        if (!authService.getCurrentUser()) {
-          setAuthMessage("Log in to save this repository.");
-          setIsAuthModalOpen(true);
-        }
-      }, 800);
-    }
   };
 
   useEffect(() => {
@@ -203,21 +189,6 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     });
   };
 
-  const Workspace = (
-    <div className={`flex-1 flex flex-col min-w-0 transition-all duration-300 ${isSidebarOpen ? 'hidden md:flex' : 'flex'}`}>
-      <WorkspaceRenderer
-        activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
-        onToggleHighlight={handleToggleHighlight}
-        onUploadPDF={() => fileInputRef.current?.click()}
-        onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
-        onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
-        onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
-        onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
-        onCreateNote={actions.createNote}
-      />
-    </div>
-  );
-
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden bg-brand-bg text-brand-teal transition-colors duration-300">
 
@@ -248,67 +219,28 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
       {importModal.isOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 animate-fade-in">
-          <div className="bg-brand-surface w-full max-w-xl p-6 rounded-2xl shadow-2xl border border-brand-lightGrey animate-slide-up">
-            <h3 className="text-xl font-bold mb-4 text-brand-teal">
-              {importModal.type === 'repo' ? 'Import Repository' : (importModal.type === 'youtube' ? 'Import YouTube Videos' : 'Import Content')}
+          <div className="bg-brand-surface w-full max-w-lg p-6 rounded-2xl shadow-2xl border border-brand-lightGrey animate-slide-up">
+            <h3 className="text-xl font-bold mb-1 text-brand-teal">
+              {importModal.type === 'youtube' ? 'Import Video' : 'Import URL'}
             </h3>
-
-            {importModal.type === 'repo' ? (
-              <div className="space-y-4">
-                <button
-                  onClick={() => { folderInputRef.current?.click(); }}
-                  className="w-full flex items-center justify-center gap-3 p-6 border-2 border-dashed border-brand-lightGrey rounded-xl hover:border-brand-primary hover:bg-brand-primary/5 transition-all text-brand-grey hover:text-brand-primary dark:hover:text-indigo-400 group"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
-                  <span className="font-medium">Upload Local Folder</span>
-                </button>
-
-                <div className="relative flex items-center py-2">
-                  <div className="flex-grow border-t border-brand-lightGrey"></div>
-                  <span className="flex-shrink-0 mx-4 text-xs font-semibold text-brand-grey uppercase tracking-wider">Or via GitHub URL</span>
-                  <div className="flex-grow border-t border-brand-lightGrey"></div>
-                </div>
-
-                <form onSubmit={(e) => { e.preventDefault(); if (urlInput.trim()) processUrlImport(urlInput, 'repo'); }}>
-                  <input
-                    type="url"
-                    placeholder="https://github.com/username/repo"
-                    className="w-full mb-4 px-4 py-3 rounded-lg border bg-brand-bg text-sm focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
-                    value={urlInput}
-                    onChange={(e) => setUrlInput(e.target.value)}
-                  />
-                  <div className="flex justify-end gap-3">
-                    <button type="button" onClick={() => setImportModal({ isOpen: false, type: null })} className="px-4 py-2 text-sm font-medium text-brand-grey hover:bg-brand-lightGrey rounded-lg transition-colors">Cancel</button>
-                    <button type="submit" className="px-5 py-2 text-sm font-medium bg-brand-primary hover:bg-brand-primary/90 text-white rounded-lg shadow-lg shadow-brand-primary/30 transition-all transform hover:-translate-y-0.5">Import</button>
-                  </div>
-                </form>
+            <p className="text-xs text-brand-grey mb-4">
+              {importModal.type === 'youtube' ? 'Paste a YouTube video link to import its transcript.' : 'Paste a webpage URL to import and analyze its content.'}
+            </p>
+            <form onSubmit={(e) => { e.preventDefault(); if (urlInput.trim()) processUrlImport(urlInput, importModal.type!); }}>
+              <input
+                type="url"
+                required
+                autoFocus
+                placeholder={importModal.type === 'youtube' ? 'https://youtube.com/watch?v=...' : 'https://example.com/article'}
+                className="w-full mb-4 px-4 py-3 rounded-lg border bg-brand-bg text-sm focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+              />
+              <div className="flex justify-end gap-3">
+                <button type="button" onClick={() => { setImportModal({ isOpen: false, type: null }); setUrlInput(''); }} className="px-4 py-2 text-sm font-medium text-brand-grey hover:bg-brand-lightGrey rounded-lg transition-colors">Cancel</button>
+                <button type="submit" className="px-5 py-2 text-sm font-medium bg-brand-primary hover:bg-brand-primary/90 text-white rounded-lg shadow-lg shadow-brand-primary/30 transition-all transform hover:-translate-y-0.5">Import</button>
               </div>
-            ) : (
-              <form onSubmit={(e) => { e.preventDefault(); if (urlInput.trim()) processUrlImport(urlInput, importModal.type!); }}>
-                {importModal.type === 'code' ? (
-                  <textarea
-                    required
-                    placeholder="Paste your code snippet here..."
-                    className="w-full h-40 mb-4 px-4 py-3 rounded-lg border bg-brand-bg text-sm font-mono resize-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
-                    value={urlInput}
-                    onChange={(e) => setUrlInput(e.target.value)}
-                  />
-                ) : (
-                  <textarea
-                    required
-                    placeholder={importModal.type === 'youtube' ? "https://youtube.com/watch?v=...\nhttps://youtu.be/..." : "https://example.com/article1\nhttps://example.com/article2"}
-                    className="w-full h-40 mb-4 px-4 py-3 rounded-lg border bg-brand-bg text-sm font-mono resize-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
-                    value={urlInput}
-                    onChange={(e) => setUrlInput(e.target.value)}
-                  />
-                )}
-                {importModal.type !== 'code' && <p className="text-xs text-brand-grey mb-4">Enter one URL per line.</p>}
-                <div className="flex justify-end gap-3">
-                  <button type="button" onClick={() => setImportModal({ isOpen: false, type: null })} className="px-4 py-2 text-sm font-medium text-brand-grey hover:bg-brand-lightGrey rounded-lg transition-colors">Cancel</button>
-                  <button type="submit" className="px-5 py-2 text-sm font-medium bg-brand-primary hover:bg-brand-primary/90 text-white rounded-lg shadow-lg shadow-brand-primary/30 transition-all transform hover:-translate-y-0.5">Import</button>
-                </div>
-              </form>
-            )}
+            </form>
           </div>
         </div>
       )}
@@ -353,16 +285,6 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
             ref={fileInputRef}
             onChange={(e) => { if (e.target.files) actions.importFile(e.target.files); }}
             className="hidden"
-            multiple
-          />
-          <input
-            type="file"
-            ref={folderInputRef}
-            onChange={handleFolderUpload}
-            className="hidden"
-            // @ts-ignore
-            webkitdirectory=""
-            directory=""
             multiple
           />
 
@@ -441,8 +363,6 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               onUploadPDF={() => fileInputRef.current?.click()}
               onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
               onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
-              onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
-              onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
               onCreateNote={actions.createNote}
               onSelectSession={handleSelectSession}
             />
@@ -454,12 +374,6 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               <WorkspaceRenderer
                 activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
                 onToggleHighlight={handleToggleHighlight}
-                onUploadPDF={() => fileInputRef.current?.click()}
-                onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
-                onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
-                onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
-                onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
-                onCreateNote={actions.createNote}
               />
             ) : (
               <div className="flex-1 flex flex-col bg-brand-surface border-t border-brand-lightGrey dark:border-brand-lightGrey">
@@ -489,12 +403,6 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               <WorkspaceRenderer
                 activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
                 onToggleHighlight={handleToggleHighlight}
-                onUploadPDF={() => fileInputRef.current?.click()}
-                onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
-                onImportYoutube={() => { setImportModal({ isOpen: true, type: 'youtube' }); }}
-                onImportCode={() => { setImportModal({ isOpen: true, type: 'code' }); }}
-                onImportRepo={() => { setImportModal({ isOpen: true, type: 'repo' }); }}
-                onCreateNote={actions.createNote}
               />
             </div>
 

@@ -8,8 +8,6 @@ interface VaultPageProps {
     onUploadPDF: () => void;
     onImportURL: () => void;
     onImportYoutube: () => void;
-    onImportRepo: () => void;
-    onImportCode: () => void;
     onCreateNote: () => void;
     onSelectSession: (session: Session) => void;
 }
@@ -18,8 +16,6 @@ export const VaultPage: React.FC<VaultPageProps> = ({
     onUploadPDF,
     onImportURL,
     onImportYoutube,
-    onImportRepo,
-    onImportCode,
     onCreateNote,
     onSelectSession
 }) => {
@@ -178,26 +174,6 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                     <div className={isSmall ? "text-left" : ""}>
                         <h3 className="font-medium text-brand-teal">Video</h3>
                         {!isSmall && <p className="text-sm text-brand-grey mt-1">Analyze YouTube videos.</p>}
-                    </div>
-                </button>
-
-                <button onClick={onImportRepo} className={buttonClass}>
-                    <div className={`${isSmall ? '' : 'mb-4'} text-brand-teal group-hover:text-brand-sky transition-colors`}>
-                        <svg xmlns="http://www.w3.org/2000/svg" className={isSmall ? 'h-4 w-4' : 'h-8 w-8'} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
-                    </div>
-                    <div className={isSmall ? "text-left" : ""}>
-                        <h3 className="font-medium text-brand-teal">Repo {!isSmall && <span className="text-xs font-normal opacity-70">(experimental)</span>}</h3>
-                        {!isSmall && <p className="text-sm text-brand-grey mt-1">Analyze local repositories.</p>}
-                    </div>
-                </button>
-
-                <button onClick={onImportCode} className={buttonClass}>
-                    <div className={`${isSmall ? '' : 'mb-4'} text-brand-teal group-hover:text-brand-sky transition-colors`}>
-                        <svg xmlns="http://www.w3.org/2000/svg" className={isSmall ? 'h-4 w-4' : 'h-8 w-8'} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>
-                    </div>
-                    <div className={isSmall ? "text-left" : ""}>
-                        <h3 className="font-medium text-brand-teal">Code</h3>
-                        {!isSmall && <p className="text-sm text-brand-grey mt-1">Analyze code snippets.</p>}
                     </div>
                 </button>
             </div>
@@ -422,7 +398,6 @@ const GroupSection = ({
                                             {session.pdfData?.sourceType === 'pdf' && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-orange-500" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" /></svg>}
                                             {session.pdfData?.sourceType === 'note' && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-sky" viewBox="0 0 20 20" fill="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>}
                                             {session.pdfData?.sourceType === 'url' ? <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clipRule="evenodd" /></svg> : null}
-                                            {session.pdfData?.sourceType === 'code' || session.pdfData?.sourceType === 'repo' ? <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-500" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M12.316 3.051a1 1 0 01.633 1.265l-4 12a1 1 0 11-1.898-.632l4-12a1 1 0 011.265-.633zM5.707 6.293a1 1 0 010 1.414L3.414 10l2.293 2.293a1 1 0 11-1.414 1.414l-3-3a1 1 0 010-1.414l3-3a1 1 0 011.414 0zm8.586 0a1 1 0 011.414 0l3 3a1 1 0 010 1.414l-3 3a1 1 0 11-1.414-1.414L16.586 10l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" /></svg> : null}
                                         </div>
                                     </div>
                                 </div>
