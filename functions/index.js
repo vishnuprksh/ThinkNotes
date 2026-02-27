@@ -146,8 +146,8 @@ Create a concise but data-dense summary of the provided research material using 
 
 CORE REQUIREMENTS:
 1. CONCISE & DENSE: Synthesize information efficiently. Do NOT skip any important data points, core themes, or user-defined notes, but eliminate any fluff, filler, or common knowledge explanations. Every sentence must provide high informational value.
-2. MANDATORY BULLET POINTS: Information MUST be presented primarily through well-organized bullet points (`-`). Use nested bullets for added detail only when necessary.
-3. RICH MARKDOWN SYNTAX: Use `##` for categorization, `**bold**` for key terminology, and `*italics*` for emphasis. Do NOT write in long prose paragraphs.
+2. MANDATORY BULLET POINTS: Information MUST be presented primarily through well-organized bullet points (\`-\`). Use nested bullets for added detail only when necessary.
+3. RICH MARKDOWN SYNTAX: Use \`##\` for categorization, \`**bold**\` for key terminology, and \`*italics*\` for emphasis. Do NOT write in long prose paragraphs.
 4. DATA SYNTHESIS: Integrate the source title, structural bookmarks/outline, and specific user highlights/notes seamlessly into the bullet points.
 
 ${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS FROM PAGES:
