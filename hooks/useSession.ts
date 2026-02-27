@@ -119,7 +119,14 @@ export const useSession = (user: User | null) => {
         setIsMindMapLoading(true);
         setSessionGoal(goal);
         try {
-            const nodes = await generateMindMap(targetData.pages, targetData.sourceType, goal);
+            // Prefer the chunk-based buildPlan agent loop when chunks/metadata are available
+            const nodes = await generateMindMap(
+                targetData.pages,
+                targetData.sourceType,
+                goal,
+                targetData.metadata,
+                targetData.chunks
+            );
             setMindMap(nodes);
         } catch (e) {
             console.error("Generate learning plan failed", e);
@@ -317,6 +324,12 @@ export const useSession = (user: User | null) => {
                     pagesToAnalyze = [{ pageNumber: 1, text: textContent }];
                 }
 
+                // Use chunks/metadata for chunk-based agent loop on non-note/brainstorm sources
+                const chunksToUse = (pdfData.sourceType !== 'note' && pdfData.sourceType !== 'brainstorm')
+                    ? pdfData.chunks : undefined;
+                const metadataToUse = (pdfData.sourceType !== 'note' && pdfData.sourceType !== 'brainstorm')
+                    ? pdfData.metadata : undefined;
+
                 await generateResponse(
                     [...messages, newUserMsg],
                     pagesToAnalyze,
@@ -328,7 +341,10 @@ export const useSession = (user: User | null) => {
                         setMindMap(updatedMap);
                     },
                     pdfData.sourceType,
-                    messages.length === 0 ? text : sessionGoal
+                    messages.length === 0 ? text : sessionGoal,
+                    abortController.signal,
+                    chunksToUse,
+                    metadataToUse
                 );
             }
         } catch (error) {
@@ -510,6 +526,25 @@ export const useSession = (user: User | null) => {
                 });
 
                 data.totalPages = currentCount;
+
+                // Merge chunks from additional documents
+                const extraChunks = otherAssets.flatMap(a => a.chunks || []);
+                if (extraChunks.length > 0) {
+                    data.chunks = [...(data.chunks || []), ...extraChunks];
+                    if (data.metadata) {
+                        const extraEntries = extraChunks.map(c => ({
+                            chunkId: c.id,
+                            pageStart: c.pageStart,
+                            pageEnd: c.pageEnd,
+                            sourceId: c.sourceId,
+                        }));
+                        data.metadata = {
+                            ...data.metadata,
+                            chunkMap: [...(data.metadata.chunkMap || []), ...extraEntries],
+                            documents: data.documents.map(d => ({ id: d.id, name: d.name, type: d.type as string, pageCount: d.pageCount })),
+                        };
+                    }
+                }
             }
 
             data.sourceType = 'pdf';

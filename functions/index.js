@@ -168,7 +168,117 @@ ${notes}`;
   - Example: [Page 5 | "The study concluded that the primary cause of the shift was atmospheric pressure, not temperature change."]
   - "SourceID" is the INTEGER found in the context header.
   
-  Use the provided highlights and notes to ground your answers.`
+  Use the provided highlights and notes to ground your answers.`,
+
+  // ── Chunk-based agent loop prompts ───────────────────────────────────────
+
+  /**
+   * Step 1 of buildPlan loop: produce an initial rough plan from metadata alone,
+   * before any chunk text is loaded.
+   */
+  PLAN_BUILDER_INIT: (metadata, sourceType, goal) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    const outlineText = metadata.outline && metadata.outline.length > 0
+      ? JSON.stringify(metadata.outline.slice(0, 30))
+      : '(none)';
+    const chunkRanges = (metadata.chunkMap || [])
+      .map(c => `${c.chunkId}: pages ${c.pageStart}–${c.pageEnd} [${c.sourceId}]`)
+      .join('\n');
+
+    return `You are a Learning Plan Architect. Generate an INITIAL structured learning plan using ONLY the document metadata below — no content has been loaded yet.${goalLine}
+
+METADATA:
+- Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
+- Total Pages: ${metadata.totalPages}
+- Source Type: ${sourceType}
+- Bookmarks/Outline: ${outlineText}
+- Available Chunk Page Ranges:
+${chunkRanges || '(no chunks)'}
+
+INSTRUCTIONS:
+1. Create 4–10 logical sections that cover the whole document.
+2. Each section MUST be mapped to a concrete page range drawn from the chunk ranges above.
+3. Keep descriptions under 15 words.
+4. Set status to "locked" for all nodes.
+
+Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+  },
+
+  /**
+   * Step N of buildPlan loop: refine the current plan after reading a new chunk.
+   */
+  PLAN_BUILDER_REFINE: (currentNodes, chunk, totalPages, goal) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    return `You are refining a learning plan after reading a new document chunk.${goalLine}
+
+CURRENT PLAN (${currentNodes.length} sections):
+${JSON.stringify(currentNodes.slice(0, 25), null, 2)}
+
+NEW CHUNK — Pages ${chunk.pageStart}–${chunk.pageEnd} of ${totalPages} (Source: ${chunk.sourceId}):
+${chunk.text.substring(0, 8000)}
+
+REFINEMENT RULES:
+1. If this chunk reveals a topic NOT in the current plan → add a new node with the correct page range.
+2. If an existing node's page range is inaccurate for what you see here → correct pageNumber/pageEnd.
+3. If two nodes clearly cover the same material → merge them.
+4. Do NOT remove nodes unless you are certain they're duplicates.
+5. Return the COMPLETE updated plan (all sections, not just changed ones).
+
+Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+  },
+
+  /**
+   * Conversation agent loop — Step 1: select which chunk IDs are relevant to a query.
+   */
+  CHUNK_SELECTOR: (metadata, query, chatHistory, mindMap, availableChunks) => {
+    const outlineText = metadata.outline && metadata.outline.length > 0
+      ? JSON.stringify(metadata.outline.slice(0, 20))
+      : '(none)';
+    const planText = mindMap && mindMap.length > 0
+      ? mindMap.slice(0, 10).map(n => `- ${n.title} (pages ${n.pageNumber}–${n.pageEnd || n.pageNumber})`).join('\n')
+      : '(no plan yet)';
+    const chunkList = availableChunks
+      .map(c => `${c.chunkId}: pages ${c.pageStart}–${c.pageEnd} [${c.sourceId}]`)
+      .join('\n');
+
+    return `You are a Document Navigator. Identify which document chunks are most likely to answer the query.
+
+DOCUMENT: "${metadata.title}"
+BOOKMARKS: ${outlineText}
+
+CURRENT LEARNING PLAN:
+${planText}
+
+AVAILABLE CHUNKS:
+${chunkList}
+
+RECENT CONVERSATION (last 6 turns):
+${chatHistory.substring(0, 1000)}
+
+QUERY: "${query}"
+
+TASK: Select 1–3 chunk IDs whose page ranges are most relevant to the query.
+USE the bookmark titles and learning-plan page ranges to guide your selection.
+
+Return JSON: { "chunkIds": ["chunkId1", ...], "reasoning": "brief reason" }`;
+  },
+
+  /**
+   * Conversation agent loop — Step 2 (non-final iterations only): score chunk relevance.
+   */
+  RELEVANCE_CHECK: (query, chunkSample, chatHistory) => `Assess whether the following document content is sufficient to answer the query.
+
+QUERY: "${query}"
+
+DOCUMENT CONTENT (preview):
+${chunkSample}
+
+CONVERSATION CONTEXT: ${chatHistory.substring(0, 400)}
+
+Score 0.0–1.0 for how relevant/sufficient this content is.
+1.0 = perfect answer source; 0.0 = completely irrelevant.
+
+Return JSON: { "score": 0.0, "reasoning": "brief reason" }`
 };
 
 const MODEL_CONFIGS = {
@@ -367,6 +477,115 @@ const filterRelevantFiles = async (files, goal) => {
   }
 };
 
+// ── Chunk-based agent loop functions ─────────────────────────────────────────
+
+const NODE_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    id: { type: Type.STRING },
+    title: { type: Type.STRING },
+    description: { type: Type.STRING },
+    pageNumber: { type: Type.NUMBER },
+    pageEnd: { type: Type.NUMBER },
+    status: { type: Type.STRING },
+  },
+  required: ["id", "title", "description", "pageNumber", "status"],
+};
+
+const PLAN_SCHEMA = {
+  type: Type.OBJECT,
+  properties: { nodes: { type: Type.ARRAY, items: NODE_SCHEMA } },
+  required: ["nodes"],
+};
+
+/**
+ * Build Plan Agent Loop
+ * ──────────────────────
+ * 1. Creates a rough plan from metadata alone (no content loaded).
+ * 2. Iterates over up to 8 evenly-sampled chunks, refining the plan each time.
+ * 3. Returns the finalised MindMapNode array.
+ */
+const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
+  const ai = getAIClient();
+  let currentNodes = [];
+
+  // Step 1 — initial plan from metadata
+  try {
+    const initResp = await retryWithBackoff(() => ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.PLAN_BUILDER_INIT(metadata, sourceType, goal),
+      config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
+    }));
+    const parsed = extractJSON(initResp.text || "{}");
+    currentNodes = parsed?.nodes || [];
+    console.log(`buildPlan: initial plan has ${currentNodes.length} nodes`);
+  } catch (e) {
+    console.error("buildPlan: initial step failed:", e);
+  }
+
+  // Step 2 — refine with sampled chunks (max 8, evenly distributed)
+  if (chunks && chunks.length > 0) {
+    const maxSamples = Math.min(chunks.length, 8);
+    const step = Math.ceil(chunks.length / maxSamples);
+    const sampledChunks = chunks.filter((_, i) => i % step === 0).slice(0, maxSamples);
+
+    for (const chunk of sampledChunks) {
+      try {
+        const refineResp = await retryWithBackoff(() => ai.models.generateContent({
+          model: MODEL_CONFIGS.FLASH,
+          contents: PROMPTS.PLAN_BUILDER_REFINE(currentNodes, chunk, metadata.totalPages, goal),
+          config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
+        }));
+        const parsed = extractJSON(refineResp.text || "{}");
+        if (parsed?.nodes && parsed.nodes.length > 0) {
+          currentNodes = parsed.nodes;
+          console.log(`buildPlan: refined to ${currentNodes.length} nodes after chunk pages ${chunk.pageStart}–${chunk.pageEnd}`);
+        }
+      } catch (e) {
+        console.error(`buildPlan: refine step failed for chunk ${chunk.id}:`, e);
+      }
+    }
+  }
+
+  return currentNodes.map(n => ({ ...n, children: [], status: n.status || 'locked' }));
+};
+
+/**
+ * Selects the most relevant chunk IDs for a given query using the CHUNK_SELECTOR prompt.
+ * Falls back to the first two available chunks on error.
+ */
+const selectRelevantChunks = async (ai, metadata, query, chatHistory, mindMap, excludeChunkIds = []) => {
+  const availableChunks = (metadata.chunkMap || []).filter(c => !excludeChunkIds.includes(c.chunkId));
+  if (availableChunks.length === 0) {
+    return { chunkIds: [], reasoning: 'No available chunks' };
+  }
+
+  try {
+    const resp = await ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.CHUNK_SELECTOR(metadata, query, chatHistory, mindMap, availableChunks),
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            chunkIds: { type: Type.ARRAY, items: { type: Type.STRING } },
+            reasoning: { type: Type.STRING },
+          },
+          required: ["chunkIds"],
+        },
+      },
+    });
+    const result = extractJSON(resp.text || "{}");
+    if (result?.chunkIds && result.chunkIds.length > 0) return result;
+    // Fallback if AI returned empty
+    return { chunkIds: availableChunks.slice(0, 2).map(c => c.chunkId), reasoning: 'fallback' };
+  } catch (e) {
+    console.error("selectRelevantChunks failed:", e);
+    return { chunkIds: availableChunks.slice(0, 2).map(c => c.chunkId), reasoning: 'error-fallback' };
+  }
+};
+
 exports.aiCall = onRequest(
   {
     memory: "1GiB",
@@ -401,6 +620,9 @@ exports.aiCall = onRequest(
             break;
           case 'filterRelevantFiles':
             result = await filterRelevantFiles(params.files, params.goal);
+            break;
+          case 'buildPlan':
+            result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal);
             break;
           default:
             response.status(400).send(`Unknown action: ${action}`);
@@ -440,67 +662,216 @@ exports.aiCallStream = onRequest(
 
       try {
         if (action === 'generateResponse') {
-          const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '' } = params;
+          const { messages, allPages, chunks, metadata, currentMindMap, sourceType = 'pdf', sessionGoal = '' } = params;
           const ai = getAIClient();
           const lastUserMessage = messages[messages.length - 1].text;
-          const fullTextContext = allPages.map(p => `[Page ${p.pageNumber} | Source: ${p.sourceId}]: ${p.text}`).join('\n\n');
-          const mindMapContext = JSON.stringify(currentMindMap);
 
-          // Orchestrator step
-          let orchestrationResult = {};
-          try {
-            const orchestratorResponse = await retryWithBackoff(() => ai.models.generateContent({
-              model: MODEL_CONFIGS.FLASH,
-              contents: PROMPTS.ORCHESTRATOR(mindMapContext, lastUserMessage, fullTextContext.substring(0, 100000), sessionGoal),
-              config: {
-                responseMimeType: "application/json",
-                responseSchema: {
-                  type: Type.OBJECT,
-                  properties: {
-                    plan: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { id: { type: Type.STRING }, title: { type: Type.STRING }, description: { type: Type.STRING }, pageNumber: { type: Type.NUMBER }, status: { type: Type.STRING } }, required: ["id", "title", "description", "pageNumber", "status"] } },
-                    relevantPageNumbers: { type: Type.ARRAY, items: { type: Type.NUMBER } },
-                    teacherInstructions: { type: Type.STRING }
-                  },
-                  required: ["plan", "relevantPageNumbers", "teacherInstructions"]
+          // ── NEW: Chunk-based conversation agent loop ──────────────────────
+          if (chunks && chunks.length > 0 && metadata) {
+            const chatHistory = messages.slice(-6).map(m => `${m.role}: ${m.text}`).join('\n');
+            const MAX_ITERATIONS = 3;
+            const RELEVANCE_THRESHOLD = 0.75;
+
+            let bestChunkIds = [];
+            let bestChunkText = '';
+            let bestScore = 0;
+            let excludedChunkIds = [];
+
+            // Agent loop: find the most relevant chunks (max 3 iterations)
+            for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
+              const isLastIteration = iter === MAX_ITERATIONS - 1;
+
+              // Step 1: select chunks
+              const selection = await selectRelevantChunks(
+                ai, metadata, lastUserMessage, chatHistory, currentMindMap, excludedChunkIds
+              );
+              const iterChunkIds = selection.chunkIds || [];
+              const iterChunks = chunks.filter(c => iterChunkIds.includes(c.id));
+              const iterChunkText = iterChunks
+                .map(c => `--- Pages ${c.pageStart}–${c.pageEnd} (Source: ${c.sourceId}) ---\n${c.text}`)
+                .join('\n\n');
+
+              if (isLastIteration || !iterChunkText) {
+                // On the final iteration always commit whatever was found
+                if (!bestChunkText || iterChunkText.length > 0) {
+                  bestChunkIds = iterChunkIds;
+                  bestChunkText = iterChunkText;
                 }
+                break;
               }
+
+              // Step 2: quick relevance check (non-final iterations only)
+              try {
+                const checkResp = await ai.models.generateContent({
+                  model: MODEL_CONFIGS.FLASH,
+                  contents: PROMPTS.RELEVANCE_CHECK(lastUserMessage, iterChunkText.substring(0, 5000), chatHistory),
+                  config: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                      type: Type.OBJECT,
+                      properties: {
+                        score: { type: Type.NUMBER },
+                        reasoning: { type: Type.STRING },
+                      },
+                      required: ["score"],
+                    },
+                  },
+                });
+                const check = extractJSON(checkResp.text || "{}");
+                const score = check?.score || 0;
+
+                console.log(`generateResponse iter ${iter + 1}: relevance score ${score} for chunks [${iterChunkIds}]`);
+
+                if (score > bestScore) {
+                  bestScore = score;
+                  bestChunkIds = iterChunkIds;
+                  bestChunkText = iterChunkText;
+                }
+
+                if (score >= RELEVANCE_THRESHOLD) break; // Good enough — stop early
+                excludedChunkIds = [...excludedChunkIds, ...iterChunkIds];
+              } catch (e) {
+                console.error("Relevance check failed:", e);
+                bestChunkIds = iterChunkIds;
+                bestChunkText = iterChunkText;
+                break;
+              }
+            }
+
+            // Orchestrator: update mind map plan using metadata + best chunk context
+            let orchestrationResult = {};
+            try {
+              const mindMapContext = JSON.stringify(currentMindMap);
+              const metaContext = `TITLE: ${metadata.title}\nOUTLINE: ${JSON.stringify(metadata.outline?.slice(0, 10))}\nGOAL: ${sessionGoal}`;
+              const orchResp = await retryWithBackoff(() => ai.models.generateContent({
+                model: MODEL_CONFIGS.FLASH,
+                contents: PROMPTS.ORCHESTRATOR(
+                  mindMapContext,
+                  lastUserMessage,
+                  metaContext + '\n\n' + bestChunkText.substring(0, 30000),
+                  sessionGoal
+                ),
+                config: {
+                  responseMimeType: "application/json",
+                  responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                      plan: {
+                        type: Type.ARRAY,
+                        items: {
+                          type: Type.OBJECT,
+                          properties: {
+                            id: { type: Type.STRING }, title: { type: Type.STRING },
+                            description: { type: Type.STRING }, pageNumber: { type: Type.NUMBER },
+                            status: { type: Type.STRING },
+                          },
+                          required: ["id", "title", "description", "pageNumber", "status"],
+                        },
+                      },
+                      relevantPageNumbers: { type: Type.ARRAY, items: { type: Type.NUMBER } },
+                      teacherInstructions: { type: Type.STRING },
+                    },
+                    required: ["plan", "relevantPageNumbers", "teacherInstructions"],
+                  },
+                },
+              }));
+              orchestrationResult = extractJSON(orchResp.text || "{}");
+              if (orchestrationResult?.plan && Array.isArray(orchestrationResult.plan)) {
+                send({ type: 'mindmap', nodes: orchestrationResult.plan });
+              }
+            } catch (e) {
+              console.error("Orchestrator failed (chunk path):", e);
+              orchestrationResult = { teacherInstructions: "Answer the user's request based on the document." };
+            }
+
+            // Stream final response using the best chunks as context
+            const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(
+              orchestrationResult.teacherInstructions || "Answer the user's request based on the document.",
+              bestChunkText.substring(0, 25000),
+              sourceType,
+              sessionGoal
+            );
+
+            const recentHistory = messages.slice(-6).map(m => ({
+              role: m.role === 'user' ? 'user' : 'model',
+              parts: [{ text: m.text }],
             }));
 
-            orchestrationResult = extractJSON(orchestratorResponse.text || "{}");
-            if (orchestrationResult?.plan && Array.isArray(orchestrationResult.plan)) {
-              send({ type: 'mindmap', nodes: orchestrationResult.plan });
+            const streamResponse = await ai.models.generateContentStream({
+              model: MODEL_CONFIGS.FLASH,
+              contents: [
+                ...recentHistory,
+                { role: 'user', parts: [{ text: `(System: Follow instructions) ${lastUserMessage}` }] },
+              ],
+              config: { systemInstruction: teacherSystemPrompt, temperature: MODEL_CONFIGS.TEACHER_TEMP },
+            });
+
+            for await (const chunk of streamResponse) {
+              const delta = chunk.text || "";
+              if (delta) send({ type: 'chunk', delta });
             }
-          } catch (e) {
-            console.error("Orchestrator failed:", e);
-            orchestrationResult = {
-              relevantPageNumbers: allPages.slice(0, 5).map(p => p.pageNumber),
-              teacherInstructions: "Answer the user's request based on the document."
-            };
-          }
 
-          // Teacher step
-          const relevantPages = allPages.filter(p => (orchestrationResult.relevantPageNumbers || []).includes(p.pageNumber));
-          const teacherContextPages = relevantPages.length > 0 ? relevantPages : allPages.slice(0, 5);
-          const teacherContextText = teacherContextPages.map(p => `--- PAGE ${p.pageNumber} (Source: ${p.sourceId}) ---\n${p.text}`).join('\n\n');
-          const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(orchestrationResult.teacherInstructions, teacherContextText, sourceType, sessionGoal);
+          } else {
+            // ── LEGACY: allPages approach (pre-chunk sessions / non-PDF sources) ──
+            const fullTextContext = (allPages || []).map(p => `[Page ${p.pageNumber} | Source: ${p.sourceId}]: ${p.text}`).join('\n\n');
+            const mindMapContext = JSON.stringify(currentMindMap);
 
-          const recentHistory = messages.slice(-6).map(m => ({
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{ text: m.text }]
-          }));
+            // Orchestrator step
+            let orchestrationResult = {};
+            try {
+              const orchestratorResponse = await retryWithBackoff(() => ai.models.generateContent({
+                model: MODEL_CONFIGS.FLASH,
+                contents: PROMPTS.ORCHESTRATOR(mindMapContext, lastUserMessage, fullTextContext.substring(0, 100000), sessionGoal),
+                config: {
+                  responseMimeType: "application/json",
+                  responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                      plan: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { id: { type: Type.STRING }, title: { type: Type.STRING }, description: { type: Type.STRING }, pageNumber: { type: Type.NUMBER }, status: { type: Type.STRING } }, required: ["id", "title", "description", "pageNumber", "status"] } },
+                      relevantPageNumbers: { type: Type.ARRAY, items: { type: Type.NUMBER } },
+                      teacherInstructions: { type: Type.STRING }
+                    },
+                    required: ["plan", "relevantPageNumbers", "teacherInstructions"]
+                  }
+                }
+              }));
 
-          const streamResponse = await ai.models.generateContentStream({
-            model: MODEL_CONFIGS.FLASH,
-            contents: [
-              ...recentHistory,
-              { role: 'user', parts: [{ text: `(System: Follow instructions) ${lastUserMessage}` }] }
-            ],
-            config: { systemInstruction: teacherSystemPrompt, temperature: MODEL_CONFIGS.TEACHER_TEMP },
-          });
+              orchestrationResult = extractJSON(orchestratorResponse.text || "{}");
+              if (orchestrationResult?.plan && Array.isArray(orchestrationResult.plan)) {
+                send({ type: 'mindmap', nodes: orchestrationResult.plan });
+              }
+            } catch (e) {
+              console.error("Orchestrator failed:", e);
+              orchestrationResult = {
+                relevantPageNumbers: (allPages || []).slice(0, 5).map(p => p.pageNumber),
+                teacherInstructions: "Answer the user's request based on the document."
+              };
+            }
 
-          for await (const chunk of streamResponse) {
-            const delta = chunk.text || "";
-            if (delta) send({ type: 'chunk', delta });
+            // Teacher step
+            const relevantPages = (allPages || []).filter(p => (orchestrationResult.relevantPageNumbers || []).includes(p.pageNumber));
+            const teacherContextPages = relevantPages.length > 0 ? relevantPages : (allPages || []).slice(0, 5);
+            const teacherContextText = teacherContextPages.map(p => `--- PAGE ${p.pageNumber} (Source: ${p.sourceId}) ---\n${p.text}`).join('\n\n');
+            const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(orchestrationResult.teacherInstructions, teacherContextText, sourceType, sessionGoal);
+
+            const recentHistory = messages.slice(-6).map(m => ({
+              role: m.role === 'user' ? 'user' : 'model',
+              parts: [{ text: m.text }]
+            }));
+
+            const streamResponse = await ai.models.generateContentStream({
+              model: MODEL_CONFIGS.FLASH,
+              contents: [
+                ...recentHistory,
+                { role: 'user', parts: [{ text: `(System: Follow instructions) ${lastUserMessage}` }] }
+              ],
+              config: { systemInstruction: teacherSystemPrompt, temperature: MODEL_CONFIGS.TEACHER_TEMP },
+            });
+
+            for await (const chunk of streamResponse) {
+              const delta = chunk.text || "";
+              if (delta) send({ type: 'chunk', delta });
+            }
           }
 
         } else if (action === 'generateSummary') {

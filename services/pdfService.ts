@@ -1,6 +1,52 @@
 
-import { PDFPageData, PDFDocumentData, PDFOutlineItem, DocumentAsset } from '../types';
+import { PDFPageData, PDFDocumentData, PDFOutlineItem, DocumentAsset, DocumentChunk, DocumentMetadata, ChunkMapEntry } from '../types';
 import { PDFDocument, rgb } from 'pdf-lib';
+
+/**
+ * Target character count per chunk (~5000 tokens).
+ * 1 token ≈ 4 characters on average.
+ */
+const TARGET_CHUNK_CHARS = 20000;
+
+/**
+ * Divides a sorted array of PDFPageData into DocumentChunks of ~TARGET_CHUNK_CHARS each.
+ */
+const chunkDocumentPages = (pages: PDFPageData[], sourceId: string): DocumentChunk[] => {
+  const chunks: DocumentChunk[] = [];
+  let currentText = '';
+  let pageStart = -1;
+
+  for (const page of pages) {
+    if (pageStart === -1) pageStart = page.pageNumber;
+    currentText += (currentText ? '\n' : '') + page.text;
+
+    if (currentText.length >= TARGET_CHUNK_CHARS) {
+      chunks.push({
+        id: `${sourceId}-chunk-${pageStart}-${page.pageNumber}`,
+        pageStart,
+        pageEnd: page.pageNumber,
+        text: currentText.trim(),
+        sourceId,
+      });
+      currentText = '';
+      pageStart = -1;
+    }
+  }
+
+  // Flush the remaining pages as the last chunk
+  if (currentText.trim() && pageStart !== -1 && pages.length > 0) {
+    const lastPage = pages[pages.length - 1].pageNumber;
+    chunks.push({
+      id: `${sourceId}-chunk-${pageStart}-${lastPage}`,
+      pageStart,
+      pageEnd: lastPage,
+      text: currentText.trim(),
+      sourceId,
+    });
+  }
+
+  return chunks;
+};
 
 declare global {
   interface Window {
@@ -89,6 +135,34 @@ export const createDocumentAssetFromPDF = async (file: File): Promise<DocumentAs
 
     pages.sort((a, b) => a.pageNumber - b.pageNumber);
 
+    // Extract raw PDF metadata (title, author, etc.) if available
+    let pdfInfo: Record<string, string> = {};
+    try {
+      const metaResult = await pdf.getMetadata();
+      pdfInfo = (metaResult?.info as Record<string, string>) || {};
+    } catch (_e) { /* metadata not available */ }
+
+    // Build ~5000-token document chunks
+    const chunks = chunkDocumentPages(pages, file.name);
+
+    const chunkMap: ChunkMapEntry[] = chunks.map(c => ({
+      chunkId: c.id,
+      pageStart: c.pageStart,
+      pageEnd: c.pageEnd,
+      sourceId: c.sourceId,
+    }));
+
+    const documentMetadata: DocumentMetadata = {
+      title: pdfInfo['Title'] || file.name.replace(/\.pdf$/i, ''),
+      author: pdfInfo['Author'] || undefined,
+      subject: pdfInfo['Subject'] || undefined,
+      keywords: pdfInfo['Keywords'] || undefined,
+      totalPages: numPages,
+      outline,
+      chunkMap,
+      sourceType: 'pdf',
+    };
+
     if (pdf.destroy) pdf.destroy();
 
     return {
@@ -96,10 +170,12 @@ export const createDocumentAssetFromPDF = async (file: File): Promise<DocumentAs
       name: file.name,
       type: 'pdf',
       pageCount: numPages,
-      pages: pages,
+      pages,
       fileData: arrayBuffer,
-      isIndexed: true, // Default to indexed if explicitly uploaded
-      outline: outline
+      isIndexed: true,
+      outline,
+      chunks,
+      documentMetadata,
     };
 
   } catch (error) {
@@ -110,6 +186,19 @@ export const createDocumentAssetFromPDF = async (file: File): Promise<DocumentAs
 
 export const extractTextFromPDF = async (file: File): Promise<PDFDocumentData> => {
   const asset = await createDocumentAssetFromPDF(file);
+
+  // Build a consolidated DocumentMetadata that also lists the document itself
+  const metadata: DocumentMetadata = {
+    ...(asset.documentMetadata || {
+      title: asset.name,
+      totalPages: asset.pageCount || 0,
+      outline: asset.outline || [],
+      chunkMap: [],
+    }),
+    sourceType: 'pdf',
+    documents: [{ id: asset.id, name: asset.name, type: 'pdf', pageCount: asset.pageCount }],
+  };
+
   return {
     sourceType: 'pdf',
     fileName: asset.name,
@@ -118,7 +207,9 @@ export const extractTextFromPDF = async (file: File): Promise<PDFDocumentData> =
     fileData: asset.fileData || null,
     documents: [asset],
     activeDocumentId: asset.id,
-    outline: asset.outline
+    outline: asset.outline,
+    chunks: asset.chunks || [],
+    metadata,
   };
 }
 

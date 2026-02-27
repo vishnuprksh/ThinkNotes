@@ -1,4 +1,4 @@
-import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session, PDFDocumentData } from "../types";
+import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session, PDFDocumentData, DocumentChunk, DocumentMetadata } from "../types";
 import { APP_CONFIG } from "../config";
 
 export const callAI = async (action: string, params: any): Promise<any> => {
@@ -65,7 +65,18 @@ export const callAIStream = async (
   }
 };
 
-export const generateMindMap = async (pages: PDFPageData[], sourceType: string = 'pdf', goal?: string): Promise<MindMapNode[]> => {
+export const generateMindMap = async (
+  pages: PDFPageData[],
+  sourceType: string = 'pdf',
+  goal?: string,
+  metadata?: DocumentMetadata,
+  chunks?: DocumentChunk[]
+): Promise<MindMapNode[]> => {
+  // Use the chunk-based buildPlan agent loop when chunks + metadata are available
+  if (metadata && chunks && chunks.length > 0) {
+    return await callAI('buildPlan', { metadata, chunks, sourceType, goal });
+  }
+  // Legacy: sample pages directly
   return await callAI('generateMindMap', { pages, sourceType, goal });
 };
 
@@ -125,20 +136,31 @@ export const generateResponse = async (
   onMindMapUpdate: (nodes: MindMapNode[]) => void,
   sourceType: string = 'pdf',
   sessionGoal: string = '',
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  chunks?: DocumentChunk[],
+  metadata?: DocumentMetadata
 ): Promise<void> => {
-  const prunedPages = pruneRelevantPages(allPages, messages[messages.length - 1]?.text || "");
   const enhancedMessages = [
     { id: 'system-concise', role: MessageRole.SYSTEM, text: "Be extremely concise and direct. Focus on accuracy over verbosity. Use citations [p.X] inline. There is no need for long-winded explanations unless specifically asked." },
     ...messages
   ];
-  await callAIStream(
-    'generateResponse',
-    { messages: enhancedMessages.map(m => ({ role: m.role, text: m.text })), allPages: prunedPages, currentMindMap, sourceType, sessionGoal },
-    onStream,
-    onMindMapUpdate,
-    signal
-  );
+
+  const params: Record<string, any> = {
+    messages: enhancedMessages.map(m => ({ role: m.role, text: m.text })),
+    currentMindMap,
+    sourceType,
+    sessionGoal,
+  };
+
+  // Prefer the chunk-based agent loop for new sessions; fall back to allPages for legacy
+  if (chunks && chunks.length > 0 && metadata) {
+    params.chunks = chunks;
+    params.metadata = metadata;
+  } else {
+    params.allPages = pruneRelevantPages(allPages, messages[messages.length - 1]?.text || "");
+  }
+
+  await callAIStream('generateResponse', params, onStream, onMindMapUpdate, signal);
 };
 
 export const generateSummary = async (

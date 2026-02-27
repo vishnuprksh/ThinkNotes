@@ -11,6 +11,39 @@ export interface PDFOutlineItem {
   items: PDFOutlineItem[];
 }
 
+/** A ~5000-token slice of a document used for chunk-based AI access */
+export interface DocumentChunk {
+  id: string;
+  pageStart: number;
+  pageEnd: number;
+  text: string;
+  sourceId: string;
+}
+
+/** Maps a chunkId to the page range it covers */
+export interface ChunkMapEntry {
+  chunkId: string;
+  pageStart: number;
+  pageEnd: number;
+  sourceId: string;
+}
+
+/**
+ * Lightweight metadata extracted from a document at upload time.
+ * Used as the primary index for the chunk-based agent loops.
+ */
+export interface DocumentMetadata {
+  title: string;
+  author?: string;
+  subject?: string;
+  keywords?: string;
+  totalPages: number;
+  outline: PDFOutlineItem[];
+  chunkMap: ChunkMapEntry[];
+  sourceType?: string;
+  documents?: Array<{ id: string; name: string; type: string; pageCount?: number }>;
+}
+
 export interface RepoFile {
   path: string;
   name: string;
@@ -33,6 +66,10 @@ export interface DocumentAsset {
   isIndexed?: boolean; // If selected by AI for the session
   isProcessing?: boolean;
   outline?: PDFOutlineItem[];
+  /** ~5000-token chunks produced at upload time */
+  chunks?: DocumentChunk[];
+  /** Lightweight metadata used for the agent-loop plan builder */
+  documentMetadata?: DocumentMetadata;
 }
 
 export interface PDFDocumentData {
@@ -52,6 +89,10 @@ export interface PDFDocumentData {
   documents: DocumentAsset[];
   activeDocumentId?: string;
   sessionGoal?: string;
+
+  // Chunk-based MCP fields (set at upload time for new sessions)
+  chunks?: DocumentChunk[];
+  metadata?: DocumentMetadata;
 }
 
 export enum MessageRole {
