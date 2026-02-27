@@ -403,7 +403,14 @@ const GroupSection = ({
                                 </div>
                                 <div className="bg-brand-bg/50 p-3 mt-auto border-t border-brand-lightGrey/50 flex items-center justify-between text-[10px] text-brand-grey">
                                     <span>{new Date(session.updatedAt).toLocaleDateString()}</span>
-                                    <span>{new Date(session.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                    <div className="flex items-center gap-2">
+                                        <span>{new Date(session.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                        {session.highlights && session.highlights.length > 0 && (
+                                            <span className="bg-brand-teal/10 text-brand-teal px-1.5 py-0.5 rounded text-[9px] font-medium">
+                                                {session.highlights.length} highlight{session.highlights.length !== 1 ? 's' : ''}
+                                            </span>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <button
