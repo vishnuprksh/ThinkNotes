@@ -162,8 +162,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
     return (
         <div className="flex flex-col flex-1 min-h-0 bg-transparent relative">
             {/* Header */}
-            <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between bg-brand-surface/60 backdrop-blur-md z-10 rounded-tl-xl object-contain relative overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent opacity-70"></div>
+            <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between bg-gradient-to-r from-brand-primary/20 via-brand-secondary/20 to-brand-accent/20 backdrop-blur-md z-10 rounded-tl-xl object-contain relative overflow-hidden">
+                <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent opacity-80"></div>
                 <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
@@ -191,7 +191,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                 </div>
                             </div>
 
-                            <h3 className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-brand-primary via-white to-brand-secondary mb-3 drop-shadow-sm">
+                            <h3 className="text-3xl font-black bg-clip-text text-transparent bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent mb-3 drop-shadow-sm">
                                 How can I help you today?
                             </h3>
 
@@ -227,12 +227,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                             </div>
                             {msg.role === MessageRole.MODEL ? (
                                 <div className="w-full pl-0 pr-4 relative">
-                                    <div className="absolute -left-2 top-0 bottom-0 w-1 bg-gradient-to-b from-brand-primary via-brand-secondary to-brand-accent rounded-full opacity-40"></div>
+                                    <div className="absolute -left-2 top-0 bottom-0 w-1 bg-gradient-to-b from-brand-primary via-brand-secondary to-brand-accent rounded-full opacity-60"></div>
                                     <MessageContent text={msg.text} />
                                 </div>
                             ) : (
-                                <div className="bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 text-white px-5 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-brand-primary/30 backdrop-blur-md relative overflow-hidden group">
-                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
+                                <div className="bg-gradient-to-br from-brand-primary/30 via-brand-secondary/30 to-brand-accent/30 text-white px-5 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-[0_8px_32px_rgba(0,0,0,0.4)] border border-brand-primary/40 backdrop-blur-md relative overflow-hidden group">
+                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
                                     <span className="relative z-10">{msg.text}</span>
                                 </div>
                             )}
@@ -257,9 +257,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             </div>
 
             {/* INPUT AREA */}
-            <div className="p-4 border-t border-white/5 bg-brand-surface/40 backdrop-blur-xl shrink-0 z-20">
+            <div className="p-4 border-t border-white/5 bg-gradient-to-r from-brand-primary/10 via-brand-secondary/10 to-brand-accent/10 backdrop-blur-xl shrink-0 z-20">
                 <div className="max-w-3xl mx-auto w-full relative group">
-                    <div className="absolute -inset-0.5 bg-gradient-to-r from-brand-primary to-brand-secondary rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-500"></div>
+                    <div className="absolute -inset-0.5 bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent rounded-2xl blur opacity-30 group-hover:opacity-50 transition duration-500"></div>
                     <form onSubmit={handleSubmit} className="relative w-full">
                         <textarea
                             value={input}
@@ -278,7 +278,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                         <button
                             type="submit"
                             disabled={!input.trim() || isLoading || isMindMapLoading}
-                            className="absolute right-2 top-2 p-2 bg-gradient-to-br from-brand-primary to-brand-secondary text-white rounded-xl disabled:opacity-20 transition-all transform hover:scale-105 active:scale-95 shadow-lg shadow-brand-primary/40"
+                            className="absolute right-2 top-2 p-2 bg-gradient-to-br from-brand-primary via-brand-secondary to-brand-accent text-white rounded-xl disabled:opacity-30 transition-all transform hover:scale-110 active:scale-95 shadow-lg shadow-brand-primary/50"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clipRule="evenodd" />
