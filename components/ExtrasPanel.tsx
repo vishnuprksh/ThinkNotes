@@ -264,6 +264,16 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                         <h2 className="text-sm font-bold text-brand-teal uppercase tracking-wider drop-shadow-sm">Summary</h2>
                                         {isSummaryLoading && <span className="text-xs text-brand-primary animate-pulse blur-[0.5px]">Updating...</span>}
                                     </div>
+                                    <button 
+                                        onClick={actions.recreateSummary}
+                                        disabled={isSummaryLoading}
+                                        className="p-2 rounded-lg bg-brand-lightGrey/50 hover:bg-brand-primary/20 text-brand-grey hover:text-brand-primary transition-all disabled:opacity-30 disabled:pointer-events-none"
+                                        title="Recreate Summary"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 ${isSummaryLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                        </svg>
+                                    </button>
                                 </div>
                                 <div className="prose prose-sm max-w-none text-brand-teal font-medium">
                                     {summary ? <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={MarkdownComponents}>{summary}</ReactMarkdown> : <p className="text-brand-grey italic">Generating summary...</p>}

@@ -453,6 +453,18 @@ export const useSession = (user: User | null) => {
         };
     }, [savedHighlights, notes, editorContent, pdfData]);
 
+    const handleRecreateSummary = async () => {
+        if (!pdfData) return;
+        setIsSummaryLoading(true);
+        try {
+            await generateSummary(pdfData, savedHighlights, notes, editorContent, setSummary);
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setIsSummaryLoading(false);
+        }
+    };
+
     useEffect(() => {
         if (pdfData?.sourceType === 'note' && editorContent) {
             const plainText = editorContent.replace(/<[^>]+>/g, ' ').trim();
@@ -664,6 +676,7 @@ export const useSession = (user: User | null) => {
             enterBrainstormMode,
             downloadPDF,
             generateLearningPlan: handleGenerateLearningPlan,
+            recreateSummary: handleRecreateSummary,
             clearSession: () => {
                 setPdfData(null);
                 setMessages([]);
