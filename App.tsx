@@ -34,9 +34,9 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('theme_dark');
-      return saved !== null ? saved === 'true' : true;
+      return saved !== null ? saved === 'true' : false;
     }
-    return true;
+    return false;
   });
   const [sidebarWidth, setSidebarWidth] = useState(() => typeof window !== 'undefined' ? Math.max(320, window.innerWidth * 0.3) : 400);
   const [leftPanelWidth, setLeftPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.40 : 400);
@@ -219,11 +219,11 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   );
 
   return (
-    <div className="flex flex-col h-[100dvh] overflow-hidden bg-brand-bg dark:bg-zinc-950 text-brand-teal dark:text-zinc-200 transition-colors duration-300">
+    <div className="flex flex-col h-[100dvh] overflow-hidden bg-brand-bg text-brand-teal transition-colors duration-300">
 
       {session.isImporting && (
-        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-brand-surface/60 dark:bg-zinc-950/60 backdrop-blur-md animate-fade-in">
-          <div className="relative flex flex-col items-center p-8 rounded-3xl bg-white/40 dark:bg-white/5 border border-white/20 dark:border-white/10 shadow-2xl">
+        <div className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-brand-surface/60 backdrop-blur-md animate-fade-in">
+          <div className="relative flex flex-col items-center p-8 rounded-3xl bg-brand-surface/40 dark:bg-brand-lightGrey/50 border border-brand-lightGrey dark:border-brand-lightGrey dark:border-brand-lightGrey shadow-2xl">
             <div className="relative w-20 h-20 mb-6">
               <div className="absolute inset-0 rounded-2xl bg-gradient-to-tr from-brand-primary/20 to-brand-secondary/20 animate-pulse-slow"></div>
               <div className="absolute inset-0 flex items-center justify-center">
@@ -234,12 +234,12 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               <div className="absolute -inset-1 rounded-2xl border-2 border-brand-primary/30 border-t-brand-primary animate-spin"></div>
             </div>
 
-            <h3 className="text-xl font-bold text-brand-teal dark:text-white mb-2">Importing Content</h3>
-            <p className="text-sm text-brand-grey dark:text-zinc-400 max-w-[200px] text-center">
+            <h3 className="text-xl font-bold text-brand-teal mb-2">Importing Content</h3>
+            <p className="text-sm text-brand-grey max-w-[200px] text-center">
               Please wait while we process your request...
             </p>
 
-            <div className="mt-6 w-48 h-1.5 bg-brand-lightGrey dark:bg-zinc-800 rounded-full overflow-hidden">
+            <div className="mt-6 w-48 h-1.5 bg-brand-lightGrey rounded-full overflow-hidden">
               <div className="h-full bg-gradient-to-r from-brand-primary to-brand-secondary w-full animate-shimmer bg-[length:200%_100%]"></div>
             </div>
           </div>
@@ -248,8 +248,8 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
       {importModal.isOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 animate-fade-in">
-          <div className="bg-brand-surface dark:bg-zinc-900 w-full max-w-xl p-6 rounded-2xl shadow-2xl border border-brand-lightGrey dark:border-zinc-800 animate-slide-up">
-            <h3 className="text-xl font-bold mb-4 text-brand-teal dark:text-white">
+          <div className="bg-brand-surface w-full max-w-xl p-6 rounded-2xl shadow-2xl border border-brand-lightGrey animate-slide-up">
+            <h3 className="text-xl font-bold mb-4 text-brand-teal">
               {importModal.type === 'repo' ? 'Import Repository' : (importModal.type === 'youtube' ? 'Import YouTube Videos' : 'Import Content')}
             </h3>
 
@@ -257,23 +257,23 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               <div className="space-y-4">
                 <button
                   onClick={() => { folderInputRef.current?.click(); }}
-                  className="w-full flex items-center justify-center gap-3 p-6 border-2 border-dashed border-brand-lightGrey dark:border-zinc-700 rounded-xl hover:border-brand-primary dark:hover:border-indigo-500 hover:bg-brand-primary/5 transition-all text-brand-grey dark:text-zinc-400 hover:text-brand-primary dark:hover:text-indigo-400 group"
+                  className="w-full flex items-center justify-center gap-3 p-6 border-2 border-dashed border-brand-lightGrey rounded-xl hover:border-brand-primary hover:bg-brand-primary/5 transition-all text-brand-grey hover:text-brand-primary dark:hover:text-indigo-400 group"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 group-hover:scale-110 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" /></svg>
                   <span className="font-medium">Upload Local Folder</span>
                 </button>
 
                 <div className="relative flex items-center py-2">
-                  <div className="flex-grow border-t border-brand-lightGrey dark:border-zinc-800"></div>
+                  <div className="flex-grow border-t border-brand-lightGrey"></div>
                   <span className="flex-shrink-0 mx-4 text-xs font-semibold text-brand-grey uppercase tracking-wider">Or via GitHub URL</span>
-                  <div className="flex-grow border-t border-brand-lightGrey dark:border-zinc-800"></div>
+                  <div className="flex-grow border-t border-brand-lightGrey"></div>
                 </div>
 
                 <form onSubmit={(e) => { e.preventDefault(); if (urlInput.trim()) processUrlImport(urlInput, 'repo'); }}>
                   <input
                     type="url"
                     placeholder="https://github.com/username/repo"
-                    className="w-full mb-4 px-4 py-3 rounded-lg border bg-brand-bg dark:bg-zinc-950 text-sm focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
+                    className="w-full mb-4 px-4 py-3 rounded-lg border bg-brand-bg text-sm focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
                   />
@@ -289,7 +289,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                   <textarea
                     required
                     placeholder="Paste your code snippet here..."
-                    className="w-full h-40 mb-4 px-4 py-3 rounded-lg border bg-brand-bg dark:bg-zinc-950 text-sm font-mono resize-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
+                    className="w-full h-40 mb-4 px-4 py-3 rounded-lg border bg-brand-bg text-sm font-mono resize-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
                   />
@@ -297,7 +297,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                   <textarea
                     required
                     placeholder={importModal.type === 'youtube' ? "https://youtube.com/watch?v=...\nhttps://youtu.be/..." : "https://example.com/article1\nhttps://example.com/article2"}
-                    className="w-full h-40 mb-4 px-4 py-3 rounded-lg border bg-brand-bg dark:bg-zinc-950 text-sm font-mono resize-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
+                    className="w-full h-40 mb-4 px-4 py-3 rounded-lg border bg-brand-bg text-sm font-mono resize-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all outline-none"
                     value={urlInput}
                     onChange={(e) => setUrlInput(e.target.value)}
                   />
@@ -326,7 +326,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
         }}
       />
 
-      <header className="absolute top-0 left-0 right-0 h-16 bg-[#09090b]/85 backdrop-blur-2xl border-b border-white/5 flex items-center justify-between px-4 sm:px-6 shrink-0 z-[60] transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
+      <header className="absolute top-0 left-0 right-0 h-16 bg-brand-surface/85 backdrop-blur-2xl border-b border-brand-lightGrey dark:border-brand-lightGrey flex items-center justify-between px-4 sm:px-6 shrink-0 z-[60] transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
         <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-brand-primary/40 to-transparent"></div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity group" onClick={() => { actions.clearSession(); }} title="Home / Clear Session">
@@ -377,29 +377,29 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               }
               setIsBrainstormModalOpen(true);
             }}
-            className="hidden sm:block px-5 py-2 text-xs font-bold tracking-wider text-white bg-gradient-to-r from-brand-primary to-brand-secondary hover:from-indigo-500 hover:to-violet-500 rounded-xl transition-all shadow-lg shadow-brand-primary/25 border border-white/10 hover:-translate-y-0.5"
+            className="hidden sm:block px-5 py-2 text-xs font-bold tracking-wider text-white bg-gradient-to-r from-brand-primary to-brand-secondary hover:from-indigo-500 hover:to-violet-500 rounded-xl transition-all shadow-lg shadow-brand-primary/25 border border-brand-lightGrey hover:-translate-y-0.5"
           >
             BRAINSTORM
           </button>
 
-          <div className="w-px h-8 bg-white/10 mx-2 hidden md:block"></div>
+          <div className="w-px h-8 bg-brand-lightGrey mx-2 hidden md:block"></div>
 
           <div className="relative" ref={settingsRef}>
-            <button onClick={() => setIsSettingsOpen(!isSettingsOpen)} className="p-2 rounded-full text-brand-grey hover:bg-brand-lightGrey/50 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors">
+            <button onClick={() => setIsSettingsOpen(!isSettingsOpen)} className="p-2 rounded-full text-brand-grey hover:bg-brand-lightGrey/50 transition-colors">
               <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-lightGrey to-white dark:from-zinc-700 dark:to-zinc-600 flex items-center justify-center shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-grey dark:text-zinc-300" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-grey" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               </div>
             </button>
             {isSettingsOpen && (
-              <div className="absolute right-0 mt-2 w-64 bg-brand-surface dark:bg-zinc-900 rounded-xl shadow-xl border border-brand-lightGrey dark:border-zinc-800 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="absolute right-0 mt-2 w-64 bg-brand-surface rounded-xl shadow-xl border border-brand-lightGrey py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                 {user ? (
-                  <div className="px-5 py-3 border-b border-brand-lightGrey dark:border-zinc-800">
+                  <div className="px-5 py-3 border-b border-brand-lightGrey">
                     <p className="text-xs font-bold text-brand-grey uppercase tracking-wider mb-1">Signed in as</p>
-                    <p className="text-sm font-bold text-brand-teal dark:text-zinc-100 truncate">{user.name}</p>
-                    <p className="text-xs text-brand-grey dark:text-zinc-500 truncate">{user.email}</p>
+                    <p className="text-sm font-bold text-brand-teal truncate">{user.name}</p>
+                    <p className="text-xs text-brand-grey truncate">{user.email}</p>
                   </div>
                 ) : (
-                  <button onClick={() => { setAuthMessage(''); setIsAuthModalOpen(true); setIsSettingsOpen(false); }} className="w-full text-left px-5 py-3 text-sm font-medium text-brand-primary hover:bg-brand-bg dark:hover:bg-zinc-800 transition-colors">
+                  <button onClick={() => { setAuthMessage(''); setIsAuthModalOpen(true); setIsSettingsOpen(false); }} className="w-full text-left px-5 py-3 text-sm font-medium text-brand-primary hover:bg-brand-bg transition-colors">
                     Log In / Sign Up
                   </button>
                 )}
@@ -418,7 +418,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 </div>
 
                 {user && (
-                  <div className="border-t border-brand-lightGrey dark:border-zinc-800 pt-2">
+                  <div className="border-t border-brand-lightGrey pt-2">
                     <button onClick={handleLogout} className="w-full text-left px-5 py-2.5 text-sm text-brand-coral hover:bg-brand-coral/10 transition-colors flex items-center gap-2">
                       <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
                       Log Out
@@ -436,7 +436,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
       {/* --- Main Layout --- */}
       <main className="flex-1 flex overflow-hidden relative pt-16">
         {(!session.pdfData?.sourceType && session.viewMode !== 'brainstorm') ? (
-          <div className="w-full flex-1 overflow-auto bg-brand-bg dark:bg-zinc-950">
+          <div className="w-full flex-1 overflow-auto bg-brand-bg">
             <VaultPage
               onUploadPDF={() => fileInputRef.current?.click()}
               onImportURL={() => { setImportModal({ isOpen: true, type: 'url' }); }}
@@ -462,7 +462,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 onCreateNote={actions.createNote}
               />
             ) : (
-              <div className="flex-1 flex flex-col bg-brand-surface border-t border-white/5">
+              <div className="flex-1 flex flex-col bg-brand-surface border-t border-brand-lightGrey dark:border-brand-lightGrey">
                 <ChatInterface
                   onNewChat={actions.startNewChat}
                   onReferenceClick={handleReferenceClick}
@@ -473,7 +473,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 />
                 <button
                   onClick={() => setIsSidebarOpen(false)}
-                  className="p-3 bg-brand-surface border-t border-white/5 text-xs font-bold text-center hover:bg-white/5 transition-colors"
+                  className="p-3 bg-brand-surface border-t border-brand-lightGrey dark:border-brand-lightGrey text-xs font-bold text-center hover:bg-brand-lightGrey/50 dark:hover:bg-brand-lightGrey/50 transition-colors"
                 >
                   Close Assistant
                 </button>
@@ -500,7 +500,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
             {/* Splitter 1 */}
             <div
-              className="w-1.5 bg-white/10 hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
+              className="w-1.5 bg-brand-lightGrey hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
               onMouseDown={(e) => startResizing(e, 'left')}
             />
 
@@ -518,7 +518,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
             {/* Splitter 2 */}
             <div
-              className="w-1.5 bg-white/10 hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
+              className="w-1.5 bg-brand-lightGrey hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
               onMouseDown={(e) => startResizing(e, 'right')}
             />
 

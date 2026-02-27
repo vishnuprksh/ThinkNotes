@@ -189,17 +189,17 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   );
 
   return (
-    <div className="flex flex-col h-[100dvh] overflow-hidden bg-brand-bg dark:bg-zinc-950 text-brand-teal dark:text-zinc-200 transition-colors duration-300">
+    <div className="flex flex-col h-[100dvh] overflow-hidden bg-brand-bg text-brand-teal transition-colors duration-300">
 
       {isUrlModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm px-4">
-          <div className="bg-brand-surface dark:bg-zinc-900 w-full max-w-xl p-6 rounded-lg shadow-xl border border-brand-lightGrey dark:border-zinc-800">
-            <h3 className="text-lg font-semibold mb-4 text-brand-teal dark:text-white">Import Content</h3>
+          <div className="bg-brand-surface w-full max-w-xl p-6 rounded-lg shadow-xl border border-brand-lightGrey">
+            <h3 className="text-lg font-semibold mb-4 text-brand-teal">Import Content</h3>
             <form onSubmit={(e) => { e.preventDefault(); if (urlInput.trim()) processUrlImport(urlInput, urlInputMode); }}>
               {urlInputMode === 'code' ? (
-                <textarea required placeholder="Paste Code..." className="w-full h-64 mb-4 px-3 py-2 rounded-md border bg-brand-bg dark:bg-zinc-950 text-sm font-mono" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} />
+                <textarea required placeholder="Paste Code..." className="w-full h-64 mb-4 px-3 py-2 rounded-md border bg-brand-bg text-sm font-mono" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} />
               ) : (
-                <input type="url" required placeholder="https://..." className="w-full mb-4 px-3 py-2 rounded-md border bg-brand-bg dark:bg-zinc-950 text-sm" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} />
+                <input type="url" required placeholder="https://..." className="w-full mb-4 px-3 py-2 rounded-md border bg-brand-bg text-sm" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} />
               )}
               <div className="flex justify-end gap-3">
                 <button type="button" onClick={() => setIsUrlModalOpen(false)} className="px-3 py-2 text-sm text-brand-grey hover:bg-brand-lightGrey rounded-md">Cancel</button>
@@ -221,14 +221,14 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
         }}
       />
 
-      <header className="h-12 bg-brand-surface dark:bg-zinc-900 border-b border-brand-lightGrey dark:border-zinc-800 flex items-center justify-between px-4 shrink-0 z-30">
+      <header className="h-12 bg-brand-surface border-b border-brand-lightGrey flex items-center justify-between px-4 shrink-0 z-30">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity" onClick={actions.clearSession} title="Home / Clear Session">
-            <h1 className="font-semibold text-sm tracking-tight text-brand-teal dark:text-zinc-200">ThinkNotes</h1>
+            <h1 className="font-semibold text-sm tracking-tight text-brand-teal">ThinkNotes</h1>
             {(session.sessionTitle || session.viewMode === 'brainstorm') && (
               <>
-                <span className="text-brand-lightGrey dark:text-zinc-700">/</span>
-                <h2 className="text-sm text-brand-grey dark:text-zinc-400 truncate max-w-[150px] sm:max-w-xs">{session.viewMode === 'brainstorm' ? 'Brainstorming' : session.sessionTitle}</h2>
+                <span className="text-brand-lightGrey">/</span>
+                <h2 className="text-sm text-brand-grey truncate max-w-[150px] sm:max-w-xs">{session.viewMode === 'brainstorm' ? 'Brainstorming' : session.sessionTitle}</h2>
               </>
             )}
           </div>
@@ -280,9 +280,9 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
             </button>
             {isSettingsOpen && (
-              <div className="absolute right-0 mt-1 w-56 bg-brand-surface dark:bg-zinc-900 rounded-md shadow-lg border border-brand-lightGrey dark:border-zinc-800 py-1 z-50">
+              <div className="absolute right-0 mt-1 w-56 bg-brand-surface rounded-md shadow-lg border border-brand-lightGrey py-1 z-50">
                 {user ? (
-                  <div className="px-4 py-2 border-b border-brand-lightGrey dark:border-zinc-800"><p className="text-[10px] font-semibold text-brand-grey uppercase">Signed in as</p><p className="text-sm font-bold text-brand-teal dark:text-zinc-200 truncate">{user.name}</p></div>
+                  <div className="px-4 py-2 border-b border-brand-lightGrey"><p className="text-[10px] font-semibold text-brand-grey uppercase">Signed in as</p><p className="text-sm font-bold text-brand-teal truncate">{user.name}</p></div>
                 ) : (
                   <button onClick={() => { setAuthMessage(''); setIsAuthModalOpen(true); setIsSettingsOpen(false); }} className="w-full text-left px-4 py-2 text-sm font-medium text-brand-teal hover:bg-brand-bg">Log In / Sign Up</button>
                 )}
@@ -313,7 +313,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
       {/* --- Main Layout --- */}
       <main className="flex-1 flex overflow-hidden relative">
         {(!session.pdfData?.sourceType && session.viewMode !== 'brainstorm') ? (
-          <div className="flex-1 w-full relative overflow-hidden bg-brand-bg dark:bg-zinc-950">
+          <div className="flex-1 w-full relative overflow-hidden bg-brand-bg">
             <VaultPage
               onUploadPDF={() => fileInputRef.current?.click()}
               onImportURL={() => { setUrlInputMode('web'); setIsUrlModalOpen(true); }}

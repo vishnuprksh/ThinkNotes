@@ -56,10 +56,10 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({ position, onSelect, onClos
 
     return (
         <div 
-            className="fixed z-50 w-72 bg-white dark:bg-zinc-900 rounded-lg shadow-xl border border-gray-200 dark:border-zinc-800 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
+            className="fixed z-50 w-72 bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden animate-in fade-in zoom-in-95 duration-100"
             style={{ top: position.y + 24, left: position.x }}
         >
-            <div className="text-[10px] font-semibold text-gray-500 dark:text-zinc-500 uppercase px-3 py-2 bg-gray-50 dark:bg-zinc-950/50">
+            <div className="text-[10px] font-semibold text-gray-500 uppercase px-3 py-2 bg-gray-50/50">
                 Basic blocks
             </div>
             <div className="max-h-64 overflow-y-auto py-1">
@@ -67,9 +67,9 @@ export const SlashMenu: React.FC<SlashMenuProps> = ({ position, onSelect, onClos
                     <button
                         key={cmd.id}
                         onClick={() => onSelect(cmd.id)}
-                        className={`w-full text-left px-3 py-2 flex items-center gap-3 transition-colors ${idx === selectedIndex ? 'bg-brand-bg dark:bg-zinc-800' : 'hover:bg-gray-50 dark:hover:bg-zinc-800'}`}
+                        className={`w-full text-left px-3 py-2 flex items-center gap-3 transition-colors ${idx === selectedIndex ? 'bg-brand-bg' : 'hover:bg-gray-50'}`}
                     >
-                        <div className="w-10 h-10 border border-gray-200 dark:border-zinc-700 rounded bg-white dark:bg-zinc-900 flex items-center justify-center shrink-0 text-gray-600 dark:text-zinc-400">
+                        <div className="w-10 h-10 border border-gray-200 rounded bg-white flex items-center justify-center shrink-0 text-gray-600">
                             <cmd.icon />
                         </div>
                         <div>

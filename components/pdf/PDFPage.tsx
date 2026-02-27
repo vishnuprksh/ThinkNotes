@@ -299,7 +299,7 @@ export const PDFPage = React.memo(({
     return (
         <div 
             ref={containerRef} 
-            className="relative mb-6 shadow-sm border border-brand-lightGrey dark:border-zinc-800 bg-brand-surface dark:bg-zinc-900 mx-auto group"
+            className="relative mb-6 shadow-sm border border-brand-lightGrey bg-brand-surface mx-auto group"
             style={{ 
                 minHeight: '400px', 
                 maxWidth: 'fit-content'
@@ -352,7 +352,7 @@ export const PDFPage = React.memo(({
             )}
 
             {!isRendered && isVisible && (
-                <div className="absolute inset-0 flex items-center justify-center text-brand-grey dark:text-zinc-500 bg-brand-bg dark:bg-zinc-800 animate-pulse z-20">
+                <div className="absolute inset-0 flex items-center justify-center text-brand-grey bg-brand-bg animate-pulse z-20">
                     <span>Loading Page {pageNumber}...</span>
                 </div>
             )}

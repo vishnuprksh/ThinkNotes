@@ -95,19 +95,19 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
 
   if (!fileData) {
     return (
-      <div className="flex flex-col items-center justify-center h-full text-brand-grey bg-brand-pdfBg border-r border-brand-lightGrey dark:text-zinc-500 dark:bg-zinc-900 dark:border-zinc-800">
+      <div className="flex flex-col items-center justify-center h-full text-brand-grey bg-brand-pdfBg border-r border-brand-lightGrey">
         <p>No PDF uploaded</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-brand-pdfBg dark:bg-zinc-950 relative">
-      <div className="flex items-center justify-between px-4 py-2 bg-brand-surface dark:bg-zinc-900 border-b border-brand-lightGrey dark:border-zinc-800 shadow-sm z-10 touch-manipulation">
+    <div className="flex flex-col h-full bg-brand-pdfBg relative">
+      <div className="flex items-center justify-between px-4 py-2 bg-brand-surface border-b border-brand-lightGrey shadow-sm z-10 touch-manipulation">
         <div className="flex items-center gap-2">
             <button 
                 onClick={() => setShowOutline(!showOutline)}
-                className={`p-2 sm:p-1.5 rounded-md transition-colors ${showOutline ? 'bg-brand-teal text-white' : 'hover:bg-brand-lightGrey dark:hover:bg-zinc-800 text-brand-grey dark:text-zinc-400'}`}
+                className={`p-2 sm:p-1.5 rounded-md transition-colors ${showOutline ? 'bg-brand-teal text-white' : 'hover:bg-brand-lightGrey text-brand-grey'}`}
                 title="Bookmarks / Outline"
                 disabled={!outline || outline.length === 0}
             >
@@ -115,26 +115,26 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
                     <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
                 </svg>
             </button>
-            <div className="w-px h-4 bg-brand-lightGrey dark:bg-zinc-800 mx-1"></div>
+            <div className="w-px h-4 bg-brand-lightGrey mx-1"></div>
 
           <button 
             onClick={() => onPageChange(Math.max(1, currentPage - 1))}
             disabled={currentPage <= 1}
-            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey dark:hover:bg-zinc-800 disabled:opacity-30 transition-colors"
+            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey disabled:opacity-30 transition-colors"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4 text-brand-teal dark:text-zinc-300" viewBox="0 0 20 20" fill="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor">
               <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
             </svg>
           </button>
-          <span className="text-xs text-brand-teal dark:text-zinc-300 font-medium w-20 text-center select-none">
+          <span className="text-xs text-brand-teal font-medium w-20 text-center select-none">
              Page {currentPage} / {totalPages}
           </span>
           <button 
             onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
             disabled={currentPage >= totalPages}
-            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey dark:hover:bg-zinc-800 disabled:opacity-30 transition-colors"
+            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey disabled:opacity-30 transition-colors"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4 text-brand-teal dark:text-zinc-300" viewBox="0 0 20 20" fill="currentColor">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor">
               <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
             </svg>
           </button>
@@ -143,17 +143,17 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
         <div className="flex items-center gap-2">
            <button 
             onClick={() => setScale(s => Math.max(0.5, s - 0.2))}
-            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey dark:hover:bg-zinc-800 text-brand-grey dark:text-zinc-400"
+            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey text-brand-grey"
             title="Zoom Out"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
             </svg>
           </button>
-          <span className="text-xs text-brand-grey dark:text-zinc-400 w-12 text-center select-none">{Math.round(scale * 100)}%</span>
+          <span className="text-xs text-brand-grey w-12 text-center select-none">{Math.round(scale * 100)}%</span>
            <button 
             onClick={() => setScale(s => Math.min(3.0, s + 0.2))}
-            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey dark:hover:bg-zinc-800 text-brand-grey dark:text-zinc-400"
+            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey text-brand-grey"
             title="Zoom In"
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -165,10 +165,10 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
 
       <div className="flex-1 flex overflow-hidden relative">
           {showOutline && (
-              <div className="absolute top-0 left-0 bottom-0 w-64 bg-brand-surface dark:bg-zinc-900 border-r border-brand-lightGrey dark:border-zinc-800 shadow-xl z-20 flex flex-col animate-in slide-in-from-left duration-200">
-                  <div className="p-3 border-b border-brand-lightGrey dark:border-zinc-800 flex justify-between items-center bg-brand-bg/50 dark:bg-zinc-950/50">
-                      <span className="text-xs font-bold uppercase tracking-wider text-brand-grey dark:text-zinc-500">Table of Contents</span>
-                      <button onClick={() => setShowOutline(false)} className="text-brand-grey hover:text-brand-teal dark:text-zinc-500">
+              <div className="absolute top-0 left-0 bottom-0 w-64 bg-brand-surface border-r border-brand-lightGrey shadow-xl z-20 flex flex-col animate-in slide-in-from-left duration-200">
+                  <div className="p-3 border-b border-brand-lightGrey flex justify-between items-center bg-brand-bg/50">
+                      <span className="text-xs font-bold uppercase tracking-wider text-brand-grey">Table of Contents</span>
+                      <button onClick={() => setShowOutline(false)} className="text-brand-grey hover:text-brand-teal">
                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                             <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                         </svg>
@@ -186,7 +186,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
 
           <div 
             ref={viewerContainerRef}
-            className="flex-1 overflow-y-auto bg-brand-pdfBg dark:bg-zinc-950 p-4 transition-colors duration-300 text-center"
+            className="flex-1 overflow-y-auto bg-brand-pdfBg p-4 transition-colors duration-300 text-center"
           >
             {pdfDocument && Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
                 <PDFPage 

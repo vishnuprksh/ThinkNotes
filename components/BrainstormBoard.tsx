@@ -123,7 +123,7 @@ export const BrainstormBoard: React.FC<BrainstormBoardProps> = ({
                           <span 
                             key={i} 
                             id="active-brainstorm-highlight" 
-                            className="relative bg-brand-sky/40 dark:bg-indigo-500/40 rounded px-0.5 mx-0.5 inline-block cursor-pointer border-b-2 border-brand-teal/50 dark:border-indigo-400/50"
+                            className="relative bg-brand-sky/40 rounded px-0.5 mx-0.5 inline-block cursor-pointer border-b-2 border-brand-teal/50 dark:border-indigo-400/50"
                             onClick={(e) => { e.stopPropagation(); onToggleHighlight(part, pageNum); }}
                           >
                               {part}
@@ -179,12 +179,12 @@ export const BrainstormBoard: React.FC<BrainstormBoardProps> = ({
           </h3>
       ),
       p: ({node, children, ...props}: any) => (
-          <p {...props} className="leading-relaxed mb-4 text-brand-teal dark:text-zinc-300">
+          <p {...props} className="leading-relaxed mb-4 text-brand-teal">
                {React.Children.map(children, child => typeof child === 'string' ? <HighlightRenderer text={child} pageNum={pageNum}/> : child)}
           </p>
       ),
       li: ({node, children, ...props}: any) => (
-          <li {...props} className="leading-relaxed mb-1 text-brand-teal dark:text-zinc-300">
+          <li {...props} className="leading-relaxed mb-1 text-brand-teal">
                {React.Children.map(children, child => typeof child === 'string' ? <HighlightRenderer text={child} pageNum={pageNum}/> : child)}
           </li>
       ),
@@ -206,13 +206,13 @@ export const BrainstormBoard: React.FC<BrainstormBoardProps> = ({
   const focusedSession = sessions[focusedSessionIndex];
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-brand-bg dark:bg-zinc-950 relative overflow-hidden">
+    <div className="flex-1 flex flex-col h-full bg-brand-bg relative overflow-hidden">
         {focusedSessionId && focusedSession ? (
             <div className="flex-1 overflow-y-auto p-4 sm:p-8 relative" ref={containerRef} onMouseUp={handleMouseUp}>
                  <div className="max-w-3xl mx-auto pb-20">
                      <button 
                         onClick={onBackToBoard}
-                        className="mb-6 flex items-center gap-2 text-sm text-brand-grey hover:text-brand-teal dark:text-zinc-500 dark:hover:text-indigo-400 transition-colors"
+                        className="mb-6 flex items-center gap-2 text-sm text-brand-grey hover:text-brand-teal dark:hover:text-indigo-400 transition-colors"
                      >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                             <path fillRule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clipRule="evenodd" />
@@ -231,7 +231,7 @@ export const BrainstormBoard: React.FC<BrainstormBoardProps> = ({
                               </span>
                           </div>
                           
-                          <div className="prose prose-lg dark:prose-invert max-w-none">
+                          <div className="prose prose-lg max-w-none">
                               <ReactMarkdown 
                                 remarkPlugins={[remarkGfm, remarkMath]} 
                                 rehypePlugins={[rehypeKatex]}
@@ -243,8 +243,8 @@ export const BrainstormBoard: React.FC<BrainstormBoardProps> = ({
 
                           {/* Notes Section */}
                           {focusedSession.notes && focusedSession.notes.length > 0 && (
-                            <div className="mt-12 pt-8 border-t-2 border-dashed border-brand-lightGrey dark:border-zinc-800">
-                                <h3 className="text-sm font-bold text-brand-grey dark:text-zinc-500 uppercase tracking-widest mb-6">Notes</h3>
+                            <div className="mt-12 pt-8 border-t-2 border-dashed border-brand-lightGrey">
+                                <h3 className="text-sm font-bold text-brand-grey uppercase tracking-widest mb-6">Notes</h3>
                                 {focusedSession.notes.map(note => (
                                     <div key={note.id} className="mb-6 last:mb-0">
                                         <ReactMarkdown 
@@ -268,14 +268,14 @@ export const BrainstormBoard: React.FC<BrainstormBoardProps> = ({
                     >
                         <button
                             onClick={handleHighlightClick}
-                            className="bg-brand-teal text-white text-xs font-medium px-3 py-1.5 rounded shadow-lg hover:bg-brand-sky dark:bg-indigo-600 dark:hover:bg-indigo-500 flex items-center gap-1 animate-in fade-in zoom-in duration-200"
+                            className="bg-brand-teal text-white text-xs font-medium px-3 py-1.5 rounded shadow-lg hover:bg-brand-sky flex items-center gap-1 animate-in fade-in zoom-in duration-200"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
                                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                             </svg>
                             Highlight Selection
                         </button>
-                        <div className="w-2 h-2 bg-brand-teal dark:bg-indigo-600 rotate-45 transform origin-center mx-auto -mt-1 shadow-sm"></div>
+                        <div className="w-2 h-2 bg-brand-teal rotate-45 transform origin-center mx-auto -mt-1 shadow-sm"></div>
                     </div>
                 )}
             </div>
@@ -292,13 +292,13 @@ export const BrainstormBoard: React.FC<BrainstormBoardProps> = ({
                             <div 
                                 key={session.id}
                                 onClick={() => onCardClick(session.id)}
-                                className="group bg-brand-surface dark:bg-slate-900 border border-brand-lightGrey dark:border-slate-800 rounded-xl p-6 hover:shadow-xl hover:border-brand-teal dark:hover:border-indigo-500 transition-all cursor-pointer flex flex-col h-64 relative overflow-hidden"
+                                className="group bg-brand-surface dark:bg-slate-900 border border-brand-lightGrey dark:border-slate-800 rounded-xl p-6 hover:shadow-xl hover:border-brand-teal transition-all cursor-pointer flex flex-col h-64 relative overflow-hidden"
                             >
                                 <div className="absolute top-0 right-0 p-4 opacity-50 text-6xl font-black text-brand-lightGrey/20 dark:text-slate-800 pointer-events-none select-none">
                                     {idx + 1}
                                 </div>
                                 
-                                <h3 className="text-lg font-bold text-brand-teal dark:text-slate-100 mb-3 line-clamp-2 pr-8 group-hover:text-brand-sky dark:group-hover:text-indigo-400 transition-colors">
+                                <h3 className="text-lg font-bold text-brand-teal dark:text-slate-100 mb-3 line-clamp-2 pr-8 group-hover:text-brand-sky transition-colors">
                                     {session.title}
                                 </h3>
                                 

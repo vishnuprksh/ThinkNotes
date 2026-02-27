@@ -141,23 +141,23 @@ export const SessionList: React.FC<SessionListProps> = ({ userId, isOpen, onClos
         </div>
 
         {creatingGroup && (
-            <form onSubmit={createGroup} className="p-4 bg-brand-bg dark:bg-zinc-900 border-b border-brand-lightGrey dark:border-zinc-800 animate-in slide-in-from-top-2">
+            <form onSubmit={createGroup} className="p-4 bg-brand-bg border-b border-brand-lightGrey animate-in slide-in-from-top-2">
                 <input 
                     autoFocus
                     type="text" 
                     placeholder="Group Name" 
                     value={newGroupName} 
                     onChange={e => setNewGroupName(e.target.value)}
-                    className="w-full mb-3 px-3 py-2 rounded border border-brand-lightGrey dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm focus:ring-1 focus:ring-brand-teal outline-none text-brand-teal dark:text-zinc-200"
+                    className="w-full mb-3 px-3 py-2 rounded border border-brand-lightGrey bg-white text-sm focus:ring-1 focus:ring-brand-teal outline-none text-brand-teal"
                 />
                 <div className="flex items-center justify-between mb-3">
-                    <label className="flex items-center gap-2 text-xs text-brand-grey dark:text-zinc-400 cursor-pointer">
+                    <label className="flex items-center gap-2 text-xs text-brand-grey cursor-pointer">
                         <input type="checkbox" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} className="rounded text-brand-teal focus:ring-0" />
                         Keep Private
                     </label>
                 </div>
                 <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => setCreatingGroup(false)} className="text-xs px-3 py-1.5 rounded hover:bg-gray-200 dark:hover:bg-zinc-700 text-brand-grey dark:text-zinc-400">Cancel</button>
+                    <button type="button" onClick={() => setCreatingGroup(false)} className="text-xs px-3 py-1.5 rounded hover:bg-gray-200 text-brand-grey">Cancel</button>
                     <button type="submit" disabled={!newGroupName.trim()} className="text-xs px-3 py-1.5 rounded bg-brand-teal text-white disabled:opacity-50">Create</button>
                 </div>
             </form>
@@ -211,17 +211,17 @@ export const SessionList: React.FC<SessionListProps> = ({ userId, isOpen, onClos
 
       {contextMenu && (
           <div 
-            className="fixed z-50 bg-white dark:bg-zinc-900 border border-brand-lightGrey dark:border-zinc-700 rounded shadow-lg py-1 w-48 animate-in fade-in zoom-in-95 duration-75"
+            className="fixed z-50 bg-white border border-brand-lightGrey rounded shadow-lg py-1 w-48 animate-in fade-in zoom-in-95 duration-75"
             style={{ top: contextMenu.y, left: contextMenu.x - 200 > 0 ? contextMenu.x - 190 : contextMenu.x }}
           >
-              <div className="px-3 py-1.5 text-[10px] font-bold text-brand-grey dark:text-zinc-500 uppercase tracking-wider border-b border-brand-lightGrey dark:border-zinc-800 mb-1">
+              <div className="px-3 py-1.5 text-[10px] font-bold text-brand-grey uppercase tracking-wider border-b border-brand-lightGrey mb-1">
                   Move to Group
               </div>
-              <button onClick={() => moveSession('general')} className="w-full text-left px-4 py-2 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-bg dark:hover:bg-zinc-800">
+              <button onClick={() => moveSession('general')} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg">
                   General
               </button>
               {sessionGroups.map(g => (
-                  <button key={g.id} onClick={() => moveSession(g.id)} className="w-full text-left px-4 py-2 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-bg dark:hover:bg-zinc-800">
+                  <button key={g.id} onClick={() => moveSession(g.id)} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg">
                       {g.name}
                   </button>
               ))}
@@ -240,7 +240,7 @@ const GroupSection = ({
             <div className="flex items-center justify-between group mb-2 px-1">
                 <button 
                     onClick={() => onToggleCollapse(id)}
-                    className="flex items-center gap-2 text-xs font-bold text-brand-grey dark:text-zinc-400 uppercase tracking-wider hover:text-brand-teal dark:hover:text-zinc-200 transition-colors"
+                    className="flex items-center gap-2 text-xs font-bold text-brand-grey uppercase tracking-wider hover:text-brand-teal transition-colors"
                 >
                     <span className={`transform transition-transform ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}>▼</span>
                     {name}
@@ -273,31 +273,31 @@ const GroupSection = ({
             </div>
             
             {!isCollapsed && (
-                <div className="space-y-2 pl-2 border-l-2 border-brand-lightGrey dark:border-zinc-800 ml-1.5">
+                <div className="space-y-2 pl-2 border-l-2 border-brand-lightGrey ml-1.5">
                     {sessions.length === 0 ? (
-                        <div className="text-xs text-brand-grey dark:text-zinc-600 italic pl-3 py-1">Empty</div>
+                        <div className="text-xs text-brand-grey italic pl-3 py-1">Empty</div>
                     ) : (
                         sessions.map((session: Session) => (
                             <div
                                 key={session.id}
                                 onContextMenu={(e) => onContextMenu(e, session.id)}
-                                className="group relative w-full rounded-lg border border-brand-lightGrey dark:border-zinc-800 bg-brand-surface dark:bg-zinc-900 hover:border-brand-teal dark:hover:border-indigo-500 hover:shadow-sm transition-all overflow-hidden cursor-context-menu"
+                                className="group relative w-full rounded-lg border border-brand-lightGrey bg-brand-surface hover:border-brand-teal hover:shadow-sm transition-all overflow-hidden cursor-context-menu"
                             >
                                 <button
                                     onClick={() => onSelectSession(session)}
                                     className="w-full text-left p-3 pr-8"
                                 >
-                                    <h3 className="text-sm font-medium text-brand-teal dark:text-zinc-200 mb-0.5 truncate">
+                                    <h3 className="text-sm font-medium text-brand-teal mb-0.5 truncate">
                                         {session.title || 'Untitled'}
                                     </h3>
-                                    <div className="flex items-center justify-between text-[10px] text-brand-grey dark:text-zinc-500">
+                                    <div className="flex items-center justify-between text-[10px] text-brand-grey">
                                         <span>{new Date(session.updatedAt).toLocaleDateString()}</span>
                                     </div>
                                 </button>
                                 
                                 <button 
                                     onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
-                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-brand-grey hover:text-brand-coral dark:text-zinc-500 dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-brand-grey hover:text-brand-coral dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
                                     title="Delete Session"
                                 >
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">

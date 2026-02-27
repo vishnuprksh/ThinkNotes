@@ -5,67 +5,32 @@
     --color-brand-bg: #f8fafc;
     --color-brand-surface: #ffffff;
     --color-brand-pdfBg: #f1f5f9;
-    --color-brand-teal: #1e293b;
-
-    /* Light mode zinc overrides */
-    --color-zinc-950: #f8fafc;
-    --color-zinc-900: #ffffff;
-    --color-zinc-800: #f1f5f9;
-    --color-zinc-700: #e2e8f0;
+    --color-brand-teal: #0f172a;
 
     /* Primary text */
     --color-brand-grey: #64748b;
-    /* Secondary text */
-    --color-brand-lightGrey: #94a3b8;
-    /* Borders and subtle backgrounds */
+    /* Secondary text / Borders */
+    --color-brand-lightGrey: #e2e8f0;
+    
+    /* Accents */
     --color-brand-cream: #ffffff;
     --color-brand-sky: #0ea5e9;
     --color-brand-coral: #f43f5e;
     --color-brand-peach: #f59e0b;
     --color-brand-darkRed: #be123c;
-    --color-brand-primary: #3b82f6;
-    /* Bright Blue */
+    --color-brand-primary: #4f46e5;
     --color-brand-secondary: #8b5cf6;
-    /* Bright Purple */
     --color-brand-accent: #10b981;
-    /* Vibrant Emerald */
-
-    /* Dark Mode Overrides */
-    dark:--color-brand-bg: #1c1c1f;
-    dark:--color-brand-surface: #28282c;
-    dark:--color-brand-pdfBg: #28282c;
-    dark:--color-brand-teal: #f4f4f5;
-
-    dark:--color-zinc-950: #1c1c1f;
-    dark:--color-zinc-900: #28282c;
-    dark:--color-zinc-800: #36363d;
-    dark:--color-zinc-700: #4a4a53;
-
-    dark:--color-brand-grey: #a1a1aa;
-    dark:--color-brand-lightGrey: #3f3f46;
-    dark:--color-brand-cream: #ffffff;
-    dark:--color-brand-sky: #0ea5e9;
-    dark:--color-brand-coral: #f43f5e;
-    dark:--color-brand-peach: #f59e0b;
-    dark:--color-brand-darkRed: #be123c;
-    dark:--color-brand-primary: #6366f1;
-    dark:--color-brand-secondary: #a855f7;
-    dark:--color-brand-accent: #10b981;
 
     /* Fonts */
-    --font-sans: "Inter",
-        sans-serif;
-    --font-serif: "Merriweather",
-        serif;
+    --font-sans: "Inter", sans-serif;
+    --font-serif: "Merriweather", serif;
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-default: 0 4px 6px -1px rgb(0 0 0 / 0.1),
-        0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-md: 0 6px 10px -2px rgb(0 0 0 / 0.1),
-        0 3px 6px -3px rgb(0 0 0 / 0.1);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1),
-        0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --shadow-default: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-md: 0 6px 10px -2px rgb(0 0 0 / 0.1), 0 3px 6px -3px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
 
     /* Animations */
@@ -74,7 +39,26 @@
     --animate-slide-in-right: slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     --animate-pulse-glow: pulseGlow 3s ease-in-out infinite;
     --animate-shimmer: shimmer 2.5s linear infinite;
+}
 
+/* Dark Mode Overrides */
+.dark {
+    --color-brand-bg: #09090b;
+    --color-brand-surface: #18181b;
+    --color-brand-pdfBg: #18181b;
+    --color-brand-teal: #f4f4f5;
+
+    --color-brand-grey: #a1a1aa;
+    --color-brand-lightGrey: #27272a;
+    
+    --color-brand-cream: #ffffff;
+    --color-brand-sky: #38bdf8;
+    --color-brand-coral: #fb7185;
+    --color-brand-peach: #fbbf24;
+    --color-brand-darkRed: #f43f5e;
+    --color-brand-primary: #6366f1;
+    --color-brand-secondary: #a855f7;
+    --color-brand-accent: #34d399;
 }
 
 

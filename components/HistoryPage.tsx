@@ -207,17 +207,17 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
   };
 
   return (
-    <div className="h-full flex flex-col bg-brand-bg dark:bg-zinc-950 overflow-hidden">
+    <div className="h-full flex flex-col bg-brand-bg overflow-hidden">
 
       {/* Top Bar */}
-      <div className="shrink-0 border-b border-brand-lightGrey/60 dark:border-zinc-800/60 bg-brand-surface/60 dark:bg-zinc-900/60 backdrop-blur-lg">
+      <div className="shrink-0 border-b border-brand-lightGrey/60 bg-brand-surface/60 backdrop-blur-lg">
         <div className="px-4 sm:px-6 lg:px-8">
           {/* Main header row */}
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
               <button
                 onClick={onBack}
-                className="p-2 -ml-2 rounded-xl text-brand-grey hover:bg-brand-lightGrey/50 dark:text-zinc-400 dark:hover:bg-zinc-800 transition-colors"
+                className="p-2 -ml-2 rounded-xl text-brand-grey hover:bg-brand-lightGrey/50 transition-colors"
                 title="Back to workspace"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -225,8 +225,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                 </svg>
               </button>
               <div>
-                <h1 className="text-lg font-bold text-brand-teal dark:text-zinc-100">Vault</h1>
-                <p className="text-xs text-brand-grey dark:text-zinc-500">
+                <h1 className="text-lg font-bold text-brand-teal">Vault</h1>
+                <p className="text-xs text-brand-grey">
                   {filteredSessions.length} session{filteredSessions.length !== 1 ? 's' : ''}
                   {searchQuery && ` matching "${searchQuery}"`}
                 </p>
@@ -235,17 +235,17 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
 
             <div className="flex items-center gap-2">
               {/* View toggle */}
-              <div className="hidden sm:flex items-center bg-brand-lightGrey/40 dark:bg-zinc-800/60 rounded-lg p-0.5">
+              <div className="hidden sm:flex items-center bg-brand-lightGrey/40 rounded-lg p-0.5">
                 <button
                   onClick={() => setViewStyle('grid')}
-                  className={`p-1.5 rounded-md transition-all ${viewStyle === 'grid' ? 'bg-white dark:bg-zinc-700 shadow-sm text-brand-teal dark:text-zinc-100' : 'text-brand-grey dark:text-zinc-500 hover:text-brand-teal'}`}
+                  className={`p-1.5 rounded-md transition-all ${viewStyle === 'grid' ? 'bg-white shadow-sm text-brand-teal' : 'text-brand-grey hover:text-brand-teal'}`}
                   title="Grid view"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
                 </button>
                 <button
                   onClick={() => setViewStyle('list')}
-                  className={`p-1.5 rounded-md transition-all ${viewStyle === 'list' ? 'bg-white dark:bg-zinc-700 shadow-sm text-brand-teal dark:text-zinc-100' : 'text-brand-grey dark:text-zinc-500 hover:text-brand-teal'}`}
+                  className={`p-1.5 rounded-md transition-all ${viewStyle === 'list' ? 'bg-white shadow-sm text-brand-teal' : 'text-brand-grey hover:text-brand-teal'}`}
                   title="List view"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" /></svg>
@@ -258,7 +258,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pb-4">
             {/* Search */}
             <div className="relative flex-1 max-w-md">
-              <svg xmlns="http://www.w3.org/2000/svg" className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-grey dark:text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <svg xmlns="http://www.w3.org/2000/svg" className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-brand-grey" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
@@ -266,10 +266,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                 placeholder="Search vault..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-brand-lightGrey/60 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-brand-teal dark:text-zinc-200 placeholder:text-brand-grey/60 dark:placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all"
+                className="w-full pl-10 pr-4 py-2 text-sm rounded-xl border border-brand-lightGrey/60 bg-white text-brand-teal placeholder:text-brand-grey/60 dark:placeholder:text-zinc-600 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 focus:border-brand-primary transition-all"
               />
               {searchQuery && (
-                <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-grey hover:text-brand-teal dark:text-zinc-500 dark:hover:text-zinc-300">
+                <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-brand-grey hover:text-brand-teal">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
                 </button>
               )}
@@ -281,7 +281,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
               <select
                 value={selectedGroup}
                 onChange={e => setSelectedGroup(e.target.value)}
-                className="text-xs px-3 py-2 rounded-lg border border-brand-lightGrey/60 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-brand-teal dark:text-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 cursor-pointer"
+                className="text-xs px-3 py-2 rounded-lg border border-brand-lightGrey/60 bg-white text-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-primary/20 cursor-pointer"
               >
                 <option value="all">All Groups</option>
                 <option value="general">General</option>
@@ -294,7 +294,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
               <select
                 value={sortMode}
                 onChange={e => setSortMode(e.target.value as SortMode)}
-                className="text-xs px-3 py-2 rounded-lg border border-brand-lightGrey/60 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-brand-teal dark:text-zinc-300 focus:outline-none focus:ring-2 focus:ring-brand-primary/20 cursor-pointer"
+                className="text-xs px-3 py-2 rounded-lg border border-brand-lightGrey/60 bg-white text-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-primary/20 cursor-pointer"
               >
                 <option value="recent">Most Recent</option>
                 <option value="oldest">Oldest First</option>
@@ -315,12 +315,12 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                   onClick={() => setFilterMode(type)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${filterMode === type
                       ? 'bg-brand-primary text-white shadow-sm shadow-brand-primary/20'
-                      : 'bg-brand-lightGrey/40 dark:bg-zinc-800/60 text-brand-grey dark:text-zinc-400 hover:bg-brand-lightGrey dark:hover:bg-zinc-800'
+                      : 'bg-brand-lightGrey/40 text-brand-grey hover:bg-brand-lightGrey'
                     }`}
                 >
-                  {info && <span className={filterMode === type ? 'text-white' : info.color.split(' ')[0]}>{info.icon}</span>}
+                  {info && <span className={filterMode === type ? 'text-brand-teal' : info.color.split(' ')[0]}>{info.icon}</span>}
                   {type === 'all' ? 'All' : info?.label}
-                  <span className={`text-[10px] ${filterMode === type ? 'text-white/70' : 'opacity-50'}`}>{count}</span>
+                  <span className={`text-[10px] ${filterMode === type ? 'text-brand-grey' : 'opacity-50'}`}>{count}</span>
                 </button>
               );
             })}
@@ -334,7 +334,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
           {loading ? (
             <div className="flex flex-col items-center justify-center py-20">
               <div className="w-10 h-10 border-[3px] border-brand-primary/20 border-t-brand-primary rounded-full animate-spin mb-4" />
-              <p className="text-sm text-brand-grey dark:text-zinc-500">Loading your sessions...</p>
+              <p className="text-sm text-brand-grey">Loading your sessions...</p>
             </div>
           ) : error ? (
             <div className="flex flex-col items-center justify-center py-20">
@@ -342,19 +342,19 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-red-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>
               </div>
               <p className="font-medium text-red-600 dark:text-red-400 mb-1">Error loading sessions</p>
-              <p className="text-xs text-brand-grey dark:text-zinc-500">{error}</p>
+              <p className="text-xs text-brand-grey">{error}</p>
             </div>
           ) : filteredSessions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20">
-              <div className="w-16 h-16 rounded-2xl bg-brand-lightGrey/30 dark:bg-zinc-800/40 flex items-center justify-center mb-4">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-grey/40 dark:text-zinc-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <div className="w-16 h-16 rounded-2xl bg-brand-lightGrey/30 flex items-center justify-center mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-grey/40" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                 </svg>
               </div>
-              <p className="font-medium text-brand-grey dark:text-zinc-400 mb-1">
+              <p className="font-medium text-brand-grey mb-1">
                 {searchQuery ? 'No matching sessions' : 'No sessions yet'}
               </p>
-              <p className="text-xs text-brand-grey/60 dark:text-zinc-600">
+              <p className="text-xs text-brand-grey/60">
                 {searchQuery ? 'Try adjusting your search or filters' : 'Import content to get started'}
               </p>
             </div>
@@ -377,7 +377,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                     onContextMenu={e => handleContextMenu(e, session.id)}
                     onMouseEnter={() => setHoveredId(session.id)}
                     onMouseLeave={() => setHoveredId(null)}
-                    className="group relative bg-white dark:bg-zinc-900 border border-brand-lightGrey/60 dark:border-zinc-800 rounded-2xl overflow-hidden hover:border-brand-primary/40 dark:hover:border-indigo-500/40 hover:shadow-lg hover:shadow-brand-primary/5 transition-all duration-200 cursor-pointer"
+                    className="group relative bg-white border border-brand-lightGrey/60 rounded-2xl overflow-hidden hover:border-brand-primary/40 hover:shadow-lg hover:shadow-brand-primary/5 transition-all duration-200 cursor-pointer"
                     onClick={() => onSelectSession(session)}
                   >
                     {/* Gradient accent */}
@@ -398,10 +398,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                             {sourceInfo.icon}
                           </div>
                           <div className="min-w-0">
-                            <h3 className="text-sm font-semibold text-brand-teal dark:text-zinc-100 truncate leading-tight">
+                            <h3 className="text-sm font-semibold text-brand-teal truncate leading-tight">
                               {session.title || 'Untitled'}
                             </h3>
-                            <p className="text-[10px] text-brand-grey dark:text-zinc-500 mt-0.5">
+                            <p className="text-[10px] text-brand-grey mt-0.5">
                               {getRelativeTime(session.updatedAt)}
                             </p>
                           </div>
@@ -420,12 +420,12 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                       </div>
 
                       {/* Preview */}
-                      <p className="text-xs text-brand-grey dark:text-zinc-400 leading-relaxed line-clamp-3 mb-3">
+                      <p className="text-xs text-brand-grey leading-relaxed line-clamp-3 mb-3">
                         {preview}
                       </p>
 
                       {/* Footer meta */}
-                      <div className="flex items-center gap-3 text-[10px] text-brand-grey/70 dark:text-zinc-600">
+                      <div className="flex items-center gap-3 text-[10px] text-brand-grey/70">
                         {docCount > 0 && (
                           <span className="flex items-center gap-1">
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
@@ -445,7 +445,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                           </span>
                         )}
                         {groupName && (
-                          <span className="flex items-center gap-1 ml-auto px-1.5 py-0.5 rounded-full bg-brand-lightGrey/40 dark:bg-zinc-800/60">
+                          <span className="flex items-center gap-1 ml-auto px-1.5 py-0.5 rounded-full bg-brand-lightGrey/40">
                             {groupName}
                           </span>
                         )}
@@ -472,7 +472,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                   <div
                     key={session.id}
                     onContextMenu={e => handleContextMenu(e, session.id)}
-                    className="group flex items-center gap-4 bg-white dark:bg-zinc-900 border border-brand-lightGrey/60 dark:border-zinc-800 rounded-xl p-4 hover:border-brand-primary/40 dark:hover:border-indigo-500/40 hover:shadow-md transition-all cursor-pointer"
+                    className="group flex items-center gap-4 bg-white border border-brand-lightGrey/60 rounded-xl p-4 hover:border-brand-primary/40 hover:shadow-md transition-all cursor-pointer"
                     onClick={() => onSelectSession(session)}
                   >
                     {/* Icon */}
@@ -483,23 +483,23 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <h3 className="text-sm font-semibold text-brand-teal dark:text-zinc-100 truncate">
+                        <h3 className="text-sm font-semibold text-brand-teal truncate">
                           {session.title || 'Untitled'}
                         </h3>
                         {groupName && (
-                          <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-brand-lightGrey/40 dark:bg-zinc-800/60 text-brand-grey dark:text-zinc-500">
+                          <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-brand-lightGrey/40 text-brand-grey">
                             {groupName}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-brand-grey dark:text-zinc-500 truncate">{preview}</p>
+                      <p className="text-xs text-brand-grey truncate">{preview}</p>
                     </div>
 
                     {/* Meta */}
-                    <div className="hidden sm:flex items-center gap-4 shrink-0 text-[11px] text-brand-grey/70 dark:text-zinc-600">
+                    <div className="hidden sm:flex items-center gap-4 shrink-0 text-[11px] text-brand-grey/70">
                       {docCount > 0 && <span>{docCount} doc{docCount !== 1 ? 's' : ''}</span>}
                       {msgCount > 0 && <span>{msgCount} msg{msgCount !== 1 ? 's' : ''}</span>}
-                      <span className="text-brand-grey dark:text-zinc-500 w-16 text-right">{getRelativeTime(session.updatedAt)}</span>
+                      <span className="text-brand-grey w-16 text-right">{getRelativeTime(session.updatedAt)}</span>
                     </div>
 
                     {/* Delete */}
@@ -523,21 +523,21 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
       {/* Context Menu */}
       {contextMenu && (
         <div
-          className="fixed z-[100] bg-white dark:bg-zinc-900 border border-brand-lightGrey dark:border-zinc-700 rounded-xl shadow-xl py-2 w-52 animate-fade-in"
+          className="fixed z-[100] bg-white border border-brand-lightGrey rounded-xl shadow-xl py-2 w-52 animate-fade-in"
           style={{ top: contextMenu.y, left: Math.min(contextMenu.x, window.innerWidth - 220) }}
         >
-          <div className="px-3 py-1.5 text-[10px] font-bold text-brand-grey dark:text-zinc-500 uppercase tracking-wider">
+          <div className="px-3 py-1.5 text-[10px] font-bold text-brand-grey uppercase tracking-wider">
             Move to Group
           </div>
-          <button onClick={() => moveSession('general')} className="w-full text-left px-4 py-2 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-lightGrey/50 dark:hover:bg-zinc-800 transition-colors">
+          <button onClick={() => moveSession('general')} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-lightGrey/50 transition-colors">
             General
           </button>
           {sessionGroups.map(g => (
-            <button key={g.id} onClick={() => moveSession(g.id)} className="w-full text-left px-4 py-2 text-sm text-brand-teal dark:text-zinc-300 hover:bg-brand-lightGrey/50 dark:hover:bg-zinc-800 transition-colors">
+            <button key={g.id} onClick={() => moveSession(g.id)} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-lightGrey/50 transition-colors">
               {g.name}
             </button>
           ))}
-          <div className="border-t border-brand-lightGrey dark:border-zinc-800 mt-1 pt-1">
+          <div className="border-t border-brand-lightGrey mt-1 pt-1">
             <button
               onClick={() => { if (contextMenu) deleteSession(contextMenu.sessionId); setContextMenu(null); }}
               className="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"

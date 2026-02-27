@@ -15,18 +15,18 @@ interface ChatInterfaceProps {
 }
 
 const MarkdownComponents = {
-    h1: ({ node, ...props }: any) => <h1 {...props} className="text-lg font-bold text-brand-teal dark:text-white mt-4 mb-2 pb-1 border-b border-brand-lightGrey dark:border-zinc-800" />,
-    h2: ({ node, ...props }: any) => <h2 {...props} className="text-base font-semibold text-brand-teal dark:text-zinc-200 mt-3 mb-1" />,
-    h3: ({ node, ...props }: any) => <h3 {...props} className="text-sm font-semibold text-brand-teal dark:text-zinc-200 mt-2 mb-1" />,
-    p: ({ node, ...props }: any) => <p {...props} className="leading-relaxed mb-3 text-brand-teal dark:text-zinc-300 text-sm" />,
-    ul: ({ node, ...props }: any) => <ul {...props} className="list-disc pl-5 mb-3 space-y-1 text-brand-teal dark:text-zinc-300 text-sm" />,
-    ol: ({ node, ...props }: any) => <ol {...props} className="list-decimal pl-5 mb-3 space-y-1 text-brand-teal dark:text-zinc-300 text-sm" />,
-    blockquote: ({ node, ...props }: any) => <blockquote {...props} className="border-l-4 border-brand-grey dark:border-zinc-600 pl-3 py-1 my-3 text-brand-grey dark:text-zinc-400 italic text-sm" />,
+    h1: ({ node, ...props }: any) => <h1 {...props} className="text-lg font-bold text-brand-teal mt-4 mb-2 pb-1 border-b border-brand-lightGrey" />,
+    h2: ({ node, ...props }: any) => <h2 {...props} className="text-base font-semibold text-brand-teal mt-3 mb-1" />,
+    h3: ({ node, ...props }: any) => <h3 {...props} className="text-sm font-semibold text-brand-teal mt-2 mb-1" />,
+    p: ({ node, ...props }: any) => <p {...props} className="leading-relaxed mb-3 text-brand-teal text-sm" />,
+    ul: ({ node, ...props }: any) => <ul {...props} className="list-disc pl-5 mb-3 space-y-1 text-brand-teal text-sm" />,
+    ol: ({ node, ...props }: any) => <ol {...props} className="list-decimal pl-5 mb-3 space-y-1 text-brand-teal text-sm" />,
+    blockquote: ({ node, ...props }: any) => <blockquote {...props} className="border-l-4 border-brand-grey pl-3 py-1 my-3 text-brand-grey italic text-sm" />,
     code: ({ node, ...props }: any) => {
         // @ts-ignore
         const inline = props.inline || !String(props.children).includes('\n');
         return inline
-            ? <code {...props} className="bg-white/10 text-brand-primary px-1.5 py-0.5 rounded text-xs font-mono border border-white/5" />
+            ? <code {...props} className="bg-brand-lightGrey text-brand-primary px-1.5 py-0.5 rounded text-xs font-mono border border-brand-lightGrey" />
             : <div className="block my-3"><code {...props} className="block bg-brand-surface p-3 rounded-xl font-mono text-xs overflow-x-auto border border-white/10 shadow-inner" /></div>;
     },
     a: ({ node, ...props }: any) => {
@@ -69,9 +69,9 @@ const MarkdownComponents = {
         }
         return <a {...props} className="text-brand-sky hover:underline" target="_blank" rel="noopener noreferrer" />;
     },
-    table: ({ node, ...props }: any) => <div className="overflow-x-auto my-4 rounded border border-brand-lightGrey dark:border-zinc-800"><table {...props} className="min-w-full divide-y divide-brand-lightGrey dark:divide-zinc-800" /></div>,
-    th: ({ node, ...props }: any) => <th {...props} className="px-2 py-1.5 text-left text-xs font-bold text-brand-grey dark:text-zinc-500 uppercase bg-brand-bg dark:bg-zinc-900" />,
-    td: ({ node, ...props }: any) => <td {...props} className="px-2 py-1.5 text-sm text-brand-teal dark:text-zinc-300 border-t border-brand-lightGrey dark:border-zinc-800" />,
+    table: ({ node, ...props }: any) => <div className="overflow-x-auto my-4 rounded border border-brand-lightGrey"><table {...props} className="min-w-full divide-y divide-brand-lightGrey dark:divide-zinc-800" /></div>,
+    th: ({ node, ...props }: any) => <th {...props} className="px-2 py-1.5 text-left text-xs font-bold text-brand-grey uppercase bg-brand-bg" />,
+    td: ({ node, ...props }: any) => <td {...props} className="px-2 py-1.5 text-sm text-brand-teal border-t border-brand-lightGrey" />,
 };
 
 // Extend Window interface for global helpers
@@ -147,7 +147,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             });
 
         return (
-            <div className="text-brand-teal dark:text-zinc-200 text-sm leading-relaxed w-full">
+            <div className="text-brand-teal text-sm leading-relaxed w-full">
                 <ReactMarkdown
                     remarkPlugins={[remarkGfm, remarkMath]}
                     rehypePlugins={[rehypeKatex]}
@@ -162,15 +162,15 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
     return (
         <div className="flex flex-col flex-1 min-h-0 bg-transparent relative">
             {/* Header */}
-            <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between bg-brand-surface/60 backdrop-blur-md z-10 rounded-tl-xl object-contain relative overflow-hidden">
+            <div className="px-4 py-3 border-b border-brand-lightGrey flex items-center justify-between bg-brand-surface/60 backdrop-blur-md z-10 rounded-tl-xl object-contain relative overflow-hidden">
                 <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent opacity-70"></div>
-                <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
+                <h3 className="text-xs font-bold text-brand-teal uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                     </svg>
                     Chat Assistant
                 </h3>
-                <button onClick={onNewChat} className="p-1.5 text-brand-grey hover:text-brand-primary rounded-lg hover:bg-white/10 transition-all shadow-sm" title="New Chat">
+                <button onClick={onNewChat} className="p-1.5 text-brand-grey hover:text-brand-primary rounded-lg hover:bg-brand-lightGrey transition-all shadow-sm" title="New Chat">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                 </button>
             </div>
@@ -183,7 +183,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                         <div className="flex flex-col items-center justify-center py-12 px-4 text-center animate-in fade-in duration-700">
                             <div className="relative w-20 h-20 mb-6">
                                 <div className="absolute inset-0 bg-brand-primary/20 rounded-full blur-xl animate-pulse-glow"></div>
-                                <div className="relative w-full h-full bg-brand-surface border border-white/10 rounded-2xl flex items-center justify-center text-white shadow-lg overflow-hidden">
+                                <div className="relative w-full h-full bg-brand-surface border border-brand-lightGrey rounded-2xl flex items-center justify-center text-brand-teal shadow-lg overflow-hidden">
                                     <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 opacity-50"></div>
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 relative z-10 text-brand-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.384-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
@@ -191,18 +191,18 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                 </div>
                             </div>
 
-                            <h3 className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-brand-primary via-white to-brand-secondary mb-3 drop-shadow-sm">
+                            <h3 className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-brand-primary via-brand-teal dark:via-white to-brand-secondary mb-3 drop-shadow-sm">
                                 How can I help you today?
                             </h3>
 
                             <div className="space-y-4 max-w-md mx-auto relative z-10 w-full">
                                 {!pdfData ? (
-                                    <div className="p-4 rounded-xl border border-white/10 bg-brand-surface/40 backdrop-blur-sm text-brand-grey text-sm font-medium shadow-lg hover:border-brand-primary/30 transition-colors">
-                                        <p className="mb-2 text-white/90">I'm ready to research, but I need some <span className="text-brand-primary font-bold">sources</span> first.</p>
+                                    <div className="p-4 rounded-xl border border-brand-lightGrey bg-brand-surface/40 backdrop-blur-sm text-brand-grey text-sm font-medium shadow-lg hover:border-brand-primary/30 transition-colors">
+                                        <p className="mb-2 text-brand-teal">I'm ready to research, but I need some <span className="text-brand-primary font-bold">sources</span> first.</p>
                                         <p className="opacity-70 text-xs">Upload a PDF, paste a link, or import a repo to get started.</p>
                                     </div>
                                 ) : (mindMap.length === 0 && isMindMapLoading) ? (
-                                    <div className="p-4 rounded-xl border border-brand-teal/30 bg-brand-teal/10 text-brand-teal dark:text-zinc-300 text-xs font-medium">
+                                    <div className="p-4 rounded-xl border border-brand-teal/30 bg-brand-teal/10 text-brand-teal text-xs font-medium">
                                         <p className="mb-2">✨ I'm currently distilling your sources into a <strong>Learning Plan</strong>...</p>
                                         <p className="opacity-80">Check the Plan tab on the right to see the structure emerge.</p>
                                     </div>
@@ -212,7 +212,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                         <p className="opacity-80">Check the Plan tab on the right to define your goal and build a structure.</p>
                                     </div>
                                 ) : (
-                                    <p className="text-brand-grey dark:text-zinc-500 text-sm font-medium">
+                                    <p className="text-brand-grey text-sm font-medium">
                                         Plan is active. Ask me anything about your current topic or the whole collection.
                                     </p>
                                 )}
@@ -231,7 +231,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                     <MessageContent text={msg.text} />
                                 </div>
                             ) : (
-                                <div className="bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 text-white px-5 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-brand-primary/30 backdrop-blur-md relative overflow-hidden group">
+                                <div className="bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 text-brand-teal px-5 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-brand-primary/30 backdrop-blur-md relative overflow-hidden group">
                                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
                                     <span className="relative z-10">{msg.text}</span>
                                 </div>
@@ -240,7 +240,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                     ))}
                     {isLoading && (
                         <div className="flex items-center gap-3 text-brand-grey text-xs pl-2 py-4">
-                            <div className="flex gap-1.5 p-2 rounded-full bg-brand-surface/50 border border-white/5 shadow-inner">
+                            <div className="flex gap-1.5 p-2 rounded-full bg-brand-surface/50 border border-brand-lightGrey shadow-inner">
                                 <span className="w-1.5 h-1.5 bg-brand-primary rounded-full animate-bounce shadow-[0_0_8px_rgba(129,140,248,0.8)]"></span>
                                 <span className="w-1.5 h-1.5 bg-brand-secondary rounded-full animate-bounce [animation-delay:-0.15s] shadow-[0_0_8px_rgba(192,132,252,0.8)]"></span>
                                 <span className="w-1.5 h-1.5 bg-brand-accent rounded-full animate-bounce [animation-delay:-0.3s] shadow-[0_0_8px_rgba(45,212,191,0.8)]"></span>
@@ -257,7 +257,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             </div>
 
             {/* INPUT AREA */}
-            <div className="p-4 border-t border-white/5 bg-brand-surface/40 backdrop-blur-xl shrink-0 z-20">
+            <div className="p-4 border-t border-brand-lightGrey bg-brand-surface/40 backdrop-blur-xl shrink-0 z-20">
                 <div className="max-w-3xl mx-auto w-full relative group">
                     <div className="absolute -inset-0.5 bg-gradient-to-r from-brand-primary to-brand-secondary rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-500"></div>
                     <form onSubmit={handleSubmit} className="relative w-full">
@@ -272,7 +272,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                             }}
                             placeholder={!pdfData ? "Upload sources to unlock full potential..." : "Ask me anything about your sources..."}
                             rows={1}
-                            className="w-full bg-brand-surface/80 backdrop-blur-md text-white placeholder-brand-grey/70 border border-white/10 rounded-xl py-3.5 pl-5 pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all shadow-inner resize-none overflow-hidden"
+                            className="w-full bg-brand-surface/80 backdrop-blur-md text-brand-teal placeholder-brand-grey/70 border border-brand-lightGrey rounded-xl py-3.5 pl-5 pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all shadow-inner resize-none overflow-hidden"
                             disabled={isLoading || isMindMapLoading}
                         />
                         <button

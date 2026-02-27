@@ -106,7 +106,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
                     let replacementHtml = `<${rule.tag}>${content}</${rule.tag}>`;
                     if (rule.tag === 'code') {
-                        replacementHtml = `<code class="bg-gray-200 dark:bg-zinc-800 rounded px-1 font-mono text-sm text-red-500">${content}</code>\u00A0`;
+                        replacementHtml = `<code class="bg-gray-200 rounded px-1 font-mono text-sm text-red-500">${content}</code>\u00A0`;
                     }
 
                     document.execCommand('insertHTML', false, replacementHtml);
@@ -250,18 +250,18 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     }, [activeHighlight]);
 
     return (
-        <div className="flex-1 flex flex-col h-full bg-brand-bg dark:bg-zinc-950 overflow-hidden relative cursor-text" onClick={() => editorRef.current?.focus()}>
+        <div className="flex-1 flex flex-col h-full bg-brand-bg overflow-hidden relative cursor-text" onClick={() => editorRef.current?.focus()}>
             <input type="file" ref={fileInputRef} className="hidden" accept="image/*" onChange={handleImageUpload} />
 
             <div className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth relative px-4 md:px-0">
-                <div className="max-w-3xl mx-auto min-h-screen bg-brand-surface dark:bg-zinc-900 shadow-md my-4 md:my-8 rounded-xl border border-brand-lightGrey dark:border-zinc-800 pb-32">
+                <div className="max-w-3xl mx-auto min-h-screen bg-brand-surface shadow-md my-4 md:my-8 rounded-xl border border-brand-lightGrey pb-32">
                     <div className="px-6 md:px-12 pt-12 pb-6">
                         <input
                             type="text"
                             value={title}
                             onChange={(e) => onTitleChange(e.target.value)}
                             placeholder="Untitled"
-                            className="w-full text-4xl font-bold text-brand-teal dark:text-zinc-100 bg-transparent border-none focus:outline-none placeholder-gray-300 dark:placeholder-zinc-700"
+                            className="w-full text-4xl font-bold text-brand-teal bg-transparent border-none focus:outline-none placeholder-gray-300 dark:placeholder-zinc-700"
                         />
                     </div>
 
@@ -279,9 +279,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                             if (e.key === 'Enter') { }
                         }}
                         className="
-                        px-6 md:px-12 outline-none text-base text-brand-teal dark:text-zinc-300 leading-relaxed min-h-[50vh]
+                        px-6 md:px-12 outline-none text-base text-brand-teal leading-relaxed min-h-[50vh]
                         empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400 dark:empty:before:text-zinc-600
-                        [&_h1]:text-4xl [&_h1]:font-bold [&_h1]:mt-8 [&_h1]:mb-4 [&_h1]:text-brand-teal [&_h1]:dark:text-white [&_h1]:tracking-tight
+                        [&_h1]:text-4xl [&_h1]:font-bold [&_h1]:mt-8 [&_h1]:mb-4 [&_h1]:text-brand-teal [&_h1]:dark:text-brand-teal [&_h1]:tracking-tight
                         [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:mt-6 [&_h2]:mb-3 [&_h2]:text-brand-teal [&_h2]:dark:text-zinc-100 [&_h2]:tracking-tight
                         [&_h3]:text-xl [&_h3]:font-medium [&_h3]:mt-4 [&_h3]:mb-2 [&_h3]:text-brand-teal [&_h3]:dark:text-zinc-200
                         [&_p]:mb-4 [&_p]:text-brand-teal [&_p]:dark:text-zinc-300 [&_p]:leading-7

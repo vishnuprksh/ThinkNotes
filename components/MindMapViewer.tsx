@@ -19,8 +19,8 @@ const NodeItem: React.FC<{
         switch (status) {
             case 'completed': return 'border-green-500 bg-green-50 dark:bg-green-900/20';
             case 'in-progress': return 'border-blue-500 bg-blue-50 dark:bg-blue-900/20';
-            case 'unlocked': return 'border-brand-teal dark:border-zinc-500 bg-white dark:bg-zinc-800';
-            default: return 'border-brand-lightGrey dark:border-zinc-700 bg-brand-bg dark:bg-zinc-900 opacity-70 hover:opacity-100';
+            case 'unlocked': return 'border-brand-teal bg-white';
+            default: return 'border-brand-lightGrey bg-brand-bg opacity-70 hover:opacity-100';
         }
     };
 
@@ -31,7 +31,7 @@ const NodeItem: React.FC<{
             {/* Connection Line */}
             {depth > 0 && (
                 <div
-                    className="absolute border-l-2 border-brand-lightGrey dark:border-zinc-700"
+                    className="absolute border-l-2 border-brand-lightGrey"
                     style={{
                         left: '-20px',
                         top: '0',
@@ -42,7 +42,7 @@ const NodeItem: React.FC<{
             )}
             {depth > 0 && (
                 <div
-                    className="absolute border-t-2 border-brand-lightGrey dark:border-zinc-700"
+                    className="absolute border-t-2 border-brand-lightGrey"
                     style={{
                         left: '-20px',
                         top: '50%',
@@ -62,7 +62,7 @@ const NodeItem: React.FC<{
                 <div className="flex justify-between items-start">
                     <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-bold text-sm text-brand-teal dark:text-zinc-200">
+                            <h3 className="font-bold text-sm text-brand-teal">
                                 {node.title}
                             </h3>
                             {node.status === 'completed' && (
@@ -77,13 +77,13 @@ const NodeItem: React.FC<{
                                 </span>
                             )}
                         </div>
-                        <p className="text-xs text-brand-grey dark:text-zinc-400 line-clamp-2">
+                        <p className="text-xs text-brand-grey line-clamp-2">
                             {node.description}
                         </p>
                     </div>
 
                     <div className="flex flex-col items-end gap-2 ml-2">
-                        <span className="text-[10px] font-mono bg-brand-surface dark:bg-zinc-950 px-1.5 py-0.5 rounded border border-brand-lightGrey dark:border-zinc-700 text-brand-grey">
+                        <span className="text-[10px] font-mono bg-brand-surface px-1.5 py-0.5 rounded border border-brand-lightGrey text-brand-grey">
                             {node.pageEnd && node.pageEnd > node.pageNumber
                                 ? `P.${node.pageNumber}–${node.pageEnd}`
                                 : `P.${node.pageNumber}`}
@@ -94,7 +94,7 @@ const NodeItem: React.FC<{
 
             {/* Recursive Children */}
             {node.children && node.children.length > 0 && (
-                <div className="ml-8 border-l-2 border-brand-lightGrey dark:border-zinc-800 pl-4">
+                <div className="ml-8 border-l-2 border-brand-lightGrey pl-4">
                     {node.children.map((child) => (
                         <NodeItem
                             key={child.id}
@@ -117,7 +117,7 @@ export const MindMapViewer: React.FC<MindMapViewerProps> = ({
 
     if (!nodes || nodes.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center h-full p-8 text-center text-brand-grey dark:text-zinc-500">
+            <div className="flex flex-col items-center justify-center h-full p-8 text-center text-brand-grey">
                 {isLoading ? (
                     <div className="flex flex-col items-center gap-3">
                         <div className="w-6 h-6 border-2 border-brand-teal border-t-transparent rounded-full animate-spin"></div>
@@ -136,10 +136,10 @@ export const MindMapViewer: React.FC<MindMapViewerProps> = ({
     }
 
     return (
-        <div className="h-full overflow-y-auto px-4 py-6 scroll-smooth bg-brand-surface dark:bg-zinc-950">
+        <div className="h-full overflow-y-auto px-4 py-6 scroll-smooth bg-brand-surface">
             <div className="max-w-xl mx-auto pb-10">
                 <div className="mb-6 flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-brand-teal dark:text-zinc-200 uppercase tracking-wider">
+                    <h2 className="text-sm font-bold text-brand-teal uppercase tracking-wider">
                         Learning Plan
                     </h2>
                     {isLoading && (

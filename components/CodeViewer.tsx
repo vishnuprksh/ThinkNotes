@@ -68,7 +68,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           <>
             {before}
             <span 
-                className="relative bg-brand-sky/30 dark:bg-indigo-500/30 border-b-2 border-brand-teal dark:border-indigo-400"
+                className="relative bg-brand-sky/30 border-b-2 border-brand-teal dark:border-indigo-400"
             >
                 {highlight}
                 <button 
@@ -85,20 +85,20 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-brand-bg dark:bg-zinc-950 font-mono text-sm h-full overflow-hidden">
+    <div className="flex-1 flex flex-col bg-brand-bg font-mono text-sm h-full overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-2 bg-brand-surface dark:bg-zinc-900 border-b border-brand-lightGrey dark:border-zinc-800 shrink-0">
+        <div className="flex items-center justify-between px-4 py-2 bg-brand-surface border-b border-brand-lightGrey shrink-0">
             <div className="flex gap-2">
                 <div className="w-3 h-3 rounded-full bg-red-500/80"></div>
                 <div className="w-3 h-3 rounded-full bg-yellow-500/80"></div>
                 <div className="w-3 h-3 rounded-full bg-green-500/80"></div>
             </div>
             <div className="flex items-center gap-2">
-                <span className="text-xs text-brand-grey dark:text-zinc-500 font-medium uppercase tracking-wider">
+                <span className="text-xs text-brand-grey font-medium uppercase tracking-wider">
                     {language}
                 </span>
-                <span className="text-xs text-brand-lightGrey dark:text-zinc-700">|</span>
-                <span className="text-xs text-brand-grey dark:text-zinc-500">
+                <span className="text-xs text-brand-lightGrey">|</span>
+                <span className="text-xs text-brand-grey">
                      {codeContent.split('\n').length} lines
                 </span>
             </div>

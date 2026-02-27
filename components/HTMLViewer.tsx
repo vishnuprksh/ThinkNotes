@@ -116,7 +116,7 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                         return (
                             <span 
                                 key={i} 
-                                className="relative bg-brand-sky/30 dark:bg-indigo-500/30 border-b-2 border-brand-teal dark:border-indigo-400 mx-0.5"
+                                className="relative bg-brand-sky/30 border-b-2 border-brand-teal dark:border-indigo-400 mx-0.5"
                             >
                                 {part}
                                 <button 
@@ -136,7 +136,7 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                                 key={i} 
                                 className={`
                                     rounded px-0.5 cursor-pointer transition-colors
-                                    ${isActive ? 'bg-brand-sky/50 dark:bg-indigo-500/50 ring-2 ring-brand-teal dark:ring-indigo-400' : 'bg-brand-peach/50 dark:bg-emerald-500/30'}
+                                    ${isActive ? 'bg-brand-sky/50 ring-2 ring-brand-teal dark:ring-indigo-400' : 'bg-brand-peach/50 dark:bg-emerald-500/30'}
                                     hover:bg-brand-coral/30
                                 `}
                                 onClick={(e) => {
@@ -212,10 +212,10 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
         <div className="flex-1 flex flex-col h-full bg-brand-pdfBg dark:bg-slate-950 relative">
              {/* Toolbar for HTML Viewer to match PDF style slightly for Outline toggle */}
              {(outline && outline.length > 0) && (
-                <div className="flex items-center px-4 py-2 bg-brand-surface dark:bg-zinc-900 border-b border-brand-lightGrey dark:border-zinc-800 shadow-sm z-10 shrink-0">
+                <div className="flex items-center px-4 py-2 bg-brand-surface border-b border-brand-lightGrey shadow-sm z-10 shrink-0">
                     <button 
                         onClick={() => setShowOutline(!showOutline)}
-                        className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${showOutline ? 'bg-brand-teal text-white' : 'bg-brand-bg dark:bg-zinc-800 text-brand-teal dark:text-zinc-300 hover:bg-brand-lightGrey'}`}
+                        className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${showOutline ? 'bg-brand-teal text-white' : 'bg-brand-bg text-brand-teal hover:bg-brand-lightGrey'}`}
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                              <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
@@ -228,10 +228,10 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
             <div className="flex-1 flex overflow-hidden relative">
                  {/* Outline Sidebar */}
                  {showOutline && outline && (
-                    <div className="absolute top-0 left-0 bottom-0 w-64 bg-brand-surface dark:bg-zinc-900 border-r border-brand-lightGrey dark:border-zinc-800 shadow-xl z-20 flex flex-col animate-in slide-in-from-left duration-200">
-                        <div className="p-3 border-b border-brand-lightGrey dark:border-zinc-800 flex justify-between items-center bg-brand-bg/50 dark:bg-zinc-950/50">
-                            <span className="text-xs font-bold uppercase tracking-wider text-brand-grey dark:text-zinc-500">Outline</span>
-                            <button onClick={() => setShowOutline(false)} className="text-brand-grey hover:text-brand-teal dark:text-zinc-500">
+                    <div className="absolute top-0 left-0 bottom-0 w-64 bg-brand-surface border-r border-brand-lightGrey shadow-xl z-20 flex flex-col animate-in slide-in-from-left duration-200">
+                        <div className="p-3 border-b border-brand-lightGrey flex justify-between items-center bg-brand-bg/50">
+                            <span className="text-xs font-bold uppercase tracking-wider text-brand-grey">Outline</span>
+                            <button onClick={() => setShowOutline(false)} className="text-brand-grey hover:text-brand-teal">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
                                     <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
                                 </svg>
@@ -247,7 +247,7 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                                             if (window.innerWidth < 768) setShowOutline(false);
                                         }
                                     }}
-                                    className="w-full text-left py-1.5 px-2 text-sm hover:bg-brand-lightGrey dark:hover:bg-zinc-800 rounded transition-colors text-brand-teal dark:text-zinc-300"
+                                    className="w-full text-left py-1.5 px-2 text-sm hover:bg-brand-lightGrey rounded transition-colors text-brand-teal"
                                 >
                                     {item.title}
                                 </button>
@@ -293,14 +293,14 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                         >
                             <button
                                 onClick={handleHighlightClick}
-                                className="bg-brand-teal text-white text-xs font-medium px-3 py-1.5 rounded shadow-lg hover:bg-brand-sky dark:bg-indigo-600 dark:hover:bg-indigo-500 flex items-center gap-1 animate-in fade-in zoom-in duration-200"
+                                className="bg-brand-teal text-white text-xs font-medium px-3 py-1.5 rounded shadow-lg hover:bg-brand-sky flex items-center gap-1 animate-in fade-in zoom-in duration-200"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
                                     <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
                                 </svg>
                                 Highlight Selection
                             </button>
-                            <div className="w-2 h-2 bg-brand-teal dark:bg-indigo-600 rotate-45 transform origin-center mx-auto -mt-1 shadow-sm"></div>
+                            <div className="w-2 h-2 bg-brand-teal rotate-45 transform origin-center mx-auto -mt-1 shadow-sm"></div>
                         </div>
                     )}
                 </div>
