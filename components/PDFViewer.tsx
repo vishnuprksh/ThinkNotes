@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useSessionContext } from '../contexts/SessionContext';
 import { PDFOutlineItem } from '../types';
 import { PDFPage } from './pdf/PDFPage';
 import { OutlineNode } from './pdf/OutlineNode';
@@ -24,6 +25,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
   onToggleHighlight,
   outline = []
 }) => {
+  const { actions } = useSessionContext();
   const [scale, setScale] = useState(1.2);
   const [pdfDocument, setPdfDocument] = useState<any>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -159,6 +161,21 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
+          </button>
+          
+          <div className="w-px h-4 bg-brand-lightGrey mx-1"></div>
+          
+          <button 
+            onClick={actions.downloadPDF}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-primary text-white text-[10px] sm:text-xs font-bold rounded-md hover:bg-brand-primary/90 transition-colors shadow-sm"
+            title={savedHighlights.length > 0 ? "Download PDF with highlights" : "Download original PDF"}
+          >
+            <svg className="w-4 h-4 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span className="hidden xs:inline">
+                {savedHighlights.length > 0 ? 'DOWNLOAD WITH HIGHLIGHTS' : 'DOWNLOAD PDF'}
+            </span>
           </button>
         </div>
       </div>
