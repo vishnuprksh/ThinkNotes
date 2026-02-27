@@ -162,6 +162,8 @@ ${notes}`;
   
   CITATION RULES:
   - You MUST cite using the format: [Page SourceID | "exact quote"].
+  - "exact quote" MUST be a COMPLETE, MEANINGFUL SENTENCE from the source (approx. 10-25 words). Do NOT use short partial fragments or clipped phrases.
+  - Example: [Page 5 | "The study concluded that the primary cause of the shift was atmospheric pressure, not temperature change."]
   - "SourceID" is the INTEGER found in the context header.
   
   Use the provided highlights and notes to ground your answers.`
