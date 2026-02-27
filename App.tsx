@@ -423,7 +423,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
       </header>
 
       {/* --- Main Layout --- */}
-      <main className="flex-1 flex overflow-hidden relative pt-14">
+      <main className="flex-1 flex overflow-hidden relative pt-16">
         {(!session.pdfData?.sourceType && session.viewMode !== 'brainstorm') ? (
           <div className="w-full flex-1 overflow-auto bg-brand-bg dark:bg-zinc-950">
             <VaultPage

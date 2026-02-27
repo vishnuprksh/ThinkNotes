@@ -137,14 +137,23 @@ const PROMPTS = {
       if (metadata.title) metaContext += `SOURCE TITLE: ${metadata.title}\n`;
       if (metadata.sourceType) metaContext += `SOURCE TYPE: ${metadata.sourceType}\n`;
       if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
+      if (metadata.documents && metadata.documents.length > 0) metaContext += `FILES INCLUDED: ${JSON.stringify(metadata.documents)}\n`;
     }
-    return `Synthesize the source metadata, highlights, and notes into a cohesive research summary.
-  
-${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS:
-  ${highlights}
-  
-  NOTES:
-  ${notes}`;
+    return `You are a high-level Research Synthesis Assistant. 
+
+TASK:
+Create a concise but data-dense summary of the provided research material using all available context (metadata, highlights, and notes).
+
+CORE REQUIREMENTS:
+1. CONCISE & DENSE: Synthesize information efficiently. Do NOT skip any important data points, core themes, or user-defined notes, but eliminate any fluff, filler, or common knowledge explanations. Every sentence must provide high informational value.
+2. HUMAN-LIKE FLOW: Write using a natural, professional human-like narrative. Avoid overly robotic bullet lists or generic intros like "This document is about...". Instead, dive straight into the synthesis.
+3. DATA SYNTHESIS: Integrate the source title, structural bookmarks/outline, and specific user highlights/notes seamlessly into the narrative.
+
+${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS FROM PAGES:
+${highlights}
+
+USER NOTES & THOUGHTS:
+${notes}`;
   },
 
   BRAINSTORM_IDENTIFY: (query, sessions) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.

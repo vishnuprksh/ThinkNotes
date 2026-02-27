@@ -19,16 +19,16 @@
     --color-brand-lightGrey: #3f3f46;
     /* Borders and subtle backgrounds */
     --color-brand-cream: #ffffff;
-    --color-brand-sky: #3b82f6;
-    --color-brand-coral: #ef4444;
-    --color-brand-peach: #fbbf24;
-    --color-brand-darkRed: #991b1b;
-    --color-brand-primary: #818cf8;
-    /* Soft Indigo */
-    --color-brand-secondary: #c084fc;
-    /* Soft Fuchsia */
-    --color-brand-accent: #2dd4bf;
-    /* Neo energetic teal */
+    --color-brand-sky: #0ea5e9;
+    --color-brand-coral: #f43f5e;
+    --color-brand-peach: #f59e0b;
+    --color-brand-darkRed: #be123c;
+    --color-brand-primary: #6366f1;
+    /* Rich Indigo */
+    --color-brand-secondary: #a855f7;
+    /* Rich Purple */
+    --color-brand-accent: #10b981;
+    /* Vibrant Emerald */
 
     /* Fonts */
     --font-sans: "Inter",
