@@ -147,7 +147,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             });
 
         return (
-            <div className="text-brand-teal dark:text-zinc-200 text-sm leading-relaxed w-full">
+            <div className="text-brand-teal text-sm leading-relaxed w-full">
                 <ReactMarkdown
                     remarkPlugins={[remarkGfm, remarkMath]}
                     rehypePlugins={[rehypeKatex]}
@@ -164,7 +164,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             {/* Header */}
             <div className="px-4 py-3 border-b border-white/5 flex items-center justify-between bg-brand-surface/60 backdrop-blur-md z-10 rounded-tl-xl object-contain relative overflow-hidden">
                 <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent opacity-70"></div>
-                <h3 className="text-xs font-bold text-white uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
+                <h3 className="text-xs font-bold text-brand-teal uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                     </svg>
@@ -231,7 +231,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                     <MessageContent text={msg.text} />
                                 </div>
                             ) : (
-                                <div className="bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 text-white px-5 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-brand-primary/30 backdrop-blur-md relative overflow-hidden group">
+                                <div className="bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 text-brand-teal px-5 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-brand-primary/30 backdrop-blur-md relative overflow-hidden group">
                                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
                                     <span className="relative z-10">{msg.text}</span>
                                 </div>
@@ -272,7 +272,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                             }}
                             placeholder={!pdfData ? "Upload sources to unlock full potential..." : "Ask me anything about your sources..."}
                             rows={1}
-                            className="w-full bg-brand-surface/80 backdrop-blur-md text-white placeholder-brand-grey/70 border border-white/10 rounded-xl py-3.5 pl-5 pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all shadow-inner resize-none overflow-hidden"
+                            className="w-full bg-brand-surface/80 backdrop-blur-md text-brand-teal placeholder-brand-grey/70 border border-white/10 rounded-xl py-3.5 pl-5 pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all shadow-inner resize-none overflow-hidden"
                             disabled={isLoading || isMindMapLoading}
                         />
                         <button
