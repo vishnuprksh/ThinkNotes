@@ -184,7 +184,7 @@ export const PDFPage = React.memo(({
                          span.style.left = `${tx[4]}px`;
                          span.style.top = `${tx[5] - fontHeight}px`;
                          span.style.fontSize = `${fontHeight}px`;
-                         span.style.fontFamily = 'sans-serif';
+                         span.style.fontFamily = 'inherit'; // Changed from sans-serif to let it inherit or be more flexible
                          span.style.position = 'absolute';
                          span.style.transform = `scaleX(${tx[0] / fontHeight})`;
                          span.style.transformOrigin = '0% 0%';
@@ -310,7 +310,7 @@ export const PDFPage = React.memo(({
             
             <div 
                 ref={textLayerRef} 
-                className="absolute inset-0 z-0 selection:bg-brand-sky/20 selection:text-transparent print:hidden"
+                className="absolute inset-0 z-0 pdf-text-layer selection:bg-brand-sky/20 selection:text-transparent print:hidden"
             />
             
             <div className="absolute inset-0 pointer-events-none z-10">
@@ -338,16 +338,21 @@ export const PDFPage = React.memo(({
 
             {selectionMenu && (
                 <div 
-                    className="absolute z-50 transform -translate-x-1/2 -translate-y-full"
+                    className="absolute z-50 transform -translate-x-1/2 -translate-y-full animate-in zoom-in-95 fade-in duration-100"
                     style={{ left: selectionMenu.x, top: selectionMenu.y - 10 }}
                 >
-                    <button
-                        onClick={handleManualHighlight}
-                        className="bg-brand-teal text-white text-xs font-medium px-2 py-1 rounded shadow-md hover:bg-brand-teal/90 flex items-center gap-1"
-                    >
-                        Highlight
-                    </button>
-                    <div className="w-2 h-2 bg-brand-teal rotate-45 transform origin-center mx-auto -mt-1 shadow-sm"></div>
+                    <div className="flex flex-col items-center">
+                        <button
+                            onClick={handleManualHighlight}
+                            className="bg-brand-teal text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-xl hover:bg-brand-primary transition-all flex items-center gap-1.5 border border-white/20 whitespace-nowrap active:scale-95"
+                        >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                            </svg>
+                            HIGHLIGHT
+                        </button>
+                        <div className="w-2.5 h-2.5 bg-brand-teal rotate-45 -mt-1.5 shadow-sm border-r border-b border-white/10"></div>
+                    </div>
                 </div>
             )}
 

@@ -72,6 +72,22 @@
     }
 }
 
+/* --- PDF Text Layer Selection Fix --- */
+.pdf-text-layer {
+    user-select: text;
+}
+
+.pdf-text-layer span::selection {
+    background-color: rgba(56, 189, 248, 0.25) !important; /* sky-400 equivalent with opacity */
+    color: transparent !important;
+}
+
+/* Firefox specific fix */
+.pdf-text-layer span::-moz-selection {
+    background-color: rgba(56, 189, 248, 0.25) !important;
+    color: transparent !important;
+}
+
 @keyframes slideUp {
     0% {
         transform: translateY(20px);

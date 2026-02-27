@@ -288,19 +288,21 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                     {/* Manual Highlight Tooltip */}
                     {selectionMenu && (
                         <div 
-                            className="fixed z-50 transform -translate-x-1/2 -translate-y-full"
-                            style={{ left: selectionMenu.x, top: selectionMenu.y - 10 }}
+                            className="fixed z-50 transform -translate-x-1/2 -translate-y-full animate-in zoom-in-95 fade-in duration-100"
+                            style={{ left: selectionMenu.x, top: selectionMenu.y - 12 }}
                         >
-                            <button
-                                onClick={handleHighlightClick}
-                                className="bg-brand-teal text-white text-xs font-medium px-3 py-1.5 rounded shadow-lg hover:bg-brand-sky flex items-center gap-1 animate-in fade-in zoom-in duration-200"
-                            >
-                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                                </svg>
-                                Highlight Selection
-                            </button>
-                            <div className="w-2 h-2 bg-brand-teal rotate-45 transform origin-center mx-auto -mt-1 shadow-sm"></div>
+                            <div className="flex flex-col items-center">
+                                <button
+                                    onClick={handleHighlightClick}
+                                    className="bg-brand-teal text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-xl hover:bg-brand-primary transition-all flex items-center gap-1.5 border border-white/20 whitespace-nowrap active:scale-95"
+                                >
+                                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                    </svg>
+                                    HIGHLIGHT
+                                </button>
+                                <div className="w-2.5 h-2.5 bg-brand-teal rotate-45 -mt-1.5 shadow-sm border-r border-b border-white/10"></div>
+                            </div>
                         </div>
                     )}
                 </div>
