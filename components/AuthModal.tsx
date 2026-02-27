@@ -43,7 +43,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-bg via-brand-surface to-brand-lightGrey flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-brand-bg via-brand-surface to-brand-lightGrey dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-800 flex items-center justify-center p-4">
       {/* Background Pattern */}
       <div className="absolute inset-0 opacity-5 dark:opacity-10">
         <div className="absolute inset-0" style={{

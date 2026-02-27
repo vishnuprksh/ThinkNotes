@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
 @theme {
-    /* Brand Colors - Bright Oceanic Theme */
-    --color-brand-bg: #EBF4F6;
-    --color-brand-surface: #7AB2B2;
-    --color-brand-pdfBg: #EBF4F6;
-    --color-brand-teal: #09637E;
+    /* Brand Colors - Bright & Colorful Theme */
+    --color-brand-bg: #EEEEEE;
+    --color-brand-surface: #FFFFFF;
+    --color-brand-pdfBg: #F8F9FA;
+    --color-brand-teal: #222831;
 
-    /* Override Tailwind's lightest zinc colors for light theme */
-    --color-zinc-50: #EBF4F6;
-    --color-zinc-100: #7AB2B2;
-    --color-zinc-200: #088395;
-    --color-zinc-300: #09637E;
+    /* Override Tailwind's darkest zinc colors for light theme */
+    --color-zinc-950: #EEEEEE;
+    --color-zinc-900: #F8F9FA;
+    --color-zinc-800: #E5E7EB;
+    --color-zinc-700: #D1D5DB;
 
     /* Primary text */
-    --color-brand-grey: #09637E;
+    --color-brand-grey: #393E46;
     /* Secondary text */
-    --color-brand-lightGrey: #088395;
+    --color-brand-lightGrey: #6B7280;
     /* Borders and subtle backgrounds */
-    --color-brand-cream: #EBF4F6;
-    --color-brand-sky: #088395;
+    --color-brand-cream: #ffffff;
+    --color-brand-sky: #0ea5e9;
     --color-brand-coral: #f43f5e;
     --color-brand-peach: #f59e0b;
     --color-brand-darkRed: #be123c;
-    --color-brand-primary: #09637E;
-    /* Deep Ocean Blue */
-    --color-brand-secondary: #088395;
-    /* Bright Teal */
-    --color-brand-accent: #7AB2B2;
-    /* Soft Aqua */
+    --color-brand-primary: #00ADB5;
+    /* Vibrant Teal */
+    --color-brand-secondary: #222831;
+    /* Dark Navy */
+    --color-brand-accent: #10b981;
+    /* Vibrant Emerald */
 
     /* Fonts */
     --font-sans: "Inter",
