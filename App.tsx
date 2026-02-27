@@ -31,6 +31,13 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     }
     return true;
   });
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('theme_dark');
+      return saved !== null ? saved === 'true' : true;
+    }
+    return true;
+  });
   const [sidebarWidth, setSidebarWidth] = useState(() => typeof window !== 'undefined' ? Math.max(320, window.innerWidth * 0.3) : 400);
   const [leftPanelWidth, setLeftPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.40 : 400);
   const [rightPanelWidth, setRightPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.20 : 300);
@@ -71,6 +78,15 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem('theme_dark', String(isDarkMode));
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDarkMode]);
 
   const processUrlImport = async (input: string, type: 'url' | 'youtube' | 'repo' | 'code') => {
     setImportModal({ isOpen: false, type: null });
@@ -391,18 +407,13 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 <div className="py-2">
 
                   <button
-                    onClick={() => { setIsSidebarOpen(!isSidebarOpen); setIsSettingsOpen(false); }}
+                    onClick={() => { setIsDarkMode(!isDarkMode); setIsSettingsOpen(false); }}
                     className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"
                   >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" /></svg>
-                    <span>{isSidebarOpen ? 'Close Chat Sidebar' : 'Open Chat Sidebar'}</span>
-                  </button>
-                  <button
-                    onClick={() => { setIsChatOnRight(!isChatOnRight); setIsSettingsOpen(false); }}
-                    className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" /></svg>
-                    <span>Toggle Layout</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isDarkMode ? "M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" : "M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"} />
+                    </svg>
+                    <span>{isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
                   </button>
                 </div>
 
