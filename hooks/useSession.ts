@@ -603,16 +603,21 @@ export const useSession = (user: User | null) => {
         if (!user) throw new Error("Login required");
         setIsImporting(true);
         try {
+            // Always fetch the freshest groups from DB to ensure privacy settings are up to date
+            const freshGroups = await groupService.getGroups(user.id);
             const allUserSessions = await sessionService.getSessions(user.id);
             let filteredSessions: Session[] = [];
 
             if (targetGroupId === 'all_shared') {
-                const privateGroupIds = sessionGroups.filter(g => g.isPrivate).map(g => g.id);
+                const privateGroupIds = new Set(freshGroups.filter(g => g.isPrivate).map(g => g.id));
                 filteredSessions = allUserSessions.filter(s => {
-                    if (!s.groupId || s.groupId === 'general') return true;
-                    return !privateGroupIds.includes(s.groupId);
+                    const gid = s.groupId || 'general';
+                    // Only include sessions from 'general' and non-private groups
+                    if (gid === 'general') return true;
+                    return !privateGroupIds.has(gid);
                 });
             } else {
+                // For a specific group, only load sessions that EXACTLY match that group
                 filteredSessions = allUserSessions.filter(s => s.groupId === targetGroupId);
             }
 
