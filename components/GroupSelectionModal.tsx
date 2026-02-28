@@ -5,14 +5,14 @@ interface GroupSelectionModalProps {
     isOpen: boolean;
     onClose: () => void;
     groups: SessionGroup[];
-    onConfirm: (groupId: string | 'all_shared') => void;
+    onConfirm: (groupId: string | 'all_shared' | 'NEW_GROUP') => void;
 }
 
-export const GroupSelectionModal: React.FC<GroupSelectionModalProps> = ({ 
-    isOpen, 
-    onClose, 
-    groups, 
-    onConfirm 
+export const GroupSelectionModal: React.FC<GroupSelectionModalProps> = ({
+    isOpen,
+    onClose,
+    groups,
+    onConfirm
 }) => {
     if (!isOpen) return null;
 
@@ -23,7 +23,7 @@ export const GroupSelectionModal: React.FC<GroupSelectionModalProps> = ({
                     <h2 className="text-lg font-bold text-brand-teal">Start Brainstorming</h2>
                     <p className="text-sm text-brand-grey mt-1">Select the scope of knowledge to synthesize.</p>
                 </div>
-                
+
                 <div className="p-4 space-y-2">
                     {/* Option 1: All Shared */}
                     <button
@@ -47,13 +47,13 @@ export const GroupSelectionModal: React.FC<GroupSelectionModalProps> = ({
                     </div>
 
                     <div className="max-h-60 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
-                         {/* General Group */}
-                         <button
+                        {/* General Group */}
+                        <button
                             onClick={() => onConfirm('general')}
                             className="w-full flex items-center p-3 rounded-lg border border-brand-lightGrey hover:bg-brand-bg transition-colors text-left"
                         >
-                             <span className="w-2 h-2 rounded-full bg-gray-400 mr-3"></span>
-                             <span className="text-sm font-medium text-brand-teal">General</span>
+                            <span className="w-2 h-2 rounded-full bg-gray-400 mr-3"></span>
+                            <span className="text-sm font-medium text-brand-teal">General</span>
                         </button>
 
                         {groups.map(group => (
@@ -70,6 +70,17 @@ export const GroupSelectionModal: React.FC<GroupSelectionModalProps> = ({
                             </button>
                         ))}
                     </div>
+
+                    <div className="relative py-2">
+                        <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-brand-lightGrey"></span></div>
+                    </div>
+
+                    <button
+                        onClick={() => onConfirm('NEW_GROUP')}
+                        className="w-full flex items-center justify-center p-3 rounded-lg border border-brand-teal text-brand-teal hover:bg-brand-teal hover:text-white transition-colors text-sm font-semibold"
+                    >
+                        + Create New Group
+                    </button>
                 </div>
 
                 <div className="p-4 border-t border-brand-lightGrey bg-brand-bg/50 flex justify-end">

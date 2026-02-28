@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Session } from '../types';
+import { Session, SessionGroup } from '../types';
 import { sessionService } from '../services/session';
 import { useSessionContext } from '../contexts/SessionContext';
 import { authService } from '../services/auth';
+import { GroupSettingsModal } from './GroupSettingsModal';
 
 interface VaultPageProps {
     onUploadPDF: () => void;
@@ -26,9 +27,8 @@ export const VaultPage: React.FC<VaultPageProps> = ({
     const [error, setError] = useState<string | null>(null);
 
     const [contextMenu, setContextMenu] = useState<{ x: number, y: number, sessionId: string } | null>(null);
-    const [creatingGroup, setCreatingGroup] = useState(false);
-    const [newGroupName, setNewGroupName] = useState('');
-    const [isPrivate, setIsPrivate] = useState(false);
+    const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
+    const [editingGroup, setEditingGroup] = useState<SessionGroup | null>(null);
 
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
@@ -78,13 +78,14 @@ export const VaultPage: React.FC<VaultPageProps> = ({
         closeContextMenu();
     };
 
-    const createGroup = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!newGroupName.trim()) return;
-        await actions.handleCreateGroup(newGroupName, isPrivate);
-        setCreatingGroup(false);
-        setNewGroupName('');
-        setIsPrivate(false);
+    const handleSaveGroup = async (data: { name: string; isPrivate: boolean; description: string; emoji: string; backgroundImage: string }) => {
+        if (editingGroup) {
+            await actions.handleUpdateGroup(editingGroup.id, data);
+        } else {
+            await actions.handleCreateGroup(data.name, data.isPrivate, data.emoji, data.description, data.backgroundImage);
+        }
+        setIsGroupModalOpen(false);
+        setEditingGroup(null);
     };
 
     const toggleGroupCollapse = (groupId: string) => {
@@ -233,7 +234,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                             Stored Knowledge
                         </h2>
                         <button
-                            onClick={() => setCreatingGroup(true)}
+                            onClick={() => { setEditingGroup(null); setIsGroupModalOpen(true); }}
                             className="bg-brand-surface hover:bg-brand-lightGrey border border-brand-lightGrey hover:border-brand-sky px-4 py-1.5 rounded-full transition-colors text-brand-teal text-sm font-medium flex items-center gap-1 shadow-sm"
                             title="Create Group"
                         >
@@ -244,28 +245,12 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                         </button>
                     </div>
 
-                    {creatingGroup && (
-                        <form onSubmit={createGroup} className="mb-6 p-4 max-w-sm rounded-lg bg-brand-surface shadow-sm border border-brand-lightGrey animate-in slide-in-from-top-2">
-                            <input
-                                autoFocus
-                                type="text"
-                                placeholder="Group Name"
-                                value={newGroupName}
-                                onChange={e => setNewGroupName(e.target.value)}
-                                className="w-full mb-3 px-3 py-2 rounded border border-brand-lightGrey bg-brand-bg text-sm focus:ring-1 focus:ring-brand-teal outline-none text-brand-teal"
-                            />
-                            <div className="flex items-center justify-between mb-3">
-                                <label className="flex items-center gap-2 text-xs text-brand-grey cursor-pointer">
-                                    <input type="checkbox" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} className="rounded text-brand-teal focus:ring-0" />
-                                    Keep Private
-                                </label>
-                            </div>
-                            <div className="flex justify-end gap-2">
-                                <button type="button" onClick={() => setCreatingGroup(false)} className="text-xs px-3 py-1.5 rounded hover:bg-brand-lightGrey text-brand-grey">Cancel</button>
-                                <button type="submit" disabled={!newGroupName.trim()} className="text-xs px-3 py-1.5 rounded bg-brand-teal text-white disabled:opacity-50">Create</button>
-                            </div>
-                        </form>
-                    )}
+                    <GroupSettingsModal
+                        isOpen={isGroupModalOpen}
+                        onClose={() => setIsGroupModalOpen(false)}
+                        onSave={handleSaveGroup}
+                        initialData={editingGroup}
+                    />
 
                     {loading ? (
                         <div className="flex justify-center py-20">
@@ -296,6 +281,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                                     key={group.id}
                                     id={group.id}
                                     name={group.name}
+                                    group={group}
                                     isPrivate={group.isPrivate}
                                     sessions={groupedSessions[group.id]}
                                     onToggleCollapse={toggleGroupCollapse}
@@ -305,6 +291,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                                     onDeleteGroup={() => actions.handleDeleteGroup(group.id)}
                                     onDeleteSession={deleteSession}
                                     onUpdateGroup={toggleGroupPrivacy}
+                                    onEditGroup={() => { setEditingGroup(group); setIsGroupModalOpen(true); }}
                                 />
                             ))}
                         </div>
@@ -336,22 +323,50 @@ export const VaultPage: React.FC<VaultPageProps> = ({
 };
 
 const GroupSection = ({
-    id, name, isPrivate, sessions, onToggleCollapse, isCollapsed, onSelectSession,
-    onContextMenu, onDeleteGroup, onDeleteSession, onUpdateGroup
+    id, name, group, isPrivate, sessions, onToggleCollapse, isCollapsed, onSelectSession,
+    onContextMenu, onDeleteGroup, onDeleteSession, onUpdateGroup, onEditGroup
 }: any) => {
     return (
-        <div className="mb-6 bg-brand-surface/30 rounded-xl p-4 md:p-6 border border-brand-lightGrey/60 shadow-sm">
-            <div className="flex items-center justify-between group mb-4">
-                <button
-                    onClick={() => onToggleCollapse(id)}
-                    className="flex items-center gap-2 text-sm font-bold text-brand-teal tracking-wide hover:text-brand-sky transition-colors uppercase"
-                >
-                    <span className={`transform transition-transform text-brand-grey ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}>▼</span>
-                    {name}
-                    <span className="text-xs font-normal opacity-60 ml-1 bg-brand-bg px-2 py-0.5 rounded-full">{sessions.length}</span>
-                </button>
+        <div
+            className="mb-6 rounded-xl p-4 md:p-6 shadow-sm relative overflow-hidden flex flex-col justify-end"
+            style={{
+                minHeight: '120px',
+                backgroundColor: group?.backgroundImage ? 'rgba(0,0,0,0.5)' : undefined,
+                backgroundBlendMode: 'overlay',
+                backgroundImage: group?.backgroundImage ? `url(${group.backgroundImage})` : undefined,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+            }}
+        >
+            <div className={`absolute inset-0 ${group?.backgroundImage ? 'bg-gradient-to-t from-black/80 to-black/10' : 'bg-brand-surface border border-brand-lightGrey/60'} rounded-xl z-0`}></div>
+
+            <div className="flex items-center justify-between group mb-2 z-10 relative mt-auto">
+                <div className="flex flex-col">
+                    <button
+                        onClick={() => onToggleCollapse(id)}
+                        className={`flex items-center gap-2 text-sm font-bold tracking-wide transition-colors uppercase ${group?.backgroundImage ? 'text-white hover:text-white/80' : 'text-brand-teal hover:text-brand-sky'}`}
+                    >
+                        <span className={`transform transition-transform text-brand-grey ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}>▼</span>
+                        {group?.emoji && <span className="mr-1">{group.emoji}</span>}
+                        {name}
+                        <span className={`text-xs font-normal opacity-60 ml-1 px-2 py-0.5 rounded-full ${group?.backgroundImage ? 'bg-white/20' : 'bg-brand-bg'}`}>{sessions.length}</span>
+                    </button>
+                    {group?.description && (
+                        <p className={`text-xs mt-1 max-w-2xl ${group?.backgroundImage ? 'text-white/70' : 'text-brand-grey'}`}>{group.description}</p>
+                    )}
+                </div>
 
                 <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    {id !== 'general' && onEditGroup && (
+                        <button
+                            onClick={(e) => { e.stopPropagation(); onEditGroup(); }}
+                            className={`p-1.5 rounded mr-2 transition-colors ${group?.backgroundImage ? 'text-white/70 hover:bg-white/20 hover:text-white' : 'text-brand-grey hover:bg-brand-lightGrey hover:text-brand-teal'}`}
+                            title="Edit Group Settings"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                        </button>
+                    )}
+
                     {id !== 'general' && (
                         <button
                             onClick={(e) => { e.stopPropagation(); onUpdateGroup(id, isPrivate); }}
@@ -377,7 +392,7 @@ const GroupSection = ({
             </div>
 
             {!isCollapsed && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 z-10 relative mt-4">
                     {sessions.length === 0 ? (
                         <div className="text-sm text-brand-grey italic py-2 col-span-full">This group is empty.</div>
                     ) : (

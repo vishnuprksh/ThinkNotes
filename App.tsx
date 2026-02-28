@@ -9,6 +9,7 @@ import { VaultPage } from './components/VaultPage';
 import { GroupSelectionModal } from './components/GroupSelectionModal';
 import { Sidebar } from './components/Sidebar';
 import { ExtrasPanel } from './components/ExtrasPanel';
+import { GroupSettingsModal } from './components/GroupSettingsModal';
 
 import { authService } from './services/auth';
 import { User } from './types';
@@ -21,6 +22,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   const [authMessage, setAuthMessage] = useState<string>("");
   const [isSessionListOpen, setIsSessionListOpen] = useState(false);
   const [isBrainstormModalOpen, setIsBrainstormModalOpen] = useState(false);
+  const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
 
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -254,7 +256,23 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
         groups={session.sessionGroups}
         onConfirm={(groupId) => {
           setIsBrainstormModalOpen(false);
-          actions.enterBrainstormMode(groupId);
+          if (groupId === 'NEW_GROUP') {
+            setIsGroupModalOpen(true);
+          } else {
+            actions.enterBrainstormMode(groupId);
+          }
+        }}
+      />
+
+      <GroupSettingsModal
+        isOpen={isGroupModalOpen}
+        onClose={() => setIsGroupModalOpen(false)}
+        onSave={async (data) => {
+          const newGroup = await actions.handleCreateGroup(data.name, data.isPrivate, data.emoji, data.description, data.backgroundImage);
+          setIsGroupModalOpen(false);
+          if (newGroup) {
+            actions.enterBrainstormMode(newGroup.id);
+          }
         }}
       />
 

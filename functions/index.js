@@ -136,6 +136,7 @@ const PROMPTS = {
     if (metadata) {
       if (metadata.title) metaContext += `SOURCE TITLE: ${metadata.title}\n`;
       if (metadata.sourceType) metaContext += `SOURCE TYPE: ${metadata.sourceType}\n`;
+      if (metadata.groupDescription) metaContext += `GROUP DESCRIPTION CONTEXT: ${metadata.groupDescription}\n`;
       if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
       if (metadata.documents && metadata.documents.length > 0) metaContext += `FILES INCLUDED: ${JSON.stringify(metadata.documents)}\n`;
     }

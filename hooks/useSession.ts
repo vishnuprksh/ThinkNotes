@@ -41,10 +41,10 @@ export const useSession = (user: User | null) => {
         }
     }, [user]);
 
-    const handleCreateGroup = async (name: string, isPrivate: boolean): Promise<SessionGroup | null> => {
+    const handleCreateGroup = async (name: string, isPrivate: boolean, emoji?: string, description?: string, backgroundImage?: string): Promise<SessionGroup | null> => {
         if (!user) return null;
         try {
-            const group = await groupService.createGroup(user.id, name, isPrivate);
+            const group = await groupService.createGroup(user.id, name, isPrivate, emoji, description, backgroundImage);
             setSessionGroups(prev => [...prev, group]);
             return group;
         } catch (e) {
@@ -439,7 +439,7 @@ export const useSession = (user: User | null) => {
 
     useEffect(() => {
         if (!pdfData) return;
-        
+
         // If there's literally no content to summarize, clear summary.
         // Include editorContent check for note-type sessions.
         const hasContent = savedHighlights.length > 0 || notes.length > 0 || (pdfData.sourceType === 'note' && editorContent && editorContent.length > 50);
@@ -454,7 +454,8 @@ export const useSession = (user: User | null) => {
         const timeoutId = setTimeout(async () => {
             setIsSummaryLoading(true);
             try {
-                await generateSummary(pdfData, savedHighlights, notes, editorContent, setSummary, controller.signal);
+                const group = sessionGroups.find(g => g.id === currentGroupId);
+                await generateSummary(pdfData, savedHighlights, notes, editorContent, setSummary, controller.signal, group?.description);
             } catch (e) {
                 if (e instanceof Error && e.name === 'AbortError') return;
                 console.error(e);
@@ -473,7 +474,8 @@ export const useSession = (user: User | null) => {
         if (!pdfData) return;
         setIsSummaryLoading(true);
         try {
-            await generateSummary(pdfData, savedHighlights, notes, editorContent, setSummary);
+            const group = sessionGroups.find(g => g.id === currentGroupId);
+            await generateSummary(pdfData, savedHighlights, notes, editorContent, setSummary, undefined, group?.description);
         } catch (e) {
             console.error(e);
         } finally {
@@ -604,7 +606,7 @@ export const useSession = (user: User | null) => {
                 filteredSessions = allUserSessions.filter(s => s.groupId === targetGroupId);
             }
 
-            if (filteredSessions.length === 0) {
+            if (filteredSessions.length === 0 && targetGroupId === 'all_shared') {
                 alert("No sessions found in this scope.");
                 setIsImporting(false);
                 return;

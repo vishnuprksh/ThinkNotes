@@ -142,6 +142,9 @@ export interface SessionGroup {
   isPrivate: boolean; // If true, this group is excluded from "All Shared" brainstorming
   userId: string;
   createdAt: number;
+  emoji?: string;
+  backgroundImage?: string;
+  description?: string;
 }
 
 export type SessionStatus = 'uploading' | 'idle' | 'analyzing' | 'ready';
