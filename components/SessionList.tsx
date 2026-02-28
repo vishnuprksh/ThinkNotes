@@ -4,241 +4,248 @@ import { sessionService } from '../services/session';
 import { useSessionContext } from '../contexts/SessionContext';
 
 interface SessionListProps {
-  userId: string;
-  isOpen: boolean;
-  onClose: () => void;
-  onSelectSession: (session: Session) => void;
+    userId: string;
+    isOpen: boolean;
+    onClose: () => void;
+    onSelectSession: (session: Session) => void;
 }
 
 export const SessionList: React.FC<SessionListProps> = ({ userId, isOpen, onClose, onSelectSession }) => {
-  const { state: { sessionGroups }, actions } = useSessionContext();
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  
-  const [contextMenu, setContextMenu] = useState<{ x: number, y: number, sessionId: string } | null>(null);
-  const [creatingGroup, setCreatingGroup] = useState(false);
-  const [newGroupName, setNewGroupName] = useState('');
-  const [isPrivate, setIsPrivate] = useState(false);
-  
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
+    const { state: { sessionGroups }, actions } = useSessionContext();
+    const [sessions, setSessions] = useState<Session[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (isOpen && userId) {
-      setLoading(true);
-      setError(null);
-      sessionService.getSessions(userId)
-        .then(setSessions)
-        .catch(err => {
-            console.error(err);
-            setError(err instanceof Error ? err.message : "Failed to load sessions.");
-        })
-        .finally(() => setLoading(false));
-    }
-  }, [isOpen, userId, sessionGroups]);
+    const [contextMenu, setContextMenu] = useState<{ x: number, y: number, sessionId: string } | null>(null);
+    const [creatingGroup, setCreatingGroup] = useState(false);
+    const [newGroupName, setNewGroupName] = useState('');
+    const [isPrivate, setIsPrivate] = useState(false);
 
-  const handleContextMenu = (e: React.MouseEvent, sessionId: string) => {
-      e.preventDefault();
-      setContextMenu({ x: e.clientX, y: e.clientY, sessionId });
-  };
+    const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
-  const closeContextMenu = () => setContextMenu(null);
+    useEffect(() => {
+        if (isOpen && userId) {
+            setLoading(true);
+            setError(null);
+            sessionService.getSessions(userId)
+                .then(setSessions)
+                .catch(err => {
+                    console.error(err);
+                    setError(err instanceof Error ? err.message : "Failed to load sessions.");
+                })
+                .finally(() => setLoading(false));
+        }
+    }, [isOpen, userId, sessionGroups]);
 
-  useEffect(() => {
-      const handleClick = () => closeContextMenu();
-      window.addEventListener('click', handleClick);
-      return () => window.removeEventListener('click', handleClick);
-  }, []);
+    const handleContextMenu = (e: React.MouseEvent, sessionId: string) => {
+        e.preventDefault();
+        setContextMenu({ x: e.clientX, y: e.clientY, sessionId });
+    };
 
-  const moveSession = async (groupId: string) => {
-      if (contextMenu) {
-          const session = sessions.find(s => s.id === contextMenu.sessionId);
-          if (session) {
-              await actions.handleMoveSessionToGroup(session, groupId);
-              setSessions(prev => prev.map(s => s.id === session.id ? { ...s, groupId } : s));
-          }
-      }
-      closeContextMenu();
-  };
+    const closeContextMenu = () => setContextMenu(null);
 
-  const createGroup = async (e: React.FormEvent) => {
-      e.preventDefault();
-      if (!newGroupName.trim()) return;
-      await actions.handleCreateGroup(newGroupName, isPrivate);
-      setCreatingGroup(false);
-      setNewGroupName('');
-      setIsPrivate(false);
-  };
+    useEffect(() => {
+        const handleClick = () => closeContextMenu();
+        window.addEventListener('click', handleClick);
+        return () => window.removeEventListener('click', handleClick);
+    }, []);
 
-  const toggleGroupCollapse = (groupId: string) => {
-      setCollapsedGroups(prev => ({ ...prev, [groupId]: !prev[groupId] }));
-  };
+    const moveSession = async (groupId: string) => {
+        if (contextMenu) {
+            const session = sessions.find(s => s.id === contextMenu.sessionId);
+            if (session) {
+                await actions.handleMoveSessionToGroup(session, groupId);
+                setSessions(prev => prev.map(s => s.id === session.id ? { ...s, groupId } : s));
+            }
+        }
+        closeContextMenu();
+    };
 
-  const deleteSession = async (sessionId: string) => {
-      if (!window.confirm("Are you sure you want to delete this session?")) return;
-      try {
-          await actions.handleDeleteSession(sessionId);
-          setSessions(prev => prev.filter(s => s.id !== sessionId));
-      } catch (e) {
-          alert("Failed to delete session.");
-      }
-  };
+    const createGroup = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!newGroupName.trim()) return;
+        await actions.handleCreateGroup(newGroupName, isPrivate);
+        setCreatingGroup(false);
+        setNewGroupName('');
+        setIsPrivate(false);
+    };
 
-  const toggleGroupPrivacy = async (groupId: string, currentPrivate: boolean) => {
-      if (groupId === 'general') return; 
-      try {
-          await actions.handleUpdateGroup(groupId, { isPrivate: !currentPrivate });
-      } catch (e) {
-          console.error(e);
-      }
-  };
+    const toggleGroupCollapse = (groupId: string) => {
+        setCollapsedGroups(prev => ({ ...prev, [groupId]: !prev[groupId] }));
+    };
 
-  const groupedSessions: Record<string, Session[]> = {
-      'general': []
-  };
-  sessionGroups.forEach(g => { groupedSessions[g.id] = []; });
-  
-  sessions.forEach(s => {
-      const gid = s.groupId || 'general';
-      if (groupedSessions[gid]) {
-          groupedSessions[gid].push(s);
-      } else {
-          groupedSessions['general'].push(s);
-      }
-  });
+    const deleteSession = async (sessionId: string) => {
+        if (!window.confirm("Are you sure you want to delete this session?")) return;
 
-  if (!isOpen) return null;
+        // Optimistic update
+        const previousSessions = [...sessions];
+        setSessions(prev => prev.filter(s => s.id !== sessionId));
 
-  return (
-    <div className="fixed inset-0 z-40 flex justify-end">
-      <div 
-        className="absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity" 
-        onClick={onClose}
-      />
-      
-      <div className="relative w-full max-w-sm bg-brand-surface dark:bg-slate-950 h-full shadow-2xl border-l border-brand-lightGrey dark:border-slate-800 transform transition-transform animate-in slide-in-from-right duration-300 flex flex-col">
-        <div className="p-5 border-b border-brand-lightGrey dark:border-slate-800 flex justify-between items-center bg-brand-bg/50 dark:bg-slate-900/50">
-          <h2 className="text-lg font-bold text-brand-teal dark:text-slate-100">Saved Sessions</h2>
-          <div className="flex gap-2">
-              <button 
-                onClick={() => setCreatingGroup(true)}
-                className="p-2 hover:bg-brand-lightGrey dark:hover:bg-slate-800 rounded-full transition-colors text-brand-teal dark:text-slate-300"
-                title="Create Group"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
-                </svg>
-              </button>
-              <button 
+        try {
+            await actions.handleDeleteSession(sessionId);
+        } catch (e) {
+            // Rollback on failure
+            console.error(e);
+            setSessions(previousSessions);
+            alert("Failed to delete session.");
+        }
+    };
+
+    const toggleGroupPrivacy = async (groupId: string, currentPrivate: boolean) => {
+        if (groupId === 'general') return;
+        try {
+            await actions.handleUpdateGroup(groupId, { isPrivate: !currentPrivate });
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
+    const groupedSessions: Record<string, Session[]> = {
+        'general': []
+    };
+    sessionGroups.forEach(g => { groupedSessions[g.id] = []; });
+
+    sessions.forEach(s => {
+        const gid = s.groupId || 'general';
+        if (groupedSessions[gid]) {
+            groupedSessions[gid].push(s);
+        } else {
+            groupedSessions['general'].push(s);
+        }
+    });
+
+    if (!isOpen) return null;
+
+    return (
+        <div className="fixed inset-0 z-40 flex justify-end">
+            <div
+                className="absolute inset-0 bg-black/20 backdrop-blur-sm transition-opacity"
                 onClick={onClose}
-                className="p-2 hover:bg-brand-lightGrey dark:hover:bg-slate-800 rounded-full transition-colors"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-brand-grey" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
-          </div>
-        </div>
+            />
 
-        {creatingGroup && (
-            <form onSubmit={createGroup} className="p-4 bg-brand-bg border-b border-brand-lightGrey animate-in slide-in-from-top-2">
-                <input 
-                    autoFocus
-                    type="text" 
-                    placeholder="Group Name" 
-                    value={newGroupName} 
-                    onChange={e => setNewGroupName(e.target.value)}
-                    className="w-full mb-3 px-3 py-2 rounded border border-brand-lightGrey bg-white text-sm focus:ring-1 focus:ring-brand-teal outline-none text-brand-teal"
-                />
-                <div className="flex items-center justify-between mb-3">
-                    <label className="flex items-center gap-2 text-xs text-brand-grey cursor-pointer">
-                        <input type="checkbox" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} className="rounded text-brand-teal focus:ring-0" />
-                        Keep Private
-                    </label>
+            <div className="relative w-full max-w-sm bg-brand-surface dark:bg-slate-950 h-full shadow-2xl border-l border-brand-lightGrey dark:border-slate-800 transform transition-transform animate-in slide-in-from-right duration-300 flex flex-col">
+                <div className="p-5 border-b border-brand-lightGrey dark:border-slate-800 flex justify-between items-center bg-brand-bg/50 dark:bg-slate-900/50">
+                    <h2 className="text-lg font-bold text-brand-teal dark:text-slate-100">Saved Sessions</h2>
+                    <div className="flex gap-2">
+                        <button
+                            onClick={() => setCreatingGroup(true)}
+                            className="p-2 hover:bg-brand-lightGrey dark:hover:bg-slate-800 rounded-full transition-colors text-brand-teal dark:text-slate-300"
+                            title="Create Group"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+                            </svg>
+                        </button>
+                        <button
+                            onClick={onClose}
+                            className="p-2 hover:bg-brand-lightGrey dark:hover:bg-slate-800 rounded-full transition-colors"
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-brand-grey" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
-                <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => setCreatingGroup(false)} className="text-xs px-3 py-1.5 rounded hover:bg-gray-200 text-brand-grey">Cancel</button>
-                    <button type="submit" disabled={!newGroupName.trim()} className="text-xs px-3 py-1.5 rounded bg-brand-teal text-white disabled:opacity-50">Create</button>
+
+                {creatingGroup && (
+                    <form onSubmit={createGroup} className="p-4 bg-brand-bg border-b border-brand-lightGrey animate-in slide-in-from-top-2">
+                        <input
+                            autoFocus
+                            type="text"
+                            placeholder="Group Name"
+                            value={newGroupName}
+                            onChange={e => setNewGroupName(e.target.value)}
+                            className="w-full mb-3 px-3 py-2 rounded border border-brand-lightGrey bg-white text-sm focus:ring-1 focus:ring-brand-teal outline-none text-brand-teal"
+                        />
+                        <div className="flex items-center justify-between mb-3">
+                            <label className="flex items-center gap-2 text-xs text-brand-grey cursor-pointer">
+                                <input type="checkbox" checked={isPrivate} onChange={e => setIsPrivate(e.target.checked)} className="rounded text-brand-teal focus:ring-0" />
+                                Keep Private
+                            </label>
+                        </div>
+                        <div className="flex justify-end gap-2">
+                            <button type="button" onClick={() => setCreatingGroup(false)} className="text-xs px-3 py-1.5 rounded hover:bg-gray-200 text-brand-grey">Cancel</button>
+                            <button type="submit" disabled={!newGroupName.trim()} className="text-xs px-3 py-1.5 rounded bg-brand-teal text-white disabled:opacity-50">Create</button>
+                        </div>
+                    </form>
+                )}
+
+                <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                    {loading ? (
+                        <div className="flex justify-center py-10">
+                            <div className="w-6 h-6 border-2 border-brand-teal dark:border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                        </div>
+                    ) : error ? (
+                        <div className="text-center py-10 text-brand-coral px-4">
+                            <p className="font-medium">Error loading sessions</p>
+                            <p className="text-xs mt-2 opacity-80">{error}</p>
+                        </div>
+                    ) : (
+                        <>
+                            <GroupSection
+                                id="general"
+                                name="General"
+                                isPrivate={false}
+                                sessions={groupedSessions['general']}
+                                onToggleCollapse={toggleGroupCollapse}
+                                isCollapsed={collapsedGroups['general']}
+                                onSelectSession={onSelectSession}
+                                onContextMenu={handleContextMenu}
+                                onDeleteSession={deleteSession}
+                                onUpdateGroup={toggleGroupPrivacy}
+                            />
+
+                            {sessionGroups.map(group => (
+                                <GroupSection
+                                    key={group.id}
+                                    id={group.id}
+                                    name={group.name}
+                                    isPrivate={group.isPrivate}
+                                    sessions={groupedSessions[group.id]}
+                                    onToggleCollapse={toggleGroupCollapse}
+                                    isCollapsed={collapsedGroups[group.id]}
+                                    onSelectSession={onSelectSession}
+                                    onContextMenu={handleContextMenu}
+                                    onDeleteGroup={() => actions.handleDeleteGroup(group.id)}
+                                    onDeleteSession={deleteSession}
+                                    onUpdateGroup={toggleGroupPrivacy}
+                                />
+                            ))}
+                        </>
+                    )}
                 </div>
-            </form>
-        )}
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {loading ? (
-            <div className="flex justify-center py-10">
-                <div className="w-6 h-6 border-2 border-brand-teal dark:border-indigo-500 border-t-transparent rounded-full animate-spin" />
             </div>
-          ) : error ? (
-            <div className="text-center py-10 text-brand-coral px-4">
-                <p className="font-medium">Error loading sessions</p>
-                <p className="text-xs mt-2 opacity-80">{error}</p>
-            </div>
-          ) : (
-            <>
-                <GroupSection 
-                    id="general"
-                    name="General"
-                    isPrivate={false}
-                    sessions={groupedSessions['general']}
-                    onToggleCollapse={toggleGroupCollapse}
-                    isCollapsed={collapsedGroups['general']}
-                    onSelectSession={onSelectSession}
-                    onContextMenu={handleContextMenu}
-                    onDeleteSession={deleteSession}
-                    onUpdateGroup={toggleGroupPrivacy}
-                />
 
-                {sessionGroups.map(group => (
-                    <GroupSection 
-                        key={group.id}
-                        id={group.id}
-                        name={group.name}
-                        isPrivate={group.isPrivate}
-                        sessions={groupedSessions[group.id]}
-                        onToggleCollapse={toggleGroupCollapse}
-                        isCollapsed={collapsedGroups[group.id]}
-                        onSelectSession={onSelectSession}
-                        onContextMenu={handleContextMenu}
-                        onDeleteGroup={() => actions.handleDeleteGroup(group.id)}
-                        onDeleteSession={deleteSession}
-                        onUpdateGroup={toggleGroupPrivacy}
-                    />
-                ))}
-            </>
-          )}
+            {contextMenu && (
+                <div
+                    className="fixed z-50 bg-white border border-brand-lightGrey rounded shadow-lg py-1 w-48 animate-in fade-in zoom-in-95 duration-75"
+                    style={{ top: contextMenu.y, left: contextMenu.x - 200 > 0 ? contextMenu.x - 190 : contextMenu.x }}
+                >
+                    <div className="px-3 py-1.5 text-[10px] font-bold text-brand-grey uppercase tracking-wider border-b border-brand-lightGrey mb-1">
+                        Move to Group
+                    </div>
+                    <button onClick={() => moveSession('general')} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg">
+                        General
+                    </button>
+                    {sessionGroups.map(g => (
+                        <button key={g.id} onClick={() => moveSession(g.id)} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg">
+                            {g.name}
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
-      </div>
-
-      {contextMenu && (
-          <div 
-            className="fixed z-50 bg-white border border-brand-lightGrey rounded shadow-lg py-1 w-48 animate-in fade-in zoom-in-95 duration-75"
-            style={{ top: contextMenu.y, left: contextMenu.x - 200 > 0 ? contextMenu.x - 190 : contextMenu.x }}
-          >
-              <div className="px-3 py-1.5 text-[10px] font-bold text-brand-grey uppercase tracking-wider border-b border-brand-lightGrey mb-1">
-                  Move to Group
-              </div>
-              <button onClick={() => moveSession('general')} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg">
-                  General
-              </button>
-              {sessionGroups.map(g => (
-                  <button key={g.id} onClick={() => moveSession(g.id)} className="w-full text-left px-4 py-2 text-sm text-brand-teal hover:bg-brand-bg">
-                      {g.name}
-                  </button>
-              ))}
-          </div>
-      )}
-    </div>
-  );
+    );
 };
 
-const GroupSection = ({ 
-    id, name, isPrivate, sessions, onToggleCollapse, isCollapsed, onSelectSession, 
-    onContextMenu, onDeleteGroup, onDeleteSession, onUpdateGroup 
+const GroupSection = ({
+    id, name, isPrivate, sessions, onToggleCollapse, isCollapsed, onSelectSession,
+    onContextMenu, onDeleteGroup, onDeleteSession, onUpdateGroup
 }: any) => {
     return (
         <div className="mb-2">
             <div className="flex items-center justify-between group mb-2 px-1">
-                <button 
+                <button
                     onClick={() => onToggleCollapse(id)}
                     className="flex items-center gap-2 text-xs font-bold text-brand-grey uppercase tracking-wider hover:text-brand-teal transition-colors"
                 >
@@ -246,11 +253,11 @@ const GroupSection = ({
                     {name}
                     <span className="text-[10px] font-normal opacity-50 ml-1">({sessions.length})</span>
                 </button>
-                
+
                 <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
                     {id !== 'general' && (
-                        <button 
-                            onClick={(e) => { e.stopPropagation(); onUpdateGroup(id, isPrivate); }} 
+                        <button
+                            onClick={(e) => { e.stopPropagation(); onUpdateGroup(id, isPrivate); }}
                             className={`p-1 rounded mr-1 ${isPrivate ? 'text-orange-400 hover:bg-orange-50 dark:hover:bg-orange-900/20' : 'text-green-500 hover:bg-green-50 dark:hover:bg-green-900/20'}`}
                             title={isPrivate ? "Make Public" : "Make Private"}
                         >
@@ -271,7 +278,7 @@ const GroupSection = ({
                     )}
                 </div>
             </div>
-            
+
             {!isCollapsed && (
                 <div className="space-y-2 pl-2 border-l-2 border-brand-lightGrey ml-1.5">
                     {sessions.length === 0 ? (
@@ -294,8 +301,8 @@ const GroupSection = ({
                                         <span>{new Date(session.updatedAt).toLocaleDateString()}</span>
                                     </div>
                                 </button>
-                                
-                                <button 
+
+                                <button
                                     onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
                                     className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-brand-grey hover:text-brand-coral dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
                                     title="Delete Session"

@@ -66,36 +66,63 @@ export const useSession = (user: User | null) => {
     const handleDeleteGroup = async (groupId: string) => {
         if (!user) return;
         if (!window.confirm("Delete this group? Sessions will move to 'General'.")) return;
+
+        // Optimistic update
+        const previousGroups = [...sessionGroups];
+        setSessionGroups(prev => prev.filter(g => g.id !== groupId));
+
         try {
             await groupService.deleteGroup(user.id, groupId);
-            setSessionGroups(prev => prev.filter(g => g.id !== groupId));
         } catch (e) {
+            // Rollback on failure
             console.error("Failed to delete group", e);
+            setSessionGroups(previousGroups);
+            alert("Failed to delete group.");
         }
     };
 
     const handleDeleteSession = async (sessionId: string) => {
         if (!user) return;
+
+        // Optimistic update
+        const previousSessions = [...allSessions];
+        setAllSessions(prev => prev.filter(s => s.id !== sessionId));
+
+        let previousSessionState: any = null;
+        if (currentSessionId === sessionId) {
+            previousSessionState = { pdfData, messages, savedHighlights, notes, summary, mindMap, sessionTitle, editorContent, currentSessionId, viewMode, currentGroupId };
+            setPdfData(null);
+            setMessages([]);
+            setSavedHighlights([]);
+            setNotes([]);
+            setSummary("");
+            setMindMap([]);
+            setSessionTitle("");
+            setEditorContent("");
+            setCurrentSessionId(null);
+            setViewMode('single');
+            setCurrentGroupId('general');
+        }
+
         try {
             await sessionService.deleteSession(user.id, sessionId);
-
-            if (currentSessionId === sessionId) {
-                setPdfData(null);
-                setMessages([]);
-                setSavedHighlights([]);
-                setNotes([]);
-                setSummary("");
-                setMindMap([]);
-                setSessionTitle("");
-                setEditorContent("");
-                setCurrentSessionId(null);
-                setViewMode('single');
-                setCurrentGroupId('general');
-            }
-
-            setAllSessions(prev => prev.filter(s => s.id !== sessionId));
         } catch (e) {
+            // Rollback on failure
             console.error("Failed to delete session", e);
+            setAllSessions(previousSessions);
+            if (previousSessionState) {
+                setPdfData(previousSessionState.pdfData);
+                setMessages(previousSessionState.messages);
+                setSavedHighlights(previousSessionState.savedHighlights);
+                setNotes(previousSessionState.notes);
+                setSummary(previousSessionState.summary);
+                setMindMap(previousSessionState.mindMap);
+                setSessionTitle(previousSessionState.sessionTitle);
+                setEditorContent(previousSessionState.editorContent);
+                setCurrentSessionId(previousSessionState.currentSessionId);
+                setViewMode(previousSessionState.viewMode);
+                setCurrentGroupId(previousSessionState.currentGroupId);
+            }
             throw e;
         }
     };

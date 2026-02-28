@@ -94,10 +94,17 @@ export const VaultPage: React.FC<VaultPageProps> = ({
 
     const deleteSession = async (sessionId: string) => {
         if (!window.confirm("Are you sure you want to delete this session?")) return;
+
+        // Optimistic update
+        const previousSessions = [...sessions];
+        setSessions(prev => prev.filter(s => s.id !== sessionId));
+
         try {
             await actions.handleDeleteSession(sessionId);
-            setSessions(prev => prev.filter(s => s.id !== sessionId));
         } catch (e) {
+            // Rollback on failure
+            console.error(e);
+            setSessions(previousSessions);
             alert("Failed to delete session.");
         }
     };
