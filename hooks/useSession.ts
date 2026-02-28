@@ -647,7 +647,10 @@ export const useSession = (user: User | null) => {
             const newSessionId = Date.now().toString();
             setCurrentSessionId(newSessionId);
             setSessionTitle("Brainstorming " + new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
-            setCurrentGroupId('general');
+
+            // Fix: Dynamically assign the group so brainstorm sessions for private groups stay in that private group,
+            // preventing them from becoming 'general' and shared.
+            setCurrentGroupId(targetGroupId === 'all_shared' ? 'general' : targetGroupId);
 
             setMessages([{
                 id: 'brainstorm-welcome',
