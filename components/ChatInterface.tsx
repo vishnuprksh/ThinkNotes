@@ -90,7 +90,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
     } = state;
 
     const [input, setInput] = useState('');
+    const [selection, setSelection] = useState<{ text: string, x: number, y: number } | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
+    const messagesRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         if (scrollRef.current) {
@@ -134,6 +136,37 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
         };
     }, [onReferenceClick, onSourceClick, actions, allSessions]);
 
+    const handleMouseUp = () => {
+        const sel = window.getSelection();
+        if (sel && sel.toString().trim().length > 0) {
+            const range = sel.getRangeAt(0);
+            const rect = range.getBoundingClientRect();
+
+            // Check if selection is within the messages container
+            if (messagesRef.current && messagesRef.current.contains(sel.anchorNode)) {
+                setSelection({
+                    text: sel.toString().trim(),
+                    x: rect.left + rect.width / 2,
+                    y: rect.top
+                });
+            }
+        } else {
+            setSelection(null);
+        }
+    };
+
+    const handleAddSelectionToNote = () => {
+        if (selection) {
+            actions.setNotes(prev => [{
+                id: Date.now().toString(),
+                text: selection.text,
+                createdAt: Date.now()
+            }, ...prev]);
+            setSelection(null);
+            window.getSelection()?.removeAllRanges();
+        }
+    };
+
     // --- Render Components ---
 
     const MessageContent = React.memo(({ text }: { text: string }) => {
@@ -176,8 +209,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             </div>
 
             {/* CHAT AREA */}
-            <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-6 scroll-smooth">
-                <div className="max-w-3xl mx-auto space-y-6 pb-4">
+            <div
+                ref={scrollRef}
+                className="flex-1 overflow-y-auto px-4 py-6 scroll-smooth"
+                onMouseUp={handleMouseUp}
+            >
+                <div ref={messagesRef} className="max-w-3xl mx-auto space-y-6 pb-4">
                     {/* Intelligent Onboarding / Status */}
                     {messages.length === 0 && (
                         <div className="flex flex-col items-center justify-center py-12 px-4 text-center animate-in fade-in duration-700">
@@ -255,6 +292,25 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                     )}
                 </div>
             </div>
+
+            {/* Selection Popup */}
+            {selection && (
+                <div
+                    className="fixed z-[100] transform -translate-x-1/2 -translate-y-full mb-2 animate-in fade-in zoom-in duration-200"
+                    style={{ left: selection.x, top: selection.y }}
+                >
+                    <button
+                        onClick={handleAddSelectionToNote}
+                        className="bg-brand-primary text-white text-xs font-bold px-3 py-2 rounded-lg shadow-xl hover:bg-brand-primary/90 flex items-center gap-2 border border-white/20 whitespace-nowrap"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clipRule="evenodd" />
+                        </svg>
+                        Add to Note
+                    </button>
+                    <div className="w-2 h-2 bg-brand-primary rotate-45 mx-auto -mt-1 border-r border-b border-white/20"></div>
+                </div>
+            )}
 
             {/* INPUT AREA */}
             <div className="p-4 border-t border-brand-lightGrey bg-brand-surface/40 backdrop-blur-xl shrink-0 z-20">
