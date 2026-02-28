@@ -307,9 +307,19 @@ export const useSession = (user: User | null) => {
         try {
             if (viewMode === 'brainstorm') {
                 const relevantIds = await identifyRelevantSessions(text, allSessions);
+
+                // Privacy enforcement: strip notes from sessions belonging to private groups
+                const privateGroupIds = new Set(sessionGroups.filter(g => g.isPrivate).map(g => g.id));
+                const privacyFilteredSessions = allSessions.map(session => {
+                    if (session.groupId && privateGroupIds.has(session.groupId)) {
+                        return { ...session, notes: [] }; // Strip notes for private groups
+                    }
+                    return session;
+                });
+
                 await generateBrainstormResponse(
                     [...messages, newUserMsg],
-                    allSessions,
+                    privacyFilteredSessions,
                     relevantIds,
                     (streamedText) => {
                         setMessages(prev => prev.map(msg => msg.id === responseId ? { ...msg, text: streamedText } : msg));
