@@ -1,36 +1,49 @@
 @import "tailwindcss";
 
 @theme {
-    /* Brand Colors - Bright Light Mode (Default) */
-    --color-brand-bg: #f8fafc;
-    --color-brand-surface: #ffffff;
-    --color-brand-pdfBg: #f1f5f9;
-    --color-brand-teal: #0f172a;
+    /* Cool Dynamic Themes */
+    --color-brand-bg: var(--theme-bg);
+    --color-brand-surface: var(--theme-surface);
+    --color-brand-pdfBg: var(--theme-surface);
+    --color-brand-teal: var(--theme-text);
+
+    /* Override Tailwind's darkest zinc colors to brighten the entire app */
+    --color-zinc-950: var(--theme-zinc-950);
+    --color-zinc-900: var(--theme-zinc-900);
+    --color-zinc-800: var(--theme-zinc-800);
+    --color-zinc-700: var(--theme-zinc-700);
 
     /* Primary text */
-    --color-brand-grey: #64748b;
-    /* Secondary text / Borders */
-    --color-brand-lightGrey: #e2e8f0;
-    
-    /* Accents */
+    --color-brand-grey: var(--theme-text-muted);
+    /* Secondary text */
+    --color-brand-lightGrey: var(--theme-border);
+    /* Borders and subtle backgrounds */
     --color-brand-cream: #ffffff;
     --color-brand-sky: #0ea5e9;
-    --color-brand-coral: #f43f5e;
-    --color-brand-peach: #f59e0b;
-    --color-brand-darkRed: #be123c;
-    --color-brand-primary: #4f46e5;
-    --color-brand-secondary: #8b5cf6;
-    --color-brand-accent: #10b981;
+    --color-brand-coral: #ef4444;
+    --color-brand-peach: #fbbf24;
+    --color-brand-darkRed: #991b1b;
+    --color-brand-primary: var(--theme-primary);
+    /* Cool Blue */
+    --color-brand-secondary: var(--theme-secondary);
+    /* Cool Cyan */
+    --color-brand-accent: var(--theme-accent);
+    /* Vibrant Sky */
 
     /* Fonts */
-    --font-sans: "Inter", sans-serif;
-    --font-serif: "Merriweather", serif;
+    --font-sans: "Inter",
+        sans-serif;
+    --font-serif: "Merriweather",
+        serif;
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
-    --shadow-default: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
-    --shadow-md: 0 6px 10px -2px rgb(0 0 0 / 0.1), 0 3px 6px -3px rgb(0 0 0 / 0.1);
-    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --shadow-default: 0 4px 6px -1px rgb(0 0 0 / 0.1),
+        0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-md: 0 6px 10px -2px rgb(0 0 0 / 0.1),
+        0 3px 6px -3px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1),
+        0 4px 6px -4px rgb(0 0 0 / 0.1);
     --shadow-inner: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
 
     /* Animations */
@@ -39,26 +52,7 @@
     --animate-slide-in-right: slideInRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     --animate-pulse-glow: pulseGlow 3s ease-in-out infinite;
     --animate-shimmer: shimmer 2.5s linear infinite;
-}
 
-/* Dark Mode Overrides */
-.dark {
-    --color-brand-bg: #09090b;
-    --color-brand-surface: #18181b;
-    --color-brand-pdfBg: #18181b;
-    --color-brand-teal: #f4f4f5;
-
-    --color-brand-grey: #a1a1aa;
-    --color-brand-lightGrey: #27272a;
-    
-    --color-brand-cream: #ffffff;
-    --color-brand-sky: #38bdf8;
-    --color-brand-coral: #fb7185;
-    --color-brand-peach: #fbbf24;
-    --color-brand-darkRed: #f43f5e;
-    --color-brand-primary: #6366f1;
-    --color-brand-secondary: #a855f7;
-    --color-brand-accent: #34d399;
 }
 
 
@@ -70,22 +64,6 @@
     100% {
         opacity: 1;
     }
-}
-
-/* --- PDF Text Layer Selection Fix --- */
-.pdf-text-layer {
-    user-select: text;
-}
-
-.pdf-text-layer span::selection {
-    background-color: rgba(56, 189, 248, 0.25) !important; /* sky-400 equivalent with opacity */
-    color: transparent !important;
-}
-
-/* Firefox specific fix */
-.pdf-text-layer span::-moz-selection {
-    background-color: rgba(56, 189, 248, 0.25) !important;
-    color: transparent !important;
 }
 
 @keyframes slideUp {
@@ -126,11 +104,11 @@
 
     0%,
     100% {
-        box-shadow: 0 0 15px -3px rgba(139, 92, 246, 0.3);
+        box-shadow: 0 0 15px -3px rgba(59, 130, 246, 0.3);
     }
 
     50% {
-        box-shadow: 0 0 25px 2px rgba(139, 92, 246, 0.6);
+        box-shadow: 0 0 25px 2px rgba(59, 130, 246, 0.6);
     }
 }
 
@@ -139,16 +117,47 @@
 
 /* Base changes */
 @layer base {
+    :root {
+        --theme-bg: #f8fafc;
+        --theme-surface: #ffffff;
+        --theme-text: #0f172a;
+        --theme-zinc-950: #f1f5f9;
+        --theme-zinc-900: #e2e8f0;
+        --theme-zinc-800: #cbd5e1;
+        --theme-zinc-700: #94a3b8;
+        --theme-text-muted: #64748b;
+        --theme-border: #cbd5e1;
+        --theme-primary: #3b82f6;
+        --theme-secondary: #06b6d4;
+        --theme-accent: #0ea5e9;
+    }
+
+    .dark {
+        --theme-bg: #020617;
+        --theme-surface: #0f172a;
+        --theme-text: #f8fafc;
+        --theme-zinc-950: #020617;
+        --theme-zinc-900: #0f172a;
+        --theme-zinc-800: #1e293b;
+        --theme-zinc-700: #334155;
+        --theme-text-muted: #94a3b8;
+        --theme-border: #334155;
+        --theme-primary: #3b82f6;
+        --theme-secondary: #22d3ee;
+        --theme-accent: #38bdf8;
+    }
+
     body {
         font-family: var(--font-sans);
         background-color: var(--color-brand-bg);
         color: var(--color-brand-teal);
-        background-image: radial-gradient(circle at 50% 0%, rgba(139, 92, 246, 0.05), transparent 60%);
+        background-image: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.05), transparent 60%);
     }
 
     .dark body {
         background-color: var(--color-brand-bg);
         color: var(--color-brand-teal);
+        background-image: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.05), transparent 60%);
     }
 }
 
