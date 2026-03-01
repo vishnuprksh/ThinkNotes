@@ -276,12 +276,12 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
         }}
       />
 
-      <header className="absolute top-0 left-0 right-0 h-16 bg-brand-surface/85 backdrop-blur-2xl flex items-center justify-between px-4 sm:px-6 shrink-0 z-[60] transition-all duration-300 shadow-[0_8px_30px_rgba(0,0,0,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.5)]">
+      <header className="absolute top-0 left-0 right-0 h-16 bg-brand-surface/85 backdrop-blur-2xl flex items-center justify-between px-4 sm:px-6 shrink-0 z-[60] transition-all duration-300">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity group" onClick={() => { actions.clearSession(); }} title="Home / Clear Session">
             <div className="relative">
               <div className="absolute inset-0 bg-brand-primary blur-md opacity-20 group-hover:opacity-40 transition-opacity rounded-lg"></div>
-              <img src="/icon.svg" alt="ThinkNotes" className="w-8 h-8 rounded-lg relative z-10" />
+              <img src="/icon.svg" alt="ThinkNotes" className="w-8 h-8 rounded-full relative z-10" />
             </div>
             <div className="flex flex-col">
               <h1 className="font-bold text-base tracking-tight text-brand-teal leading-tight group-hover:text-brand-primary transition-colors">ThinkNotes</h1>
@@ -316,16 +316,14 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               }
               setIsBrainstormModalOpen(true);
             }}
-            className="hidden sm:block px-5 py-2 text-xs font-bold tracking-wider text-white bg-brand-primary hover:bg-brand-primary/90 rounded-full transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5"
+            className="hidden sm:block px-5 py-2 text-xs font-bold tracking-wider text-white bg-brand-primary hover:bg-brand-primary/90 rounded-full transition-all hover:-translate-y-0.5"
           >
             BRAINSTORM
           </button>
 
-          <div className="w-px h-8 bg-brand-lightGrey mx-2 hidden md:block"></div>
-
           <div className="relative" ref={settingsRef}>
             <button onClick={() => setIsSettingsOpen(!isSettingsOpen)} className="p-2 rounded-full text-brand-grey hover:bg-brand-lightGrey/50 transition-colors">
-              <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-lightGrey to-white dark:from-zinc-700 dark:to-zinc-600 flex items-center justify-center shadow-sm">
+              <div className="w-7 h-7 rounded-full bg-brand-bg flex items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-grey" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
               </div>
             </button>

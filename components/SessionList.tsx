@@ -124,7 +124,7 @@ export const SessionList: React.FC<SessionListProps> = ({ userId, isOpen, onClos
             />
 
             <div className="relative w-full max-w-sm bg-brand-surface dark:bg-slate-950 h-full shadow-2xl border-l border-brand-lightGrey dark:border-slate-800 transform transition-transform animate-in slide-in-from-right duration-300 flex flex-col">
-                <div className="p-5 border-b border-brand-lightGrey dark:border-slate-800 flex justify-between items-center bg-brand-bg/50 dark:bg-slate-900/50">
+                <div className="p-5 flex justify-between items-center bg-brand-bg/50 dark:bg-slate-900/50">
                     <h2 className="text-lg font-bold text-brand-teal dark:text-slate-100">Saved Sessions</h2>
                     <div className="flex gap-2">
                         <button
@@ -148,7 +148,7 @@ export const SessionList: React.FC<SessionListProps> = ({ userId, isOpen, onClos
                 </div>
 
                 {creatingGroup && (
-                    <form onSubmit={createGroup} className="p-4 bg-brand-bg border-b border-brand-lightGrey animate-in slide-in-from-top-2">
+                    <form onSubmit={createGroup} className="p-4 bg-brand-bg animate-in slide-in-from-top-2">
                         <input
                             autoFocus
                             type="text"

@@ -69,7 +69,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
         {/* Auth Card */}
         <div className="bg-white rounded-3xl shadow-2xl border border-brand-lightGrey/50 overflow-hidden">
           {message && (
-            <div className="bg-brand-teal/5 p-4 text-center border-b border-brand-lightGrey">
+            <div className="bg-brand-teal/5 p-4 text-center">
               <p className="text-sm font-medium text-brand-teal flex items-center justify-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-sky" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
@@ -80,12 +80,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
           )}
 
           {/* Tab Switcher */}
-          <div className="flex bg-brand-bg/50 p-2 mx-6 mt-6 rounded-2xl border border-brand-lightGrey/30">
+          <div className="flex bg-brand-bg/50 p-2 mx-6 mt-6 rounded-2xl">
             <button
               onClick={() => setIsLogin(true)}
               className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${isLogin
-                  ? 'bg-white text-brand-teal shadow-sm ring-1 ring-brand-teal/20 dark:ring-zinc-700/50'
-                  : 'text-brand-grey hover:text-brand-teal'
+                ? 'bg-white text-brand-teal shadow-sm ring-1 ring-brand-teal/20 dark:ring-zinc-700/50'
+                : 'text-brand-grey hover:text-brand-teal'
                 }`}
             >
               Log In
@@ -93,8 +93,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
             <button
               onClick={() => setIsLogin(false)}
               className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${!isLogin
-                  ? 'bg-white text-brand-teal shadow-sm ring-1 ring-brand-teal/20 dark:ring-zinc-700/50'
-                  : 'text-brand-grey hover:text-brand-teal'
+                ? 'bg-white text-brand-teal shadow-sm ring-1 ring-brand-teal/20 dark:ring-zinc-700/50'
+                : 'text-brand-grey hover:text-brand-teal'
                 }`}
             >
               Sign Up
@@ -165,7 +165,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-4 bg-brand-primary hover:bg-brand-primary/90 text-white rounded-full font-bold shadow-sm transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-3 mt-8 group border border-brand-lightGrey/50"
+                className="w-full py-4 bg-brand-primary hover:bg-brand-primary/90 text-white rounded-full font-bold shadow-sm transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-3 mt-8 group"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

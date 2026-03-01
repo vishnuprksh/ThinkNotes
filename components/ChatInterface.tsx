@@ -195,8 +195,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
     return (
         <div className="flex flex-col flex-1 min-h-0 bg-transparent relative">
             {/* Header */}
-            <div className="px-4 py-3 border-b border-brand-lightGrey flex items-center justify-between bg-brand-surface/60 backdrop-blur-md z-10 rounded-tl-xl object-contain relative overflow-hidden">
-                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent opacity-70"></div>
+            <div className="px-4 py-3 flex items-center justify-between bg-brand-surface z-10 rounded-tl-xl object-contain relative overflow-hidden">
                 <h3 className="text-xs font-bold text-brand-teal uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />

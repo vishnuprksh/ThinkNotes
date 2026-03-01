@@ -146,7 +146,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
     return (
         <div className="flex flex-col h-full bg-transparent relative">
             {/* Tabs */}
-            <div className="px-4 pt-3 pb-0 bg-brand-surface/60 backdrop-blur-md z-10 sticky top-0 border-b border-brand-lightGrey rounded-tr-xl">
+            <div className="px-4 pt-3 pb-0 bg-brand-surface z-10 sticky top-0 rounded-tr-xl">
                 <div className="w-full flex items-center justify-between">
                     <div className="flex gap-4 text-xs font-semibold overflow-x-auto no-scrollbar">
                         {['plan', 'highlights', 'notes', 'summary']
