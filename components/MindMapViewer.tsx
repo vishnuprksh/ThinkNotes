@@ -5,6 +5,7 @@ import { MindMapNode } from '../types';
 interface MindMapViewerProps {
     nodes: MindMapNode[];
     onNodeClick: (node: MindMapNode) => void;
+    onExpandNode?: (node: MindMapNode) => void;
     isLoading?: boolean;
 }
 

@@ -223,7 +223,21 @@ export const useSession = (user: User | null) => {
                     setViewMode('brainstorm');
                     if (user) {
                         const userSessions = await sessionService.getSessions(user.id);
-                        setAllSessions(userSessions);
+                        const targetGroupId = fullSession.groupId || 'general';
+
+                        let filteredSessions: Session[] = [];
+                        if (targetGroupId === 'general') {
+                            const privateGroupIds = new Set(sessionGroups.filter(g => g.isPrivate).map(g => g.id));
+                            filteredSessions = userSessions.filter(s => {
+                                const gid = s.groupId || 'general';
+                                if (gid === 'general') return true;
+                                return !privateGroupIds.has(gid);
+                            });
+                        } else {
+                            filteredSessions = userSessions.filter(s => s.groupId === targetGroupId);
+                        }
+
+                        setAllSessions(filteredSessions);
                     }
                 }
 

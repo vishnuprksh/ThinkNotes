@@ -264,8 +264,8 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                         <h2 className="text-sm font-bold text-brand-teal uppercase tracking-wider drop-shadow-sm">Summary</h2>
                                         {isSummaryLoading && <span className="text-xs text-brand-primary animate-pulse blur-[0.5px]">Updating...</span>}
                                     </div>
-                                    <button 
-                                        onClick={actions.recreateSummary}
+                                    <button
+                                        onClick={() => actions.recreateSummary ? actions.recreateSummary() : {}}
                                         disabled={isSummaryLoading}
                                         className="p-2 rounded-lg bg-brand-lightGrey/50 hover:bg-brand-primary/20 text-brand-grey hover:text-brand-primary transition-all disabled:opacity-30 disabled:pointer-events-none"
                                         title="Recreate Summary"

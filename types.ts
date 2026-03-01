@@ -51,7 +51,7 @@ export interface RepoFile {
   language: string;
 }
 
-export type SourceType = 'pdf' | 'url' | 'youtube' | 'note' | 'brainstorm';
+export type SourceType = 'pdf' | 'url' | 'youtube' | 'note' | 'brainstorm' | 'code' | 'repo';
 
 export interface DocumentAsset {
   id: string;

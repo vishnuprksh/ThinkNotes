@@ -35,6 +35,16 @@ const SOURCE_ICONS: Record<SourceType, { icon: React.ReactNode; color: string; l
     color: 'text-purple-500 bg-purple-50 dark:bg-purple-950/30',
     label: 'Brainstorm'
   },
+  code: {
+    icon: <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" /></svg>,
+    color: 'bg-emerald-500/10 text-emerald-500',
+    label: 'Code'
+  },
+  repo: {
+    icon: <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>,
+    color: 'bg-zinc-500/10 text-zinc-500',
+    label: 'Repo'
+  }
 };
 function getRelativeTime(timestamp: number): string {
   const now = Date.now();
@@ -303,8 +313,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                   key={type}
                   onClick={() => setFilterMode(type)}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ${filterMode === type
-                      ? 'bg-brand-primary text-white shadow-sm shadow-brand-primary/20'
-                      : 'bg-brand-lightGrey/40 text-brand-grey hover:bg-brand-lightGrey'
+                    ? 'bg-brand-primary text-white shadow-sm shadow-brand-primary/20'
+                    : 'bg-brand-lightGrey/40 text-brand-grey hover:bg-brand-lightGrey'
                     }`}
                 >
                   {info && <span className={filterMode === type ? 'text-brand-teal' : info.color.split(' ')[0]}>{info.icon}</span>}
@@ -371,10 +381,10 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                   >
                     {/* Gradient accent */}
                     <div className={`h-1 bg-gradient-to-r ${sourceType === 'pdf' ? 'from-red-400 to-orange-400' :
-                        sourceType === 'url' ? 'from-blue-400 to-cyan-400' :
-                          sourceType === 'youtube' ? 'from-rose-400 to-pink-400' :
-                            sourceType === 'note' ? 'from-emerald-400 to-teal-400' :
-                              'from-purple-400 to-indigo-400'
+                      sourceType === 'url' ? 'from-blue-400 to-cyan-400' :
+                        sourceType === 'youtube' ? 'from-rose-400 to-pink-400' :
+                          sourceType === 'note' ? 'from-emerald-400 to-teal-400' :
+                            'from-purple-400 to-indigo-400'
                       }`} />
 
                     <div className="p-4">
