@@ -276,7 +276,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
         }}
       />
 
-      <header className="absolute top-0 left-0 right-0 h-16 bg-brand-surface/85 backdrop-blur-2xl flex items-center justify-between px-4 sm:px-6 shrink-0 z-[60] transition-all duration-300">
+      <header className="absolute top-0 left-0 right-0 h-16 bg-brand-bg flex items-center justify-between px-4 sm:px-6 shrink-0 z-[60] transition-all duration-300">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-3 cursor-pointer hover:opacity-80 transition-opacity group" onClick={() => { actions.clearSession(); }} title="Home / Clear Session">
             <div className="relative">
