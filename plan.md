@@ -4,8 +4,8 @@ This is a comprehensive checklist of all aspects of the ThinkNotes codebase that
 
 ## Project Overview
 - [x] Overall project description and purpose
-- [ ] Key features (PDF viewing, chat, brainstorming, etc.)
-- [ ] Architecture overview (React + TypeScript + Firebase + AI)
+- [x] Key features (PDF viewing, chat, brainstorming, etc.)
+- [x] Architecture overview (React + TypeScript + Firebase + AI)
 
 ## Configuration and Setup
 - [ ] package.json - dependencies, scripts, project metadata

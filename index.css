@@ -118,33 +118,39 @@
 /* Base changes */
 @layer base {
     :root {
-        --theme-bg: #f8fafd;
+        --theme-bg: #f3f2ee;
         --theme-surface: #ffffff;
         --theme-text: #1f2937;
-        --theme-zinc-950: #f1f5f9;
-        --theme-zinc-900: #e2e8f0;
-        --theme-zinc-800: #cbd5e1;
-        --theme-zinc-700: #94a3b8;
+        --theme-zinc-950: #f8f9fa;
+        --theme-zinc-900: #f1f3f5;
+        --theme-zinc-800: #e9ecef;
+        --theme-zinc-700: #dee2e6;
         --theme-text-muted: #6b7280;
         --theme-border: #e5e7eb;
-        --theme-primary: #1a73e8; /* Google Blue */
-        --theme-secondary: #0f172a; /* Dark text for contrast */
-        --theme-accent: #e8f0fe; /* Light blue accent */
+        --theme-primary: #1a73e8;
+        /* Google Blue */
+        --theme-secondary: #0f172a;
+        /* Dark text for contrast */
+        --theme-accent: #e8f0fe;
+        /* Light blue accent */
     }
 
     .dark {
-        --theme-bg: #111827;
-        --theme-surface: #1f2937;
+        --theme-bg: #1a2639;
+        --theme-surface: #25344b;
         --theme-text: #f9fafb;
-        --theme-zinc-950: #030712;
-        --theme-zinc-900: #111827;
-        --theme-zinc-800: #1f2937;
-        --theme-zinc-700: #374151;
+        --theme-zinc-950: #0f172a;
+        --theme-zinc-900: #1e293b;
+        --theme-zinc-800: #334155;
+        --theme-zinc-700: #475569;
         --theme-text-muted: #9ca3af;
         --theme-border: #374151;
-        --theme-primary: #8ab4f8; /* Dark mode Google Blue */
-        --theme-secondary: #f3f4f6; /* Light text for contrast */
-        --theme-accent: #1e3a8a; /* Dark blue accent */
+        --theme-primary: #8ab4f8;
+        /* Dark mode Google Blue */
+        --theme-secondary: #f3f4f6;
+        /* Light text for contrast */
+        --theme-accent: #1e3a8a;
+        /* Dark blue accent */
     }
 
     body {
