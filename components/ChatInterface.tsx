@@ -268,8 +268,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                     <MessageContent text={msg.text} />
                                 </div>
                             ) : (
-                                <div className="bg-gradient-to-br from-brand-primary/20 to-brand-secondary/20 text-brand-teal px-5 py-3 rounded-2xl rounded-tr-sm max-w-[90%] text-sm leading-relaxed shadow-[0_8px_32px_rgba(0,0,0,0.3)] border border-brand-primary/30 backdrop-blur-md relative overflow-hidden group">
-                                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:animate-[shimmer_1.5s_infinite]"></div>
+                                <div className="bg-brand-surface text-brand-teal px-5 py-3 rounded-3xl rounded-tr-md max-w-[90%] text-sm leading-relaxed border border-brand-lightGrey relative overflow-hidden group">
                                     <span className="relative z-10">{msg.text}</span>
                                 </div>
                             )}
@@ -315,7 +314,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             {/* INPUT AREA */}
             <div className="p-4 border-t border-brand-lightGrey bg-brand-surface/40 backdrop-blur-xl shrink-0 z-20">
                 <div className="max-w-3xl mx-auto w-full relative group">
-                    <div className="absolute -inset-0.5 bg-gradient-to-r from-brand-primary to-brand-secondary rounded-2xl blur opacity-20 group-hover:opacity-40 transition duration-500"></div>
+                    <div className="absolute -inset-0.5 bg-brand-lightGrey rounded-full blur opacity-50 group-hover:opacity-100 transition duration-500"></div>
                     <form onSubmit={handleSubmit} className="relative w-full">
                         <textarea
                             value={input}
@@ -328,13 +327,13 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                             }}
                             placeholder={!pdfData ? "Upload sources to unlock full potential..." : "Ask me anything about your sources..."}
                             rows={1}
-                            className="w-full bg-brand-surface/80 backdrop-blur-md text-brand-teal placeholder-brand-grey/70 border border-brand-lightGrey rounded-xl py-3.5 pl-5 pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all shadow-inner resize-none overflow-hidden"
+                            className="w-full bg-brand-surface text-brand-teal placeholder-brand-grey/70 border border-brand-lightGrey rounded-full py-3.5 pl-6 pr-14 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all resize-none overflow-hidden"
                             disabled={isLoading || isMindMapLoading}
                         />
                         <button
                             type="submit"
                             disabled={!input.trim() || isLoading || isMindMapLoading}
-                            className="absolute right-2 top-2 p-2 bg-gradient-to-br from-brand-primary to-brand-secondary text-white rounded-xl disabled:opacity-20 transition-all transform hover:scale-105 active:scale-95 shadow-lg shadow-brand-primary/40"
+                            className="absolute right-2 top-2 p-2 bg-brand-primary text-white rounded-full disabled:opacity-30 transition-all transform hover:scale-105 active:scale-95 shadow-sm"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                                 <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-8.707l-3-3a1 1 0 00-1.414 1.414L10.586 9H7a1 1 0 100 2h3.586l-1.293 1.293a1 1 0 101.414 1.414l3-3a1 1 0 000-1.414z" clipRule="evenodd" />

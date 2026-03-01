@@ -83,21 +83,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
           <div className="flex bg-brand-bg/50 p-2 mx-6 mt-6 rounded-2xl border border-brand-lightGrey/30">
             <button
               onClick={() => setIsLogin(true)}
-              className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${
-                isLogin
+              className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${isLogin
                   ? 'bg-white text-brand-teal shadow-sm ring-1 ring-brand-teal/20 dark:ring-zinc-700/50'
                   : 'text-brand-grey hover:text-brand-teal'
-              }`}
+                }`}
             >
               Log In
             </button>
             <button
               onClick={() => setIsLogin(false)}
-              className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${
-                !isLogin
+              className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${!isLogin
                   ? 'bg-white text-brand-teal shadow-sm ring-1 ring-brand-teal/20 dark:ring-zinc-700/50'
                   : 'text-brand-grey hover:text-brand-teal'
-              }`}
+                }`}
             >
               Sign Up
             </button>
@@ -138,7 +136,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-brand-bg border-2 border-transparent focus:border-brand-teal dark:focus:border-zinc-600 focus:ring-0 outline-none transition-all dark:text-brand-teal text-sm placeholder:text-brand-grey/60 dark:placeholder:text-zinc-500"
+                  className="w-full px-5 py-3.5 rounded-full bg-brand-surface border border-brand-lightGrey focus:border-brand-primary dark:focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/20 outline-none transition-all dark:text-brand-teal text-sm placeholder:text-brand-grey/60 shadow-sm"
                   placeholder="Enter your email"
                 />
               </div>
@@ -150,7 +148,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full px-4 py-3 rounded-xl bg-brand-bg border-2 border-transparent focus:border-brand-teal dark:focus:border-zinc-600 focus:ring-0 outline-none transition-all dark:text-brand-teal text-sm placeholder:text-brand-grey/60 dark:placeholder:text-zinc-500"
+                  className="w-full px-5 py-3.5 rounded-full bg-brand-surface border border-brand-lightGrey focus:border-brand-primary dark:focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/20 outline-none transition-all dark:text-brand-teal text-sm placeholder:text-brand-grey/60 shadow-sm"
                   placeholder="Enter your password"
                 />
               </div>
@@ -167,7 +165,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-4 bg-gradient-to-r from-brand-teal to-brand-primary hover:from-brand-teal/90 hover:to-brand-primary/90 text-brand-teal rounded-xl font-bold shadow-lg shadow-brand-teal/25 hover:shadow-xl hover:shadow-brand-teal/30 transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-3 mt-8 group"
+                className="w-full py-4 bg-brand-primary hover:bg-brand-primary/90 text-white rounded-full font-bold shadow-sm transition-all duration-200 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center gap-3 mt-8 group border border-brand-lightGrey/50"
               >
                 {loading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />

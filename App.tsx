@@ -317,7 +317,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               }
               setIsBrainstormModalOpen(true);
             }}
-            className="hidden sm:block px-5 py-2 text-xs font-bold tracking-wider text-white bg-gradient-to-r from-brand-primary to-brand-secondary hover:from-indigo-500 hover:to-violet-500 rounded-xl transition-all shadow-lg shadow-brand-primary/25 border border-brand-lightGrey hover:-translate-y-0.5"
+            className="hidden sm:block px-5 py-2 text-xs font-bold tracking-wider text-white bg-brand-primary hover:bg-brand-primary/90 rounded-full transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5"
           >
             BRAINSTORM
           </button>
@@ -405,7 +405,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 />
                 <button
                   onClick={() => setIsSidebarOpen(false)}
-                  className="p-3 bg-brand-surface border-t border-brand-lightGrey dark:border-brand-lightGrey text-xs font-bold text-center hover:bg-brand-lightGrey/50 dark:hover:bg-brand-lightGrey/50 transition-colors"
+                  className="p-3 bg-brand-surface border-t border-brand-lightGrey text-xs font-bold text-center hover:bg-brand-lightGrey/50 transition-colors"
                 >
                   Close Assistant
                 </button>
@@ -414,10 +414,9 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
           </div>
         ) : (
           // Desktop: 3-Window Workspace
-          <div className="flex-1 flex overflow-hidden w-full">
+          <div className="flex-1 flex overflow-hidden w-full p-2 gap-2">
             {/* 1. Preview Panel (Left) */}
-            <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface shadow-[4px_0_24px_rgba(0,0,0,0.2)] z-10 relative">
-              <div className="absolute inset-y-0 right-0 w-[1px] bg-gradient-to-b from-transparent via-white/5 to-transparent"></div>
+            <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface border border-brand-lightGrey/60 rounded-3xl overflow-hidden shadow-sm z-10 relative">
               <WorkspaceRenderer
                 activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
                 onToggleHighlight={handleToggleHighlight}
@@ -426,12 +425,12 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
             {/* Splitter 1 */}
             <div
-              className="w-1.5 bg-brand-lightGrey hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
+              className="w-1.5 hover:bg-brand-lightGrey/50 rounded-full cursor-col-resize z-50 transition-colors flex-shrink-0"
               onMouseDown={(e) => startResizing(e, 'left')}
             />
 
             {/* 2. Chat Panel (Center) */}
-            <div className="flex-1 flex flex-col min-w-0 bg-brand-bg">
+            <div className="flex-1 flex flex-col min-w-0 bg-brand-surface border border-brand-lightGrey/60 rounded-3xl overflow-hidden shadow-sm">
               <ChatInterface
                 onNewChat={actions.startNewChat}
                 onReferenceClick={handleReferenceClick}
@@ -444,12 +443,12 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
             {/* Splitter 2 */}
             <div
-              className="w-1.5 bg-brand-lightGrey hover:bg-brand-primary/40 cursor-col-resize z-50 transition-colors flex-shrink-0"
+              className="w-1.5 hover:bg-brand-lightGrey/50 rounded-full cursor-col-resize z-50 transition-colors flex-shrink-0"
               onMouseDown={(e) => startResizing(e, 'right')}
             />
 
             {/* 3. Extras Panel (Right) */}
-            <div style={{ width: rightPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0">
+            <div style={{ width: rightPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface border border-brand-lightGrey/60 rounded-3xl overflow-hidden shadow-sm">
               <ExtrasPanel onReferenceClick={handleReferenceClick} />
             </div>
           </div>

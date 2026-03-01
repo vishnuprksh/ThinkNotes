@@ -140,8 +140,8 @@ export const VaultPage: React.FC<VaultPageProps> = ({
             : "grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12";
 
         const buttonClass = isSmall
-            ? "group flex items-center gap-2 px-3 py-2 bg-brand-surface border border-brand-lightGrey rounded-lg hover:border-brand-sky transition-colors shadow-sm text-sm"
-            : "group flex flex-col items-center text-center p-6 bg-brand-surface border border-brand-lightGrey rounded-lg hover:border-brand-sky transition-colors shadow-sm";
+            ? "group flex items-center gap-2 px-3 py-2 bg-brand-surface border border-brand-lightGrey rounded-xl hover:border-brand-sky transition-colors shadow-sm text-sm"
+            : "group flex flex-col items-center text-center p-6 bg-brand-surface border border-brand-lightGrey rounded-2xl hover:border-brand-sky transition-colors";
 
         return (
             <div className={gridClass}>
@@ -203,7 +203,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                         <div className="flex justify-center mb-10">
                             <button
                                 onClick={() => actions.enterBrainstormMode('general')}
-                                className="px-6 py-3 text-sm font-semibold text-white bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 rounded-lg transition-all shadow-md flex items-center justify-center gap-2"
+                                className="px-6 py-3 text-sm font-semibold text-white bg-brand-primary hover:bg-brand-primary/90 rounded-full transition-all shadow-sm flex items-center justify-center gap-2"
                             >
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
                                 Do some Brainstorming
@@ -222,7 +222,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
     return (
         <div className="flex flex-col h-full bg-brand-bg transition-colors duration-300 relative overflow-hidden">
             {/* Top bar with quick import buttons */}
-            <div className="p-4 border-b border-brand-lightGrey bg-brand-surface/50 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="p-4 bg-brand-bg flex flex-col md:flex-row items-center justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold text-brand-teal mb-1">Vault</h1>
                     <p className="text-xs text-brand-grey">Manage your past sessions, or create a new one.</p>
@@ -408,7 +408,7 @@ const GroupSection = ({
                                 key={session.id}
                                 onContextMenu={(e) => onContextMenu(e, session.id)}
                                 onClick={() => onSelectSession(session)}
-                                className="group relative rounded-xl border border-brand-lightGrey bg-brand-surface hover:border-brand-teal hover:shadow-md transition-all overflow-hidden cursor-pointer flex flex-col h-full"
+                                className="group relative rounded-2xl border border-brand-lightGrey bg-brand-surface hover:border-brand-teal hover:shadow-sm transition-all overflow-hidden cursor-pointer flex flex-col h-full"
                             >
                                 <div className="p-4 flex-1">
                                     <div className="flex items-start justify-between gap-2">
@@ -423,7 +423,7 @@ const GroupSection = ({
                                         </div>
                                     </div>
                                 </div>
-                                <div className="bg-brand-bg/50 p-3 mt-auto border-t border-brand-lightGrey/50 flex items-center justify-between text-[10px] text-brand-grey">
+                                <div className="bg-brand-surface p-3 mt-auto border-t border-brand-lightGrey flex items-center justify-between text-[10px] text-brand-grey">
                                     <span>{new Date(session.updatedAt).toLocaleDateString()}</span>
                                     <div className="flex items-center gap-2">
                                         <span>{new Date(session.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>

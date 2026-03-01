@@ -173,9 +173,9 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                     (pdfData && mindMap.length === 0 && !isMindMapLoading) ? (
                         <div className="flex flex-col items-center justify-center h-full px-6 py-12 text-center bg-transparent">
                             <div className="relative w-24 h-24 mb-8">
-                                <div className="absolute inset-0 bg-brand-primary/20 rounded-full blur-2xl animate-pulse-glow"></div>
-                                <div className="relative w-full h-full bg-brand-bg border border-brand-lightGrey dark:border-brand-lightGrey rounded-2xl flex items-center justify-center text-brand-teal shadow-xl overflow-hidden">
-                                    <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/30 to-brand-secondary/30 opacity-60"></div>
+                                <div className="absolute inset-0 bg-brand-primary/10 rounded-full blur-2xl animate-pulse-glow"></div>
+                                <div className="relative w-full h-full bg-brand-bg border border-brand-lightGrey rounded-3xl flex items-center justify-center text-brand-teal shadow-sm overflow-hidden">
+                                    <div className="absolute inset-0 bg-gradient-to-br from-brand-primary/10 to-brand-secondary/10 opacity-60"></div>
                                     <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-brand-primary relative z-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                                     </svg>
@@ -190,12 +190,12 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                     onChange={(e) => setPlanGoalInput(e.target.value)}
                                     placeholder="e.g. Learn the key concepts"
                                     maxLength={120}
-                                    className="w-full bg-brand-surface/80 backdrop-blur-md text-brand-teal placeholder-brand-grey/70 border border-brand-lightGrey dark:border-brand-lightGrey rounded-xl py-3.5 px-5 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all shadow-inner mb-4"
+                                    className="w-full bg-brand-surface text-brand-teal placeholder-brand-grey/70 border border-brand-lightGrey rounded-full py-3.5 px-6 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all mb-4"
                                 />
                                 <button
                                     type="submit"
                                     disabled={!planGoalInput.trim()}
-                                    className="w-full px-6 py-3.5 text-sm font-bold tracking-wide text-white bg-gradient-to-r from-brand-primary to-brand-secondary hover:from-brand-primary hover:to-brand-primary rounded-xl shadow-[0_4px_16px_rgba(129,140,248,0.4)] hover:shadow-[0_4px_24px_rgba(129,140,248,0.6)] transition-all transform hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey dark:border-brand-lightGrey"
+                                    className="w-full px-6 py-3.5 text-sm font-bold tracking-wide text-white bg-brand-primary hover:bg-brand-primary/90 rounded-full shadow-sm transition-all transform hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey"
                                 >
                                     Generate Plan
                                 </button>
@@ -257,8 +257,8 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                 {activeTab === 'summary' && (
                     <div className="h-full overflow-y-auto px-4 py-6 scroll-smooth bg-transparent">
                         <div className="w-full">
-                            <div className="bg-brand-surface/80 backdrop-blur-sm border border-brand-lightGrey rounded-xl p-6 shadow-inner relative overflow-hidden">
-                                <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-brand-primary via-brand-secondary to-brand-accent opacity-50"></div>
+                            <div className="bg-brand-surface border border-brand-lightGrey rounded-3xl p-6 shadow-sm relative overflow-hidden">
+                                <div className="absolute top-0 inset-x-0 h-1 bg-brand-primary opacity-50"></div>
                                 <div className="flex items-center justify-between mb-6 pb-4 border-b border-brand-lightGrey">
                                     <div className="flex items-center gap-2">
                                         <h2 className="text-sm font-bold text-brand-teal uppercase tracking-wider drop-shadow-sm">Summary</h2>
@@ -286,12 +286,12 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
 
             {/* Action Buttons for Plan (if any nodes present) */}
             {activeTab === 'plan' && mindMap.length > 0 && (
-                <div className="p-4 border-t border-brand-lightGrey bg-brand-surface/80 backdrop-blur-xl z-20 sticky bottom-0">
+                <div className="p-4 border-t border-brand-lightGrey bg-brand-surface z-20 sticky bottom-0">
                     <div className="grid grid-cols-2 gap-3">
-                        <button onClick={handleExpand} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-brand-lightGrey bg-brand-surface text-brand-primary text-xs font-bold tracking-wider hover:bg-brand-lightGrey/50 transition-colors shadow-inner">
+                        <button onClick={handleExpand} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-brand-lightGrey bg-brand-surface text-brand-primary text-xs font-bold tracking-wider hover:bg-brand-lightGrey/50 transition-colors shadow-sm">
                             Expand Section
                         </button>
-                        <button onClick={handleProceed} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-brand-primary to-brand-secondary text-white text-xs font-bold tracking-wider hover:from-indigo-500 hover:to-violet-500 transition-all shadow-lg hover:shadow-brand-primary/30 border border-brand-lightGrey dark:border-brand-lightGrey hover:-translate-y-0.5 transform">
+                        <button onClick={handleProceed} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-brand-primary text-white text-xs font-bold tracking-wider hover:bg-brand-primary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform">
                             Proceed Next
                         </button>
                     </div>
