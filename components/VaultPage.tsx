@@ -6,18 +6,10 @@ import { authService } from '../services/auth';
 import { GroupSettingsModal } from './GroupSettingsModal';
 
 interface VaultPageProps {
-    onUploadPDF: () => void;
-    onImportURL: () => void;
-    onImportYoutube: () => void;
-    onCreateNote: () => void;
     onSelectSession: (session: Session) => void;
 }
 
 export const VaultPage: React.FC<VaultPageProps> = ({
-    onUploadPDF,
-    onImportURL,
-    onImportYoutube,
-    onCreateNote,
     onSelectSession
 }) => {
     const user = authService.getCurrentUser();
@@ -133,60 +125,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
         }
     });
 
-    // RENDER IMPORT OPTIONS
-    const renderImportOptions = (isSmall = false) => {
-        const gridClass = isSmall
-            ? "flex flex-wrap gap-2 justify-center"
-            : "grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-12";
-
-        const buttonClass = isSmall
-            ? "group flex items-center gap-2 px-3 py-2 bg-brand-surface border border-brand-lightGrey rounded-xl hover:border-brand-sky transition-colors shadow-sm text-sm"
-            : "group flex flex-col items-center text-center p-6 bg-brand-surface border border-brand-lightGrey rounded-2xl hover:border-brand-sky transition-colors";
-
-        return (
-            <div className={gridClass}>
-                <button onClick={onCreateNote} className={buttonClass}>
-                    <div className={`${isSmall ? '' : 'mb-4'} text-brand-teal group-hover:text-brand-sky transition-colors`}>
-                        <svg xmlns="http://www.w3.org/2000/svg" className={isSmall ? 'h-4 w-4' : 'h-8 w-8'} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                    </div>
-                    <div className={isSmall ? "text-left" : ""}>
-                        <h3 className="font-medium text-brand-teal">Note</h3>
-                        {!isSmall && <p className="text-sm text-brand-grey mt-1">Start writing from scratch.</p>}
-                    </div>
-                </button>
-
-                <button onClick={onUploadPDF} className={buttonClass}>
-                    <div className={`${isSmall ? '' : 'mb-4'} text-brand-teal group-hover:text-brand-sky transition-colors`}>
-                        <svg xmlns="http://www.w3.org/2000/svg" className={isSmall ? 'h-4 w-4' : 'h-8 w-8'} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                    </div>
-                    <div className={isSmall ? "text-left" : ""}>
-                        <h3 className="font-medium text-brand-teal">PDF</h3>
-                        {!isSmall && <p className="text-sm text-brand-grey mt-1">Analyze research papers.</p>}
-                    </div>
-                </button>
-
-                <button onClick={onImportURL} className={buttonClass}>
-                    <div className={`${isSmall ? '' : 'mb-4'} text-brand-teal group-hover:text-brand-sky transition-colors`}>
-                        <svg xmlns="http://www.w3.org/2000/svg" className={isSmall ? 'h-4 w-4' : 'h-8 w-8'} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" /></svg>
-                    </div>
-                    <div className={isSmall ? "text-left" : ""}>
-                        <h3 className="font-medium text-brand-teal">Article</h3>
-                        {!isSmall && <p className="text-sm text-brand-grey mt-1">Summarize web articles.</p>}
-                    </div>
-                </button>
-
-                <button onClick={onImportYoutube} className={buttonClass}>
-                    <div className={`${isSmall ? '' : 'mb-4'} text-brand-teal group-hover:text-brand-sky transition-colors`}>
-                        <svg xmlns="http://www.w3.org/2000/svg" className={isSmall ? 'h-4 w-4' : 'h-8 w-8'} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path fillRule="evenodd" d="M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 01-1.043 3.296 3.745 3.745 0 01-3.296 1.043A3.745 3.745 0 0112 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 01-3.296-1.043 3.745 3.745 0 01-1.043-3.296A3.745 3.745 0 013 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 011.043-3.296 3.746 3.746 0 013.296-1.043A3.746 3.746 0 0112 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 013.296 1.043 3.746 3.746 0 011.043 3.296A3.745 3.745 0 0121 12z" clipRule="evenodd" /></svg>
-                    </div>
-                    <div className={isSmall ? "text-left" : ""}>
-                        <h3 className="font-medium text-brand-teal">Video</h3>
-                        {!isSmall && <p className="text-sm text-brand-grey mt-1">Analyze YouTube videos.</p>}
-                    </div>
-                </button>
-            </div>
-        );
-    };
+    // RENDER IMPORT OPTIONS REMOVED
 
     // RENDER EMPTY STATE (NO SESSIONS)
     if (!loading && sessions.length === 0) {
@@ -211,8 +150,6 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                         </div>
                     </div>
 
-                    <h3 className="text-center font-bold text-brand-teal mb-6 tracking-wide uppercase text-sm opacity-50">Create New Session</h3>
-                    {renderImportOptions()}
                 </div>
             </div>
         );
@@ -221,17 +158,6 @@ export const VaultPage: React.FC<VaultPageProps> = ({
     // RENDER VAULT LIST WITH SESSIONS
     return (
         <div className="flex flex-col h-full bg-brand-bg transition-colors duration-300 relative overflow-hidden">
-            {/* Top bar with quick import buttons */}
-            <div className="p-4 bg-brand-bg flex flex-col md:flex-row items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-brand-teal mb-1">Vault</h1>
-                    <p className="text-xs text-brand-grey">Manage your past sessions, or create a new one.</p>
-                </div>
-                <div>
-                    {renderImportOptions(true)}
-                </div>
-            </div>
-
             {/* Content / Vault List */}
             <div className="flex-1 overflow-y-auto p-4 md:p-8">
                 <div className="max-w-6xl mx-auto">
