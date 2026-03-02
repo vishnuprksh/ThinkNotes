@@ -177,8 +177,13 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
   const handleReferenceClick = (page: number, snippet?: string) => {
     actions.setCurrentPage(page);
-    setHighlightText(snippet);
-    setHighlightPage(page);
+    if (snippet) {
+      setHighlightText(snippet);
+      setHighlightPage(page);
+    } else {
+      setHighlightText(undefined);
+      setHighlightPage(undefined);
+    }
     if (session.viewMode === 'brainstorm' && session.allSessions[page - 1]) {
       actions.setBrainstormFocusedId(session.allSessions[page - 1].id);
     }
