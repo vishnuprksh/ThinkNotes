@@ -71,7 +71,23 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
     const el = pageRefs.current[currentPage];
     if (el && viewerContainerRef.current) {
         isProgrammaticScrolling.current = true;
-        el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        
+        // If we have an active highlight text, we want to try to scroll to it within the page
+        if (activeHighlight?.text) {
+          // We'll use a data attribute or a class to find the highlight element
+          // The PDFPage component needs to be updated to add this
+          setTimeout(() => {
+            const highlightEl = el.querySelector(`[data-highlight-text="${encodeURIComponent(activeHighlight.text)}"]`);
+            if (highlightEl) {
+                highlightEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                el.scrollIntoView({ behavior: 'auto', block: 'start' });
+            }
+          }, 100);
+        } else {
+          el.scrollIntoView({ behavior: 'auto', block: 'start' });
+        }
+        
         lastScrolledPageRef.current = currentPage;
         
         setTimeout(() => {

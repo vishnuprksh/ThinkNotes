@@ -259,6 +259,7 @@ export const PDFPage = React.memo(({
                             const width = Math.abs(viewRect[2] - viewRect[0]);
                             const height = Math.abs(viewRect[3] - viewRect[1]);
 
+                            const isActive = targetText === activeHighlight;
                             const bgColor = type === 'saved' ? 'rgba(254, 243, 199, 0.4)' : 'rgba(59, 130, 246, 0.2)';
                             
                             newHighlights.push({
@@ -266,7 +267,10 @@ export const PDFPage = React.memo(({
                                     left: minX, top: minY, width, height,
                                     position: 'absolute', backgroundColor: bgColor,
                                     mixBlendMode: 'multiply', pointerEvents: 'none',
-                                    zIndex: isActive ? 10 : 5
+                                    zIndex: isActive ? 10 : 5,
+                                    boxShadow: isActive ? '0 0 8px rgba(59, 130, 246, 0.5)' : 'none',
+                                    borderRadius: '2px',
+                                    transition: 'all 0.3s ease'
                                 },
                                 isStart: i === startItemIdx,
                                 type, text: targetText, buttonLabel
@@ -315,7 +319,12 @@ export const PDFPage = React.memo(({
             
             <div className="absolute inset-0 pointer-events-none z-10">
                 {highlights.map((h, i) => (
-                    <div key={i} style={h.style}>
+                    <div 
+                        key={i} 
+                        style={h.style}
+                        data-highlight-text={h.type === 'active' ? encodeURIComponent(h.text) : undefined}
+                        className={h.type === 'active' ? 'active-highlight-box' : ''}
+                    >
                         {h.isStart && (
                             <button 
                                 onClick={(e) => {

@@ -34,10 +34,22 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
         if (containerRef.current) {
             const pageEl = document.getElementById(`html-page-${currentPage}`);
             if (pageEl) {
-                pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (activeHighlight?.text) {
+                    setTimeout(() => {
+                        // Find the highlight element within this page
+                        const highlightEl = pageEl.querySelector(`[data-highlight-text="${encodeURIComponent(activeHighlight.text)}"]`);
+                        if (highlightEl) {
+                             highlightEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        } else {
+                             pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }
+                    }, 100);
+                } else {
+                    pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
             }
         }
-    }, [currentPage]);
+    }, [currentPage, activeHighlight]);
 
     // Handle Text Selection
     const handleMouseUp = () => {
@@ -116,6 +128,7 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                         return (
                             <span 
                                 key={i} 
+                                data-highlight-text={encodeURIComponent(part)}
                                 className="relative bg-brand-sky/30 border-b-2 border-brand-teal dark:border-indigo-400 mx-0.5"
                             >
                                 {part}
@@ -134,6 +147,7 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                         return (
                             <span 
                                 key={i} 
+                                data-highlight-text={isActive ? encodeURIComponent(part) : undefined}
                                 className={`
                                     rounded px-0.5 cursor-pointer transition-colors
                                     ${isActive ? 'bg-brand-sky/50 ring-2 ring-brand-teal dark:ring-indigo-400' : 'bg-brand-peach/50 dark:bg-emerald-500/30'}
