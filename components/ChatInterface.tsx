@@ -46,7 +46,7 @@ const MarkdownComponents = {
                         if (window.handleReferenceClick) window.handleReferenceClick(pageNum, snippet);
                     }}
                     className="inline-flex items-center justify-center h-5 px-1.5 mx-0.5 text-xs font-semibold bg-brand-primary/20 text-brand-primary rounded border border-brand-primary/30 hover:bg-brand-primary hover:text-white transition-all shadow-[0_0_8px_rgba(129,140,248,0.3)] hover:shadow-[0_0_12px_rgba(129,140,248,0.6)] align-middle select-none transform translate-y-[-1px]"
-                    title={snippet || `Go to page ${pageNum}`}
+                    title={snippet ? `Page ${pageNum}: ${snippet}` : `Go to page ${pageNum}`}
                 >
                     {children}
                 </button>
