@@ -321,13 +321,14 @@ export const useSession = (user: User | null) => {
         }
     }, [pdfData, currentSessionId, user, sessionTitle, messages, savedHighlights, notes, summary, editorContent, mindMap, currentGroupId]);
 
-    const handleSendMessage = useCallback(async (text: string) => {
+    const handleSendMessage = useCallback(async (text: string, mindMapOverride?: MindMapNode[]) => {
         const abortController = new AbortController();
         setCurrentAbortController(abortController);
         const newUserMsg: ChatMessage = { id: Date.now().toString(), role: MessageRole.USER, text: text };
         setMessages(prev => [...prev, newUserMsg]);
         setIsLoading(true);
         setSessionStatus('ready');
+        const activeMindMap = mindMapOverride ?? mindMap;
 
         if (messages.length === 0) {
             setSessionGoal(text);
@@ -375,7 +376,7 @@ export const useSession = (user: User | null) => {
                 await generateResponse(
                     [...messages, newUserMsg],
                     pagesToAnalyze,
-                    mindMap,
+                    activeMindMap,
                     (streamedText) => {
                         setMessages(prev => prev.map(msg => msg.id === responseId ? { ...msg, text: streamedText } : msg));
                     },
@@ -423,10 +424,17 @@ export const useSession = (user: User | null) => {
             });
         };
 
-        setMindMap(prev => updateTree(prev));
+        // Compute the updated tree synchronously so the correct in-progress node
+        // is passed directly to the cloud function — avoids the React async state
+        // batch delay that would otherwise send a stale currentMindMap.
+        const updatedMindMap = updateTree(mindMap);
+        setMindMap(updatedMindMap);
         if (node.pageNumber) setCurrentPage(node.pageNumber);
-        handleSendMessage(`Explain this section in detail: "${node.title}". Focus on pages ${node.pageNumber}${node.pageEnd ? `-${node.pageEnd}` : ''}.`);
-    }, [handleSendMessage]);
+        handleSendMessage(
+            `Explain this section in detail: "${node.title}". Focus on pages ${node.pageNumber}${node.pageEnd ? `-${node.pageEnd}` : ''}.`,
+            updatedMindMap
+        );
+    }, [handleSendMessage, mindMap]);
 
     const handleExpandMindMapNode = useCallback(async (node: MindMapNode) => {
         if (!pdfData) return;
