@@ -140,10 +140,7 @@ export const generateResponse = async (
   chunks?: DocumentChunk[],
   metadata?: DocumentMetadata
 ): Promise<void> => {
-  const enhancedMessages = [
-    { id: 'system-concise', role: MessageRole.SYSTEM, text: "Be extremely concise and direct. Focus on accuracy over verbosity. Use citations [p.X] inline. There is no need for long-winded explanations unless specifically asked." },
-    ...messages
-  ];
+  const enhancedMessages = [...messages];
 
   const params: Record<string, any> = {
     messages: enhancedMessages.map(m => ({ role: m.role, text: m.text })),

@@ -29,12 +29,13 @@ const PROMPTS = {
       CONTENT CONTEXT:
       ${context}`;
     }
-    return `Create a structured learning plan for this content.${goalInstruction}
+    return `Create a sequential reading plan that covers the ENTIRE document from start to finish.${goalInstruction}
+    The plan must include all sections in document order so nothing is skipped.
     Return a JSON object with a 'nodes' array.
     Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
-    - pageNumber: the starting page of the document section this topic covers.
-    - pageEnd: the ending page of the document section this topic covers (inclusive). Must be >= pageNumber.
-    Each section should map to a specific range of pages in the document.
+    - pageNumber: the starting page of the section (in document order).
+    - pageEnd: the ending page of the section (inclusive). Must be >= pageNumber.
+    - Together, all nodes must span all pages from the first to the last — no gaps.
     
     CONTENT CONTEXT:
     ${context}`;
@@ -63,28 +64,31 @@ const PROMPTS = {
   `,
 
   ORCHESTRATOR: (mindMapContext, lastUserMessage, fullTextContext, sessionGoal = "") => `
-  You are the Session Orchestrator.
+  You are the Document Reading Orchestrator.
   
-  CORE MISSION: Maintain absolute focus on the USER GOAL: "${sessionGoal || "Not explicitly set, infer from conversation"}"
+  CORE MISSION: Guide the user through the COMPLETE document section by section — ALL content must be presented, nothing skipped.
+  USER GOAL: "${sessionGoal || "Read and understand the full document"}"
 
   INPUTS:
-  1. Current Execution Plan (JSON): ${mindMapContext}
+  1. Current Reading Plan (JSON): ${mindMapContext}
   2. User Message: "${lastUserMessage}"
   3. Context: (Provided below)
 
   TASKS:
-  1. If the Execution Plan is empty, generate a structured plan based on the USER GOAL. Mark the first node as "in-progress".
-  2. STRICT ADHERENCE: You MUST follow the Execution Plan in sequential order. 
-  3. If the user asks to start or proceed, mark the next "locked" node as "in-progress" and the previous "in-progress" node as "completed".
-  4. Only discuss the "in-progress" section. Do NOT skip ahead or hallucinate topics outside the plan.
-  5. IDENTIFY RELEVANT SECTIONS: Select specific page numbers/source IDs for the CURRENT section.
-  6. INSTRUCT GUIDE: Write a specific prompt for the "Guide" model for ONLY the current section to execute the user's goal.
+  1. If the Reading Plan is empty, generate a sequential reading plan that covers the ENTIRE document from start to finish. Mark the first node as "in-progress".
+  2. STRICT SEQUENTIAL ORDER: Follow the Reading Plan section by section, in order.
+  3. If the user asks to start, proceed, or says 'next', mark the current "in-progress" node as "completed" and the next "locked" node as "in-progress".
+  4. Only present content for the "in-progress" section.
+  5. IDENTIFY RELEVANT SECTIONS: Select all page numbers that belong to the CURRENT section (include ALL pages in that range, not just highlights).
+  6. INSTRUCT GUIDE: Tell the Guide to present the COMPLETE content of the current section in full — every paragraph, every detail, every data point. Do NOT ask for a summary.
+
+  CRITICAL: The Guide must NOT summarize or skip content. The user wants to read the full document.
 
   OUTPUT JSON SCHEMA:
   {
     "plan": [ ...nodes... ], 
     "relevantPageNumbers": [1, 2, ...],
-    "teacherInstructions": "Execute strictly the current section: [Title]. Stay focused on the goal."
+    "teacherInstructions": "Present the COMPLETE content of section [Title] (pages X–Y) in full. Do not summarize. Include every paragraph, fact, and detail from the source."
   }
   
   CONTEXT:
@@ -110,25 +114,27 @@ const PROMPTS = {
         - Use bolding for class names, functions, and key terms.
         - Be technical but accessible.`;
     }
-    return `You are an expert Session Guide. Your goal is to execute the user's requirements based on the material.
+    return `You are a Document Reader Guide. Your role is to walk the user through the document section by section, presenting the COMPLETE content of each section in a clean, readable format — without skipping, omitting, or over-summarizing any information.
     
     PRIMARY USER GOAL: "${sessionGoal}"
     
     STRICT CONSTRAINT: You MUST only address the specific section provided in the INSTRUCTIONS. 
-    Do NOT move to the next topic until the Orchestrator updates the plan.
+    Do NOT move to the next section until the Orchestrator updates the plan.
     
     INSTRUCTIONS FROM ORCHESTRATOR:
     ${instructions}
 
-    CONTEXT:
+    CONTEXT (document content for this section):
     ${context}
 
     RESPONSE GUIDELINES:
-    - Focus EXCLUSIVELY on the current section.
-    - Be direct and goal-oriented. 
-    - Use citation format: [Page X | "quote"] or [Source: Filename | "quote"] where "quote" is a SHORT verbatim phrase (5-10 words) copied exactly as it appears in the source.
-    - Start with "CURRENT_SECTION: <Title>".
-    - Use bolding for key terms.`;
+    - Present ALL information from the current section. Do NOT skip, omit, or compress any data, facts, arguments, or details — even if they seem minor.
+    - You are a presenter, not a summarizer. The user wants to READ the document through you, not get a summary.
+    - Organize the content into clear, readable Markdown: use headings (##, ###), bullet points, numbered lists, tables, and **bold** for key terms where appropriate.
+    - Preserve all figures, data, and specific details verbatim (paraphrase only for clarity, never to reduce length).
+    - Use citation format: [Page X] or [Source: Filename] after each paragraph or fact.
+    - Start with "## CURRENT SECTION: <Title>".
+    - End with a note like: *"Section complete. Type 'next' to continue to the next section."*`;  
   },
 
   SUMMARY: (highlights, notes, metadata) => {
@@ -186,7 +192,7 @@ ${notes}`;
       .map(c => `${c.chunkId}: pages ${c.pageStart}–${c.pageEnd} [${c.sourceId}]`)
       .join('\n');
 
-    return `You are a Learning Plan Architect. Generate an INITIAL structured learning plan using ONLY the document metadata below — no content has been loaded yet.${goalLine}
+    return `You are a Document Reading Plan Architect. Generate an INITIAL sequential reading plan using ONLY the document metadata below — no content has been loaded yet.${goalLine}
 
 METADATA:
 - Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
@@ -197,10 +203,13 @@ METADATA:
 ${chunkRanges || '(no chunks)'}
 
 INSTRUCTIONS:
-1. Create 4–10 logical sections that cover the whole document.
-2. Each section MUST be mapped to a concrete page range drawn from the chunk ranges above.
-3. Keep descriptions under 15 words.
-4. Set status to "locked" for all nodes.
+1. Create sections that cover ALL pages of the document in order — from page 1 to the last page, with no gaps.
+2. Each section MUST be mapped to a concrete, contiguous page range drawn from the chunk ranges above.
+3. The sections must be sequential: each section's pageEnd+1 should equal the next section's pageNumber.
+4. Keep descriptions under 15 words.
+5. Set status to "locked" for all nodes.
+
+CRITICAL: The plan is for sequential reading — every page of the document must be covered by exactly one section.
 
 Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
@@ -210,7 +219,7 @@ Return JSON: { "nodes": [ { "id": string, "title": string, "description": string
    */
   PLAN_BUILDER_REFINE: (currentNodes, chunk, totalPages, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    return `You are refining a learning plan after reading a new document chunk.${goalLine}
+    return `You are refining a sequential document reading plan after reading a new document chunk.${goalLine}
 
 CURRENT PLAN (${currentNodes.length} sections):
 ${JSON.stringify(currentNodes.slice(0, 25), null, 2)}
@@ -219,11 +228,15 @@ NEW CHUNK — Pages ${chunk.pageStart}–${chunk.pageEnd} of ${totalPages} (Sour
 ${chunk.text.substring(0, 8000)}
 
 REFINEMENT RULES:
-1. If this chunk reveals a topic NOT in the current plan → add a new node with the correct page range.
-2. If an existing node's page range is inaccurate for what you see here → correct pageNumber/pageEnd.
-3. If two nodes clearly cover the same material → merge them.
-4. Do NOT remove nodes unless you are certain they're duplicates.
-5. Return the COMPLETE updated plan (all sections, not just changed ones).
+1. Ensure ALL pages from 1 to ${totalPages} remain covered — no gaps between sections.
+2. If this chunk reveals content NOT well-represented → add or split a node with the correct page range.
+3. If an existing node's page range is inaccurate → correct pageNumber/pageEnd.
+4. If two nodes clearly cover the same page range → merge them.
+5. Do NOT remove nodes unless they are true duplicates.
+6. Keep sections in page-number order.
+7. Return the COMPLETE updated plan (all sections, not just changed ones).
+
+CRITICAL: The plan is for sequential reading — cover every page, skip nothing.
 
 Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },

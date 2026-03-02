@@ -3,6 +3,20 @@ import { ref, getBytes } from "firebase/storage";
 import { db, auth, storage } from "./firebase";
 import { Session } from "../types";
 
+/** Recursively remove keys whose value is `undefined` (Firestore rejects them). */
+const stripUndefined = (obj: any): any => {
+  if (obj === null || obj === undefined) return null;
+  if (Array.isArray(obj)) return obj.map(stripUndefined);
+  if (typeof obj === 'object' && !(obj instanceof ArrayBuffer)) {
+    const clean: any = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (v !== undefined) clean[k] = stripUndefined(v);
+    }
+    return clean;
+  }
+  return obj;
+};
+
 export const sessionService = {
   saveSession: async (session: Session): Promise<void> => {
     try {
@@ -50,7 +64,12 @@ export const sessionService = {
             sessionToStore.mindMap = session.mindMap;
         }
 
-        await setDoc(sessionRef, sessionToStore, { merge: true });
+        if (session.sessionGoal !== undefined) {
+            sessionToStore.sessionGoal = session.sessionGoal;
+        }
+
+        // Strip any remaining undefined values – Firestore rejects them
+        await setDoc(sessionRef, stripUndefined(sessionToStore), { merge: true });
     } catch (e: any) {
         if (e.code !== 'permission-denied') {
             console.error("Firestore save failed:", e);
