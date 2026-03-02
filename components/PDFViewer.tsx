@@ -63,38 +63,49 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
     loadPdf();
   }, [fileData]);
 
+  // Effect 1: scroll to the correct page when currentPage changes
   useEffect(() => {
-    if (currentPage === lastScrolledPageRef.current) {
-        return;
-    }
+    if (currentPage === lastScrolledPageRef.current) return;
 
     const el = pageRefs.current[currentPage];
     if (el && viewerContainerRef.current) {
         isProgrammaticScrolling.current = true;
-        
-        // If we have an active highlight text, we want to try to scroll to it within the page
-        if (activeHighlight?.text) {
-          // We'll use a data attribute or a class to find the highlight element
-          // The PDFPage component needs to be updated to add this
-          setTimeout(() => {
-            const highlightEl = el.querySelector(`[data-highlight-text="${encodeURIComponent(activeHighlight.text)}"]`);
-            if (highlightEl) {
-                highlightEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } else {
-                el.scrollIntoView({ behavior: 'auto', block: 'start' });
-            }
-          }, 100);
-        } else {
-          el.scrollIntoView({ behavior: 'auto', block: 'start' });
-        }
-        
+        el.scrollIntoView({ behavior: 'auto', block: 'start' });
         lastScrolledPageRef.current = currentPage;
-        
-        setTimeout(() => {
-            isProgrammaticScrolling.current = false;
-        }, 300);
+        setTimeout(() => { isProgrammaticScrolling.current = false; }, 300);
     }
   }, [currentPage]);
+
+  // Effect 2: when activeHighlight changes, scroll to the highlighted text within its page.
+  // PDF rendering is async, so we retry until the highlight box appears in the DOM.
+  useEffect(() => {
+    if (!activeHighlight?.text) return;
+
+    const el = pageRefs.current[activeHighlight.page];
+    if (!el) return;
+
+    isProgrammaticScrolling.current = true;
+
+    // Ensure the page is visible first
+    el.scrollIntoView({ behavior: 'auto', block: 'start' });
+    lastScrolledPageRef.current = activeHighlight.page;
+
+    let attempts = 0;
+    const tryScrollToHighlight = () => {
+      const highlightEl = el.querySelector('.active-highlight-box');
+      if (highlightEl) {
+        highlightEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        isProgrammaticScrolling.current = false;
+      } else if (attempts < 25) {
+        attempts++;
+        setTimeout(tryScrollToHighlight, 200);
+      } else {
+        // Highlight element never appeared – just stay on the page
+        isProgrammaticScrolling.current = false;
+      }
+    };
+    setTimeout(tryScrollToHighlight, 150);
+  }, [activeHighlight]);
 
   const handlePageVisible = useCallback((pageNum: number) => {
       if (isProgrammaticScrolling.current) return;

@@ -268,9 +268,10 @@ export const PDFPage = React.memo(({
                                     position: 'absolute', backgroundColor: bgColor,
                                     mixBlendMode: 'multiply', pointerEvents: 'none',
                                     zIndex: isActive ? 10 : 5,
-                                    boxShadow: isActive ? '0 0 8px rgba(59, 130, 246, 0.5)' : 'none',
+                                    boxShadow: isActive ? '0 0 12px rgba(59, 130, 246, 0.7)' : 'none',
                                     borderRadius: '2px',
-                                    transition: 'all 0.3s ease'
+                                    transition: 'all 0.3s ease',
+                                    animation: isActive ? 'pulse-highlight 2s infinite' : 'none'
                                 },
                                 isStart: i === startItemIdx,
                                 type, text: targetText, buttonLabel
