@@ -4,7 +4,7 @@ import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, 
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
 import { storageService } from '../services/storage';
-import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode, generateMindMap, generateSessionTitle } from '../services/aiService';
+import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode, generateMindMap, generateSessionTitle } from '../services/geminiService';
 import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF, downloadOriginalPDF } from '../services/pdfService';
 import { scrapeUrl, scrapeYoutubeVideo } from '../services/urlService';
 
@@ -146,13 +146,10 @@ export const useSession = (user: User | null) => {
         setIsMindMapLoading(true);
         setSessionGoal(goal);
         try {
-            // Prefer the chunk-based buildPlan agent loop when chunks/metadata are available
             const nodes = await generateMindMap(
                 targetData.pages,
                 targetData.sourceType,
-                goal,
-                targetData.metadata,
-                targetData.chunks
+                goal
             );
             setMindMap(nodes);
         } catch (e) {
@@ -375,12 +372,6 @@ export const useSession = (user: User | null) => {
                     pagesToAnalyze = [{ pageNumber: 1, text: textContent }];
                 }
 
-                // Use chunks/metadata for chunk-based agent loop on non-note/brainstorm sources
-                const chunksToUse = (pdfData.sourceType !== 'note' && pdfData.sourceType !== 'brainstorm')
-                    ? pdfData.chunks : undefined;
-                const metadataToUse = (pdfData.sourceType !== 'note' && pdfData.sourceType !== 'brainstorm')
-                    ? pdfData.metadata : undefined;
-
                 await generateResponse(
                     [...messages, newUserMsg],
                     pagesToAnalyze,
@@ -393,9 +384,7 @@ export const useSession = (user: User | null) => {
                     },
                     pdfData.sourceType,
                     messages.length === 0 ? text : sessionGoal,
-                    abortController.signal,
-                    chunksToUse,
-                    metadataToUse
+                    abortController.signal
                 );
             }
         } catch (error) {
@@ -423,6 +412,10 @@ export const useSession = (user: User | null) => {
                 if (n.id === node.id) {
                     return { ...n, status: 'in-progress' };
                 }
+                // Mark previously in-progress nodes as completed
+                if (n.status === 'in-progress') {
+                    return { ...n, status: 'completed', children: n.children ? updateTree(n.children) : [] };
+                }
                 if (n.children && n.children.length > 0) {
                     return { ...n, children: updateTree(n.children) };
                 }
@@ -432,7 +425,7 @@ export const useSession = (user: User | null) => {
 
         setMindMap(prev => updateTree(prev));
         if (node.pageNumber) setCurrentPage(node.pageNumber);
-        handleSendMessage(`Start section: "${node.title}" (Page ${node.pageNumber})`);
+        handleSendMessage(`Explain this section in detail: "${node.title}". Focus on pages ${node.pageNumber}${node.pageEnd ? `-${node.pageEnd}` : ''}.`);
     }, [handleSendMessage]);
 
     const handleExpandMindMapNode = useCallback(async (node: MindMapNode) => {
@@ -579,25 +572,6 @@ export const useSession = (user: User | null) => {
                 });
 
                 data.totalPages = currentCount;
-
-                // Merge chunks from additional documents
-                const extraChunks = otherAssets.flatMap(a => a.chunks || []);
-                if (extraChunks.length > 0) {
-                    data.chunks = [...(data.chunks || []), ...extraChunks];
-                    if (data.metadata) {
-                        const extraEntries = extraChunks.map(c => ({
-                            chunkId: c.id,
-                            pageStart: c.pageStart,
-                            pageEnd: c.pageEnd,
-                            sourceId: c.sourceId,
-                        }));
-                        data.metadata = {
-                            ...data.metadata,
-                            chunkMap: [...(data.metadata.chunkMap || []), ...extraEntries],
-                            documents: data.documents.map(d => ({ id: d.id, name: d.name, type: d.type as string, pageCount: d.pageCount })),
-                        };
-                    }
-                }
             }
 
             data.sourceType = 'pdf';

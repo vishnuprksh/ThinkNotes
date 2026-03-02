@@ -95,10 +95,11 @@ export const generateSessionTitle = async (pages: PDFPageData[]): Promise<string
 
 export const generateMindMap = async (pages: PDFPageData[], sourceType: string = 'pdf', goal?: string): Promise<MindMapNode[]> => {
   const ai = getAIClient();
-  // Sample roughly 20 pages or chunks evenly distributed
-  const step = Math.ceil(pages.length / 20);
-  const contextPages = pages.filter((_, i) => i % step === 0);
-  const context = contextPages.map(p => `--- Source: ${p.sourceId || 'Doc'} Page ${p.pageNumber} ---\n${p.text}`).join('\n\n').substring(0, 30000);
+  // Send ALL pages for comprehensive plan generation
+  const context = pages
+    .map(p => `--- Page ${p.pageNumber} ---\n${p.text}`)
+    .join('\n\n')
+    .substring(0, 500000);
 
   try {
     const response: GenerateContentResponse = await ai.models.generateContent({
@@ -199,12 +200,6 @@ export const expandMindMapNode = async (
   }
 };
 
-// Detect if user message is a navigation command that requires the orchestrator
-const isNavigationCommand = (msg: string) => {
-  const nav = /^\s*(next|proceed|continue|start|begin|go to|move on|section|chapter)/i;
-  return nav.test(msg.trim());
-};
-
 export const generateResponse = async (
   messages: ChatMessage[],
   allPages: PDFPageData[],
@@ -213,16 +208,14 @@ export const generateResponse = async (
   onMindMapUpdate: (nodes: MindMapNode[]) => void,
   sourceType: string = 'pdf',
   sessionGoal: string = "",
-  signal?: AbortSignal,
-  chunks?: any[],
-  metadata?: any
+  signal?: AbortSignal
 ): Promise<void> => {
   const ai = getAIClient();
   const lastUserMessage = messages[messages.length - 1].text;
 
   if (signal?.aborted) return;
 
-  // --- Find current in-progress plan node ---
+  // Find the in-progress plan node
   const findInProgress = (nodes: MindMapNode[]): MindMapNode | null => {
     for (const n of nodes) {
       if (n.status === 'in-progress') return n;
@@ -232,96 +225,27 @@ export const generateResponse = async (
   };
   const inProgressNode = findInProgress(currentMindMap);
 
-  // --- STEP 1: ORCHESTRATOR (skip for follow-ups when plan exists) ---
-  let orchestrationResult: any = {};
+  // Determine relevant pages and instructions based on plan state
+  let relevantPages: PDFPageData[];
+  let instructions: string;
 
-  const needsOrchestrator =
-    currentMindMap.length === 0 ||              // No plan yet
-    isNavigationCommand(lastUserMessage) ||      // User navigating
-    messages.length <= 2;                        // First or second message
-
-  if (needsOrchestrator) {
-    // Build a compact index for the orchestrator — just page numbers + first 200 chars each
-    const compactIndex = allPages
-      .map(p => `[P${p.pageNumber}|${p.sourceId || 'doc'}]: ${p.text.substring(0, 200).replace(/\n/g, ' ')}`)
-      .join('\n')
-      .substring(0, 40000);
-
-    const mindMapContext = JSON.stringify(currentMindMap);
-
-    try {
-      const orchestratorResponse = await retryWithBackoff<GenerateContentResponse>(() => ai.models.generateContent({
-        model: MODEL_CONFIGS.FLASH,
-        contents: PROMPTS.ORCHESTRATOR(mindMapContext, lastUserMessage, compactIndex, sessionGoal),
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              plan: {
-                type: Type.ARRAY,
-                items: {
-                  type: Type.OBJECT,
-                  properties: {
-                    id: { type: Type.STRING },
-                    title: { type: Type.STRING },
-                    description: { type: Type.STRING },
-                    pageNumber: { type: Type.NUMBER },
-                    status: { type: Type.STRING, enum: ['locked', 'unlocked', 'in-progress', 'completed'] }
-                  },
-                  required: ["id", "title", "description", "pageNumber", "status"]
-                }
-              },
-              relevantPageNumbers: { type: Type.ARRAY, items: { type: Type.NUMBER } },
-              teacherInstructions: { type: Type.STRING }
-            },
-            required: ["plan", "relevantPageNumbers", "teacherInstructions"]
-          }
-        }
-      }));
-
-      if (signal?.aborted) return;
-      orchestrationResult = extractJSON(orchestratorResponse.text || "{}");
-
-      if (orchestrationResult?.plan && Array.isArray(orchestrationResult.plan)) {
-        onMindMapUpdate(orchestrationResult.plan);
-      }
-    } catch (e) {
-      console.error("Orchestrator failed:", e);
-      orchestrationResult = {
-        relevantPageNumbers: allPages.slice(0, 5).map(p => p.pageNumber),
-        teacherInstructions: "Answer the user's request based on the document."
-      };
-    }
+  if (inProgressNode) {
+    const pageStart = inProgressNode.pageNumber;
+    const pageEnd = inProgressNode.pageEnd || pageStart + 3;
+    relevantPages = allPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
+    if (relevantPages.length === 0) relevantPages = allPages.slice(0, 5);
+    instructions = `Explain the section "${inProgressNode.title}" (Pages ${pageStart}-${pageEnd}) in thorough detail. Cover every important concept, definition, data point, and finding. Include references to the exact text.`;
   } else {
-    // Fast-path: derive context from the in-progress plan node directly
-    const pageStart = inProgressNode?.pageNumber ?? 1;
-    const pageEnd = (inProgressNode as any)?.pageEnd ?? pageStart + 4;
-    const relevantNums = allPages
-      .filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd)
-      .map(p => p.pageNumber);
-    orchestrationResult = {
-      relevantPageNumbers: relevantNums.length > 0 ? relevantNums : allPages.slice(0, 5).map(p => p.pageNumber),
-      teacherInstructions: inProgressNode
-        ? `Answer the user's question about the current section: "${inProgressNode.title}". Stay focused on pages ${pageStart}-${pageEnd}.`
-        : "Answer the user's request based on the document."
-    };
+    // No specific section - use first pages or keyword search
+    relevantPages = allPages.slice(0, 10);
+    instructions = `Answer the user's question based on the document content. Include page references.`;
   }
 
-  if (signal?.aborted) return;
+  const contextText = relevantPages
+    .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
+    .join('\n\n');
 
-  // --- STEP 2: TEACHER ---
-  const relevantPages = allPages.filter(p =>
-    (orchestrationResult.relevantPageNumbers || []).includes(p.pageNumber)
-  );
-
-  const teacherContextPages = relevantPages.length > 0 ? relevantPages : allPages.slice(0, 5);
-  // Limit context sent to teacher to avoid token bloat
-  const teacherContextText = teacherContextPages
-    .map(p => `--- PAGE ${p.pageNumber} (Source: ${p.sourceId}) ---\n${p.text.substring(0, 3000)}`)
-    .join('\n\n')
-    .substring(0, 50000);
-  const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(orchestrationResult.teacherInstructions, teacherContextText, sourceType, sessionGoal);
+  const systemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
 
   const recentHistory = messages.slice(-6).map(m => ({
     role: (m.role === MessageRole.USER ? 'user' : 'model') as 'user' | 'model',
@@ -329,50 +253,25 @@ export const generateResponse = async (
   }));
 
   try {
-    await retryWithBackoff(async () => {
-      const response = await ai.models.generateContentStream({
-        model: MODEL_CONFIGS.FLASH,
-        contents: [
-          ...recentHistory,
-          { role: 'user', parts: [{ text: `(System: Follow instructions) ${lastUserMessage}` }] }
-        ],
-        config: {
-          systemInstruction: teacherSystemPrompt,
-          temperature: MODEL_CONFIGS.TEACHER_TEMP,
-        },
-      });
+    const response = await ai.models.generateContentStream({
+      model: MODEL_CONFIGS.FLASH,
+      contents: recentHistory,
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: MODEL_CONFIGS.TEACHER_TEMP,
+      },
+    });
 
-      let fullText = "";
-      for await (const chunk of response) {
-        if (signal?.aborted) break;
-        const c = chunk as GenerateContentResponse;
-        fullText += c.text || "";
-        onStream(fullText);
-      }
-    }, 2, 2000, true);
-  } catch (error: any) {
-    if (error.message === "FALLBACK_TO_FLASH") {
-      if (signal?.aborted) return;
-      const response = await ai.models.generateContentStream({
-        model: MODEL_CONFIGS.FLASH,
-        contents: [
-          ...recentHistory,
-          { role: 'user', parts: [{ text: `(System: Follow instructions) ${lastUserMessage}` }] }
-        ],
-        config: { systemInstruction: teacherSystemPrompt },
-      });
-
-      let fullText = "";
-      for await (const chunk of response) {
-        if (signal?.aborted) break;
-        const c = chunk as GenerateContentResponse;
-        fullText += c.text || "";
-        onStream(fullText);
-      }
-    } else {
-      console.error("Teacher generation failed:", error);
-      throw error;
+    let fullText = "";
+    for await (const chunk of response) {
+      if (signal?.aborted) break;
+      const c = chunk as GenerateContentResponse;
+      fullText += c.text || "";
+      onStream(fullText);
     }
+  } catch (error) {
+    console.error("Generation failed:", error);
+    throw error;
   }
 };
 
@@ -380,8 +279,12 @@ export const generateSummary = async (
   pdfData: PDFDocumentData,
   highlights: Array<{ page: number, text: string }>,
   notes: SessionNote[],
-  onUpdate: (text: string) => void
+  editorContent?: string,
+  onUpdate?: (text: string) => void,
+  signal?: AbortSignal,
+  groupDescription?: string
 ): Promise<void> => {
+  if (!onUpdate) return;
   const ai = getAIClient();
 
   const highlightContext = highlights.map(h => `[Page ${h.page}] ${h.text}`).join('\n');

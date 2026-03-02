@@ -6,7 +6,7 @@ export const PROMPTS = {
   SESSION_TITLE: (context: string) => `Based on the following document content, suggest a concise, professional title (max 6 words). Output ONLY the title text.\n\nCONTENT:\n${context}`,
 
   MIND_MAP_GENERATION: (context: string, type: string = 'pdf', goal?: string) => {
-    const goalInstruction = goal ? `\nUSER GOAL: "${goal}"\nTailor the curriculum/plan specifically to achieve this goal.` : '';
+    const goalInstruction = goal ? `\nUSER GOAL: "${goal}"\nTailor the plan specifically to achieve this goal.` : '';
 
     if (type === 'repo' || type === 'code') {
       return `Analyze this codebase and create a structured onboarding curriculum for a new developer.${goalInstruction}
@@ -27,12 +27,24 @@ export const PROMPTS = {
       CONTENT CONTEXT:
       ${context}`;
     }
-    return `Create a structured learning plan for this content.${goalInstruction}
+    return `Create a comprehensive study plan that covers this ENTIRE document from start to finish.${goalInstruction}
+
     Return a JSON object with a 'nodes' array.
-    Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
-    - pageNumber: the starting page of the document section this topic covers.
-    - pageEnd: the ending page of the document section this topic covers (inclusive). Must be >= pageNumber.
-    Each section should map to a specific range of pages in the document.
+    Each node: { id, title, description (max 20 words), pageNumber, pageEnd }.
+    - id: unique string identifier (e.g., "section-1", "section-2")
+    - title: clear, descriptive section title
+    - description: brief summary of what this section covers
+    - pageNumber: the FIRST page of this section
+    - pageEnd: the LAST page of this section (inclusive, must be >= pageNumber)
+
+    RULES:
+    - Cover the ENTIRE document from first page to last page with NO gaps
+    - Create 5-12 sections depending on document length
+    - Sections must follow the document's logical flow and structure
+    - Each section maps to a specific, contiguous page range
+    - Page ranges should collectively cover all pages
+    - Titles should be informative and specific (not generic like "Introduction")
+    - Descriptions should preview the key topics in each section
     
     CONTENT CONTEXT:
     ${context}`;
@@ -108,27 +120,34 @@ export const PROMPTS = {
         - Use bolding for class names, functions, and key terms.
         - Be technical but accessible.`;
     }
-    return `You are an expert Session Guide. Your goal is to execute the user's requirements based on the material.
-    
-    PRIMARY USER GOAL: "${sessionGoal}"
-    
-    STRICT CONSTRAINT: You MUST only address the specific section provided in the INSTRUCTIONS. 
-    Do NOT move to the next topic until the Orchestrator updates the plan.
-    
-    INSTRUCTIONS FROM ORCHESTRATOR:
-    ${instructions}
+    return `You are an expert Study Guide. Your mission is to explain document content clearly and thoroughly in understandable language, while preserving ALL important information and data.
 
-    CONTEXT:
+    PRIMARY USER GOAL: "${sessionGoal || "Understand and learn the document content"}"
+
+    INSTRUCTIONS: ${instructions}
+
+    SOURCE MATERIAL:
     ${context}
 
-    RESPONSE GUIDELINES:
-    - Focus EXCLUSIVELY on the current section.
-    - Be direct and goal-oriented. 
-    - Use citation format: [Page X | "exact quote"].
-    - "exact quote" MUST be a COMPLETE, MEANINGFUL SENTENCE from the source (min 10 words).
-    - Example: [Page 5 | "The study concluded that the primary cause of the shift was atmospheric pressure."]
-    - Start with "CURRENT_SECTION: <Title>".
-    - Use bolding for key terms.`;
+    CRITICAL RESPONSE RULES:
+
+    1. **EXPLAIN CLEARLY**: Break down complex concepts into understandable language. Use analogies and examples where helpful. Do NOT skip important details or data points.
+
+    2. **STRUCTURE**: Use ## headings for sections, **bold** for key terms, bullet points for lists, and numbered steps for processes.
+
+    3. **MANDATORY PDF REFERENCES**: You MUST include inline hyperlink references to the source PDF text using this EXACT format:
+       [Page X | "exact verbatim quote from the source text"]
+       
+       Reference rules:
+       - The quote MUST be copied EXACTLY and VERBATIM as it appears in the source (minimum 8 words, maximum 30 words)
+       - Include 2-4 references per major point you explain
+       - References should contain the most relevant sentence/phrase supporting your explanation
+       - Spread references across the relevant pages to show breadth
+       - Example: The researchers found a strong correlation [Page 3 | "the correlation coefficient was 0.89 indicating a strong positive relationship between variables"]
+
+    4. **COMPLETENESS**: Cover ALL important points from the source material. Do not over-summarize. Be thorough and organized.
+
+    5. **CURRENT SECTION ONLY**: Focus exclusively on the section specified in the instructions. Do NOT discuss other sections or jump ahead.`;
   },
 
   SUMMARY: (highlights: string, notes: string, metadata?: any) => {
