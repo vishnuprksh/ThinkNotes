@@ -1,4 +1,4 @@
-import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session, PDFDocumentData, DocumentChunk, DocumentMetadata } from "../types";
+import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session, PDFDocumentData } from "../types";
 import { APP_CONFIG } from "../config";
 
 export const callAI = async (action: string, params: any): Promise<any> => {
@@ -68,15 +68,8 @@ export const callAIStream = async (
 export const generateMindMap = async (
   pages: PDFPageData[],
   sourceType: string = 'pdf',
-  goal?: string,
-  metadata?: DocumentMetadata,
-  chunks?: DocumentChunk[]
+  goal?: string
 ): Promise<MindMapNode[]> => {
-  // Use the chunk-based buildPlan agent loop when chunks + metadata are available
-  if (metadata && chunks && chunks.length > 0) {
-    return await callAI('buildPlan', { metadata, chunks, sourceType, goal });
-  }
-  // Legacy: sample pages directly
   return await callAI('generateMindMap', { pages, sourceType, goal });
 };
 
@@ -103,31 +96,6 @@ export const filterRelevantFiles = async (files: DocumentAsset[], goal: string):
   return await callAI('filterRelevantFiles', { files, goal });
 };
 
-const pruneRelevantPages = (pages: PDFPageData[], query: string, maxPages: number = 15): PDFPageData[] => {
-  if (pages.length <= maxPages) return pages;
-
-  // Simple heuristic: 
-  // 1. Keep the first page (usually abstract/intro)
-  // 2. Keep pages matching keywords in query
-  // 3. Keep a few pages around the current query? (Actually we don't have current page here easily)
-
-  const keywords = query.toLowerCase().split(/\s+/).filter(w => w.length > 3);
-  const scores = pages.map(page => {
-    let score = 0;
-    if (page.pageNumber === 1) score += 10;
-    keywords.forEach(word => {
-      if (page.text.toLowerCase().includes(word)) score += 5;
-    });
-    return { page, score };
-  });
-
-  return scores
-    .sort((a, b) => b.score - a.score)
-    .slice(0, maxPages)
-    .sort((a, b) => a.page.pageNumber - b.page.pageNumber)
-    .map(s => s.page);
-};
-
 export const generateResponse = async (
   messages: ChatMessage[],
   allPages: PDFPageData[],
@@ -136,28 +104,21 @@ export const generateResponse = async (
   onMindMapUpdate: (nodes: MindMapNode[]) => void,
   sourceType: string = 'pdf',
   sessionGoal: string = '',
-  signal?: AbortSignal,
-  chunks?: DocumentChunk[],
-  metadata?: DocumentMetadata
+  signal?: AbortSignal
 ): Promise<void> => {
-  const enhancedMessages = [...messages];
-
-  const params: Record<string, any> = {
-    messages: enhancedMessages.map(m => ({ role: m.role, text: m.text })),
-    currentMindMap,
-    sourceType,
-    sessionGoal,
-  };
-
-  // Prefer the chunk-based agent loop for new sessions; fall back to allPages for legacy
-  if (chunks && chunks.length > 0 && metadata) {
-    params.chunks = chunks;
-    params.metadata = metadata;
-  } else {
-    params.allPages = pruneRelevantPages(allPages, messages[messages.length - 1]?.text || "");
-  }
-
-  await callAIStream('generateResponse', params, onStream, onMindMapUpdate, signal);
+  await callAIStream(
+    'generateResponse',
+    {
+      messages: messages.map(m => ({ role: m.role, text: m.text })),
+      allPages,
+      currentMindMap,
+      sourceType,
+      sessionGoal,
+    },
+    onStream,
+    onMindMapUpdate,
+    signal
+  );
 };
 
 export const generateSummary = async (

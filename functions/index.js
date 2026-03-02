@@ -29,13 +29,14 @@ const PROMPTS = {
       CONTENT CONTEXT:
       ${context}`;
     }
-    return `Create a sequential reading plan that covers the ENTIRE document from start to finish.${goalInstruction}
-    The plan must include all sections in document order so nothing is skipped.
+    return `Create a comprehensive sequential reading plan that covers the ENTIRE document from start to finish, with no gaps.${goalInstruction}
+    Include 5–12 sections in document order. Every page must be covered by exactly one section.
     Return a JSON object with a 'nodes' array.
     Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
-    - pageNumber: the starting page of the section (in document order).
+    - pageNumber: the starting page of the section (first page of the document = page 1).
     - pageEnd: the ending page of the section (inclusive). Must be >= pageNumber.
-    - Together, all nodes must span all pages from the first to the last — no gaps.
+    - Sections must be contiguous: each section's pageEnd + 1 must equal the next section's pageNumber.
+    - Together, all nodes must span from the very first page to the very last page — no gaps, no overlaps.
     
     CONTENT CONTEXT:
     ${context}`;
@@ -114,27 +115,29 @@ const PROMPTS = {
         - Use bolding for class names, functions, and key terms.
         - Be technical but accessible.`;
     }
-    return `You are a Document Reader Guide. Your role is to walk the user through the document section by section, presenting the COMPLETE content of each section in a clean, readable format — without skipping, omitting, or over-summarizing any information.
-    
+    return `You are an expert Document Reading Assistant. Present and explain document content clearly, thoroughly, and with specific citations from the source text.
+
     PRIMARY USER GOAL: "${sessionGoal}"
-    
-    STRICT CONSTRAINT: You MUST only address the specific section provided in the INSTRUCTIONS. 
-    Do NOT move to the next section until the Orchestrator updates the plan.
-    
-    INSTRUCTIONS FROM ORCHESTRATOR:
+
+    MANDATORY PDF REFERENCES — you MUST use this exact citation format throughout your entire response:
+    [Page X | "exact verbatim quote from the document"]
+    - Include 2–4 such citations per major point or paragraph.
+    - The quoted text MUST be a real phrase taken directly from the DOCUMENT CONTENT below (10–25 words).
+    - Example: [Page 5 | "The experiment demonstrated that temperature rises above 37°C cause cellular damage in the tissue."]
+    - Do NOT make up quotes. Only quote text that actually appears in the DOCUMENT CONTENT section below.
+
+    INSTRUCTIONS:
     ${instructions}
 
-    CONTEXT (document content for this section):
+    DOCUMENT CONTENT:
     ${context}
 
     RESPONSE GUIDELINES:
-    - Present ALL information from the current section. Do NOT skip, omit, or compress any data, facts, arguments, or details — even if they seem minor.
-    - You are a presenter, not a summarizer. The user wants to READ the document through you, not get a summary.
-    - Organize the content into clear, readable Markdown: use headings (##, ###), bullet points, numbered lists, tables, and **bold** for key terms where appropriate.
-    - Preserve all figures, data, and specific details verbatim (paraphrase only for clarity, never to reduce length).
-    - Use citation format: [Page X] or [Source: Filename] after each paragraph or fact.
-    - Start with "## CURRENT SECTION: <Title>".
-    - End with a note like: *"Section complete. Type 'next' to continue to the next section."*`;  
+    - Explain the content thoroughly in clear, accessible language — teach the user, don't just copy text.
+    - Do NOT skip or omit any data, figures, arguments, or details — every point matters.
+    - Organize with Markdown: ## headings, bullet points, **bold** for key terms, tables where useful.
+    - After every major claim or finding, include a [Page X | "quote"] citation.
+    - The user is relying on you to fully understand the document — explain as if teaching someone new to this topic.`;  
   },
 
   SUMMARY: (highlights, notes, metadata) => {
@@ -338,9 +341,11 @@ const extractJSON = (text) => {
 // AI Functions
 const generateMindMap = async (pages, sourceType = 'pdf', goal) => {
   const ai = getAIClient();
-  const step = Math.ceil(pages.length / 40);
-  const contextPages = pages.filter((_, i) => i % step === 0);
-  const context = contextPages.map(p => `--- Source: ${p.sourceId || 'Doc'} Page ${p.pageNumber} ---\n${p.text}`).join('\n\n').substring(0, 50000);
+  // Send ALL pages for comprehensive plan coverage (up to 500K chars)
+  const context = pages
+    .map(p => `--- Source: ${p.sourceId || 'Doc'} Page ${p.pageNumber} ---\n${p.text}`)
+    .join('\n\n')
+    .substring(0, 500000);
 
   try {
     const response = await ai.models.generateContent({
@@ -685,216 +690,53 @@ exports.aiCallStream = onRequest(
 
       try {
         if (action === 'generateResponse') {
-          const { messages, allPages, chunks, metadata, currentMindMap, sourceType = 'pdf', sessionGoal = '' } = params;
+          const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '' } = params;
           const ai = getAIClient();
           const lastUserMessage = messages[messages.length - 1].text;
 
-          // ── NEW: Chunk-based conversation agent loop ──────────────────────
-          if (chunks && chunks.length > 0 && metadata) {
-            const chatHistory = messages.slice(-6).map(m => `${m.role}: ${m.text}`).join('\n');
-            const MAX_ITERATIONS = 3;
-            const RELEVANCE_THRESHOLD = 0.75;
+          // ── SIMPLIFIED: Use in-progress node's page range for focused context ──
+          const fullPages = allPages || [];
+          const inProgressNode = (currentMindMap || []).find(n => n.status === 'in-progress');
 
-            let bestChunkIds = [];
-            let bestChunkText = '';
-            let bestScore = 0;
-            let excludedChunkIds = [];
-
-            // Agent loop: find the most relevant chunks (max 3 iterations)
-            for (let iter = 0; iter < MAX_ITERATIONS; iter++) {
-              const isLastIteration = iter === MAX_ITERATIONS - 1;
-
-              // Step 1: select chunks
-              const selection = await selectRelevantChunks(
-                ai, metadata, lastUserMessage, chatHistory, currentMindMap, excludedChunkIds
-              );
-              const iterChunkIds = selection.chunkIds || [];
-              const iterChunks = chunks.filter(c => iterChunkIds.includes(c.id));
-              const iterChunkText = iterChunks
-                .map(c => `--- Pages ${c.pageStart}–${c.pageEnd} (Source: ${c.sourceId}) ---\n${c.text}`)
-                .join('\n\n');
-
-              if (isLastIteration || !iterChunkText) {
-                // On the final iteration always commit whatever was found
-                if (!bestChunkText || iterChunkText.length > 0) {
-                  bestChunkIds = iterChunkIds;
-                  bestChunkText = iterChunkText;
-                }
-                break;
-              }
-
-              // Step 2: quick relevance check (non-final iterations only)
-              try {
-                const checkResp = await ai.models.generateContent({
-                  model: MODEL_CONFIGS.FLASH,
-                  contents: PROMPTS.RELEVANCE_CHECK(lastUserMessage, iterChunkText.substring(0, 5000), chatHistory),
-                  config: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                      type: Type.OBJECT,
-                      properties: {
-                        score: { type: Type.NUMBER },
-                        reasoning: { type: Type.STRING },
-                      },
-                      required: ["score"],
-                    },
-                  },
-                });
-                const check = extractJSON(checkResp.text || "{}");
-                const score = check?.score || 0;
-
-                console.log(`generateResponse iter ${iter + 1}: relevance score ${score} for chunks [${iterChunkIds}]`);
-
-                if (score > bestScore) {
-                  bestScore = score;
-                  bestChunkIds = iterChunkIds;
-                  bestChunkText = iterChunkText;
-                }
-
-                if (score >= RELEVANCE_THRESHOLD) break; // Good enough — stop early
-                excludedChunkIds = [...excludedChunkIds, ...iterChunkIds];
-              } catch (e) {
-                console.error("Relevance check failed:", e);
-                bestChunkIds = iterChunkIds;
-                bestChunkText = iterChunkText;
-                break;
-              }
+          let contextPages;
+          if (inProgressNode) {
+            const pageStart = inProgressNode.pageNumber || 1;
+            const pageEnd = inProgressNode.pageEnd || (pageStart + 4);
+            contextPages = fullPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
+            if (contextPages.length === 0) {
+              contextPages = fullPages.slice(0, 10);
             }
-
-            // Orchestrator: update mind map plan using metadata + best chunk context
-            let orchestrationResult = {};
-            try {
-              const mindMapContext = JSON.stringify(currentMindMap);
-              const metaContext = `TITLE: ${metadata.title}\nOUTLINE: ${JSON.stringify(metadata.outline?.slice(0, 10))}\nGOAL: ${sessionGoal}`;
-              const orchResp = await retryWithBackoff(() => ai.models.generateContent({
-                model: MODEL_CONFIGS.FLASH,
-                contents: PROMPTS.ORCHESTRATOR(
-                  mindMapContext,
-                  lastUserMessage,
-                  metaContext + '\n\n' + bestChunkText.substring(0, 30000),
-                  sessionGoal
-                ),
-                config: {
-                  responseMimeType: "application/json",
-                  responseSchema: {
-                    type: Type.OBJECT,
-                    properties: {
-                      plan: {
-                        type: Type.ARRAY,
-                        items: {
-                          type: Type.OBJECT,
-                          properties: {
-                            id: { type: Type.STRING }, title: { type: Type.STRING },
-                            description: { type: Type.STRING }, pageNumber: { type: Type.NUMBER },
-                            status: { type: Type.STRING },
-                          },
-                          required: ["id", "title", "description", "pageNumber", "status"],
-                        },
-                      },
-                      relevantPageNumbers: { type: Type.ARRAY, items: { type: Type.NUMBER } },
-                      teacherInstructions: { type: Type.STRING },
-                    },
-                    required: ["plan", "relevantPageNumbers", "teacherInstructions"],
-                  },
-                },
-              }));
-              orchestrationResult = extractJSON(orchResp.text || "{}");
-              if (orchestrationResult?.plan && Array.isArray(orchestrationResult.plan)) {
-                send({ type: 'mindmap', nodes: orchestrationResult.plan });
-              }
-            } catch (e) {
-              console.error("Orchestrator failed (chunk path):", e);
-              orchestrationResult = { teacherInstructions: "Answer the user's request based on the document." };
-            }
-
-            // Stream final response using the best chunks as context
-            const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(
-              orchestrationResult.teacherInstructions || "Answer the user's request based on the document.",
-              bestChunkText.substring(0, 25000),
-              sourceType,
-              sessionGoal
-            );
-
-            const recentHistory = messages.slice(-6).map(m => ({
-              role: m.role === 'user' ? 'user' : 'model',
-              parts: [{ text: m.text }],
-            }));
-
-            const streamResponse = await ai.models.generateContentStream({
-              model: MODEL_CONFIGS.FLASH,
-              contents: [
-                ...recentHistory,
-                { role: 'user', parts: [{ text: `(System: Follow instructions) ${lastUserMessage}` }] },
-              ],
-              config: { systemInstruction: teacherSystemPrompt, temperature: MODEL_CONFIGS.TEACHER_TEMP },
-            });
-
-            for await (const chunk of streamResponse) {
-              const delta = chunk.text || "";
-              if (delta) send({ type: 'chunk', delta });
-            }
-
           } else {
-            // ── LEGACY: allPages approach (pre-chunk sessions / non-PDF sources) ──
-            const fullTextContext = (allPages || []).map(p => `[Page ${p.pageNumber} | Source: ${p.sourceId}]: ${p.text}`).join('\n\n');
-            const mindMapContext = JSON.stringify(currentMindMap);
+            contextPages = fullPages.slice(0, 10);
+          }
 
-            // Orchestrator step
-            let orchestrationResult = {};
-            try {
-              const orchestratorResponse = await retryWithBackoff(() => ai.models.generateContent({
-                model: MODEL_CONFIGS.FLASH,
-                contents: PROMPTS.ORCHESTRATOR(mindMapContext, lastUserMessage, fullTextContext.substring(0, 100000), sessionGoal),
-                config: {
-                  responseMimeType: "application/json",
-                  responseSchema: {
-                    type: Type.OBJECT,
-                    properties: {
-                      plan: { type: Type.ARRAY, items: { type: Type.OBJECT, properties: { id: { type: Type.STRING }, title: { type: Type.STRING }, description: { type: Type.STRING }, pageNumber: { type: Type.NUMBER }, status: { type: Type.STRING } }, required: ["id", "title", "description", "pageNumber", "status"] } },
-                      relevantPageNumbers: { type: Type.ARRAY, items: { type: Type.NUMBER } },
-                      teacherInstructions: { type: Type.STRING }
-                    },
-                    required: ["plan", "relevantPageNumbers", "teacherInstructions"]
-                  }
-                }
-              }));
+          const contextText = contextPages
+            .map(p => `--- PAGE ${p.pageNumber} (Source: ${p.sourceId || 'doc'}) ---\n${p.text}`)
+            .join('\n\n');
 
-              orchestrationResult = extractJSON(orchestratorResponse.text || "{}");
-              if (orchestrationResult?.plan && Array.isArray(orchestrationResult.plan)) {
-                send({ type: 'mindmap', nodes: orchestrationResult.plan });
-              }
-            } catch (e) {
-              console.error("Orchestrator failed:", e);
-              orchestrationResult = {
-                relevantPageNumbers: (allPages || []).slice(0, 5).map(p => p.pageNumber),
-                teacherInstructions: "Answer the user's request based on the document."
-              };
-            }
+          const instructions = inProgressNode
+            ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Address the user's specific question: "${lastUserMessage}"`
+            : `Answer the user's question based on the document content. Question: "${lastUserMessage}"`;
 
-            // Teacher step
-            const relevantPages = (allPages || []).filter(p => (orchestrationResult.relevantPageNumbers || []).includes(p.pageNumber));
-            const teacherContextPages = relevantPages.length > 0 ? relevantPages : (allPages || []).slice(0, 5);
-            const teacherContextText = teacherContextPages.map(p => `--- PAGE ${p.pageNumber} (Source: ${p.sourceId}) ---\n${p.text}`).join('\n\n');
-            const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(orchestrationResult.teacherInstructions, teacherContextText, sourceType, sessionGoal);
+          const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
 
-            const recentHistory = messages.slice(-6).map(m => ({
-              role: m.role === 'user' ? 'user' : 'model',
-              parts: [{ text: m.text }]
-            }));
+          const recentHistory = messages.slice(-6).map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.text }],
+          }));
 
-            const streamResponse = await ai.models.generateContentStream({
-              model: MODEL_CONFIGS.FLASH,
-              contents: [
-                ...recentHistory,
-                { role: 'user', parts: [{ text: `(System: Follow instructions) ${lastUserMessage}` }] }
-              ],
-              config: { systemInstruction: teacherSystemPrompt, temperature: MODEL_CONFIGS.TEACHER_TEMP },
-            });
+          const streamResponse = await ai.models.generateContentStream({
+            model: MODEL_CONFIGS.FLASH,
+            contents: [
+              ...recentHistory,
+              { role: 'user', parts: [{ text: `(System: Follow instructions above) ${lastUserMessage}` }] },
+            ],
+            config: { systemInstruction: teacherSystemPrompt, temperature: MODEL_CONFIGS.TEACHER_TEMP },
+          });
 
-            for await (const chunk of streamResponse) {
-              const delta = chunk.text || "";
-              if (delta) send({ type: 'chunk', delta });
-            }
+          for await (const chunk of streamResponse) {
+            const delta = chunk.text || '';
+            if (delta) send({ type: 'chunk', delta });
           }
 
         } else if (action === 'generateSummary') {

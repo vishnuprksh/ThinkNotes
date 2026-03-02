@@ -4,7 +4,7 @@ import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, 
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
 import { storageService } from '../services/storage';
-import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode, generateMindMap, generateSessionTitle } from '../services/geminiService';
+import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode, generateMindMap, generateSessionTitle } from '../services/aiService';
 import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF, downloadOriginalPDF } from '../services/pdfService';
 import { scrapeUrl, scrapeYoutubeVideo } from '../services/urlService';
 
