@@ -124,7 +124,9 @@ export const PROMPTS = {
     RESPONSE GUIDELINES:
     - Focus EXCLUSIVELY on the current section.
     - Be direct and goal-oriented. 
-    - Use citation format: [Page X | "quote"] or [Source: Filename | "quote"].
+    - Use citation format: [Page X | "exact quote"].
+    - "exact quote" MUST be a COMPLETE, MEANINGFUL SENTENCE from the source (min 10 words).
+    - Example: [Page 5 | "The study concluded that the primary cause of the shift was atmospheric pressure."]
     - Start with "CURRENT_SECTION: <Title>".
     - Use bolding for key terms.`;
   },
