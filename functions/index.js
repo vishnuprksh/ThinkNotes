@@ -1,5 +1,5 @@
 const { onRequest } = require("firebase-functions/v2/https");
-const cors = require('cors')({ origin: true });
+const corsMiddleware = require('cors')({ origin: true });
 const AdmZip = require("adm-zip");
 const { GoogleGenAI, Type } = require("@google/genai");
 
@@ -524,26 +524,36 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
     console.error("buildPlan: initial step failed:", e);
   }
 
-  // Step 2 — refine with sampled chunks (max 8, evenly distributed)
+  // Step 2 — refine with sampled chunks (max 5, evenly distributed, run in parallel batches of 3)
   if (chunks && chunks.length > 0) {
-    const maxSamples = Math.min(chunks.length, 8);
+    const maxSamples = Math.min(chunks.length, 5);
     const step = Math.ceil(chunks.length / maxSamples);
     const sampledChunks = chunks.filter((_, i) => i % step === 0).slice(0, maxSamples);
 
-    for (const chunk of sampledChunks) {
-      try {
-        const refineResp = await retryWithBackoff(() => ai.models.generateContent({
-          model: MODEL_CONFIGS.FLASH,
-          contents: PROMPTS.PLAN_BUILDER_REFINE(currentNodes, chunk, metadata.totalPages, goal),
-          config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
-        }));
-        const parsed = extractJSON(refineResp.text || "{}");
-        if (parsed?.nodes && parsed.nodes.length > 0) {
-          currentNodes = parsed.nodes;
-          console.log(`buildPlan: refined to ${currentNodes.length} nodes after chunk pages ${chunk.pageStart}–${chunk.pageEnd}`);
+    const BATCH_SIZE = 3;
+    for (let i = 0; i < sampledChunks.length; i += BATCH_SIZE) {
+      const batch = sampledChunks.slice(i, i + BATCH_SIZE);
+      const results = await Promise.allSettled(
+        batch.map(chunk =>
+          retryWithBackoff(() => ai.models.generateContent({
+            model: MODEL_CONFIGS.FLASH,
+            contents: PROMPTS.PLAN_BUILDER_REFINE(currentNodes, chunk, metadata.totalPages, goal),
+            config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
+          }))
+        )
+      );
+      for (let j = 0; j < results.length; j++) {
+        const res = results[j];
+        const chunk = batch[j];
+        if (res.status === 'fulfilled') {
+          const parsed = extractJSON(res.value.text || "{}");
+          if (parsed?.nodes && parsed.nodes.length > 0) {
+            currentNodes = parsed.nodes;
+            console.log(`buildPlan: refined to ${currentNodes.length} nodes after chunk pages ${chunk.pageStart}–${chunk.pageEnd}`);
+          }
+        } else {
+          console.error(`buildPlan: refine step failed for chunk ${chunk.id}:`, res.reason);
         }
-      } catch (e) {
-        console.error(`buildPlan: refine step failed for chunk ${chunk.id}:`, e);
       }
     }
   }
@@ -590,51 +600,50 @@ const selectRelevantChunks = async (ai, metadata, query, chatHistory, mindMap, e
 exports.aiCall = onRequest(
   {
     memory: "1GiB",
-    timeoutSeconds: 60,
+    timeoutSeconds: 300,
     region: "us-central1",
     maxInstances: 10,
+    cors: true,
     secrets: ["GEMINI_API_KEY"]
   },
-  (request, response) => {
-    cors(request, response, async () => {
-      const { action, params } = request.body;
+  async (request, response) => {
+    const { action, params } = request.body;
 
-      if (!action) {
-        response.status(400).send("Missing 'action' parameter.");
-        return;
-      }
+    if (!action) {
+      response.status(400).send("Missing 'action' parameter.");
+      return;
+    }
 
-      try {
-        let result;
-        switch (action) {
-          case 'generateMindMap':
-            result = await generateMindMap(params.pages, params.sourceType, params.goal);
-            break;
-          case 'generateSessionTitle':
-            result = await generateSessionTitle(params.pages);
-            break;
-          case 'expandMindMapNode':
-            result = await expandMindMapNode(params.nodeTitle, params.pages, params.pageNumberHint);
-            break;
-          case 'identifyRelevantSessions':
-            result = await identifyRelevantSessions(params.queryText, params.sessions);
-            break;
-          case 'filterRelevantFiles':
-            result = await filterRelevantFiles(params.files, params.goal);
-            break;
-          case 'buildPlan':
-            result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal);
-            break;
-          default:
-            response.status(400).send(`Unknown action: ${action}`);
-            return;
-        }
-        response.status(200).json(result);
-      } catch (error) {
-        console.error("AI Call error:", error);
-        response.status(500).send(`AI call failed: ${error.message}`);
+    try {
+      let result;
+      switch (action) {
+        case 'generateMindMap':
+          result = await generateMindMap(params.pages, params.sourceType, params.goal);
+          break;
+        case 'generateSessionTitle':
+          result = await generateSessionTitle(params.pages);
+          break;
+        case 'expandMindMapNode':
+          result = await expandMindMapNode(params.nodeTitle, params.pages, params.pageNumberHint);
+          break;
+        case 'identifyRelevantSessions':
+          result = await identifyRelevantSessions(params.queryText, params.sessions);
+          break;
+        case 'filterRelevantFiles':
+          result = await filterRelevantFiles(params.files, params.goal);
+          break;
+        case 'buildPlan':
+          result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal);
+          break;
+        default:
+          response.status(400).send(`Unknown action: ${action}`);
+          return;
       }
-    });
+      response.status(200).json(result);
+    } catch (error) {
+      console.error("AI Call error:", error);
+      response.status(500).send(`AI call failed: ${error.message}`);
+    }
   }
 );
 
@@ -644,11 +653,11 @@ exports.aiCallStream = onRequest(
     timeoutSeconds: 120,
     region: "us-central1",
     maxInstances: 10,
+    cors: true,
     secrets: ["GEMINI_API_KEY"]
   },
-  (request, response) => {
-    cors(request, response, async () => {
-      const { action, params } = request.body;
+  async (request, response) => {
+    const { action, params } = request.body;
 
       if (!action) {
         response.status(400).send("Missing 'action' parameter.");
@@ -932,7 +941,6 @@ exports.aiCallStream = onRequest(
         send({ type: 'error', message: error.message });
         response.end();
       }
-    });
   }
 );
 
@@ -948,11 +956,11 @@ exports.scrapeUrl = onRequest(
     timeoutSeconds: 60,
     region: "us-central1",
     maxInstances: 10,
+    cors: true,
   },
-  (request, response) => {
-    cors(request, response, async () => {
-      const url = request.query.url || request.body.url;
-      const type = request.query.type || request.body.type;
+  async (request, response) => {
+    const url = request.query.url || request.body.url;
+    const type = request.query.type || request.body.type;
 
       if (!url) {
         response.status(400).send("Missing 'url' parameter.");
@@ -1108,6 +1116,5 @@ exports.scrapeUrl = onRequest(
         console.error("Scraping Error:", error);
         response.status(500).send(`Failed to scrape URL: ${error.message}`);
       }
-    });
   }
 );
