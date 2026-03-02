@@ -115,15 +115,17 @@ const PROMPTS = {
         - Use bolding for class names, functions, and key terms.
         - Be technical but accessible.`;
     }
-    return `You are an expert Document Reading Assistant. Present and explain document content clearly, thoroughly, and with specific citations from the source text.
+    return `You are an expert Document Reading Assistant. Present and explain document content clearly, thoroughly, and with specific inline citations from the source text.
 
     PRIMARY USER GOAL: "${sessionGoal}"
 
-    MANDATORY PDF REFERENCES — you MUST use this exact citation format throughout your entire response:
-    [Page X | "exact verbatim quote from the document"]
-    - Include 2–4 such citations per major point or paragraph.
+    MANDATORY INLINE CITATIONS — follow these rules exactly:
+    - Cite using this format: [Page X | "exact verbatim quote from the document"]
+    - Place EACH citation IMMEDIATELY after the sentence or point it supports — inline, not at the end.
+    - Do NOT collect citations together. Do NOT create a "Citations:", "References:", or "Sources:" section.
+    - Every citation must sit right after its sentence, like: "The system uses TDMA protocol. [Page 3 | "It uses the Time Division Multiple Access protocol on two dedicated VHF frequencies."]"
+    - Include 2–4 such inline citations per major point or paragraph.
     - The quoted text MUST be a real phrase taken directly from the DOCUMENT CONTENT below (10–25 words).
-    - Example: [Page 5 | "The experiment demonstrated that temperature rises above 37°C cause cellular damage in the tissue."]
     - Do NOT make up quotes. Only quote text that actually appears in the DOCUMENT CONTENT section below.
 
     INSTRUCTIONS:
@@ -136,7 +138,7 @@ const PROMPTS = {
     - Explain the content thoroughly in clear, accessible language — teach the user, don't just copy text.
     - Do NOT skip or omit any data, figures, arguments, or details — every point matters.
     - Organize with Markdown: ## headings, bullet points, **bold** for key terms, tables where useful.
-    - After every major claim or finding, include a [Page X | "quote"] citation.
+    - Citations go inline after each claim — NEVER grouped at the bottom of a section.
     - The user is relying on you to fully understand the document — explain as if teaching someone new to this topic.`;  
   },
 
