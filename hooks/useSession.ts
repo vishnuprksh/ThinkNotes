@@ -490,7 +490,10 @@ export const useSession = (user: User | null) => {
     }, [messages, savedHighlights, notes, summary, user, currentSessionId, pdfData, sessionTitle, editorContent, viewMode, mindMap, currentGroupId, sessionGoal]);
 
     useEffect(() => {
-        if (!pdfData) return;
+        if (!pdfData || pdfData.sourceType === 'brainstorm') {
+            if (summary) setSummary("");
+            return;
+        }
 
         // If there's literally no content to summarize, clear summary.
         // Include editorContent check for note-type sessions.
@@ -652,10 +655,12 @@ export const useSession = (user: User | null) => {
 
             setAllSessions(filteredSessions);
 
-            const virtualPages = filteredSessions.map((s, i) => ({
-                pageNumber: i + 1,
-                text: `## ${s.title}\n\n${s.summary || 'No summary available.'}\n\n`
-            }));
+            const virtualPages = filteredSessions
+                .filter(s => s.id !== currentSessionId) // Avoid self-reference loop
+                .map((s, i) => ({
+                    pageNumber: i + 1,
+                    text: `## ${s.title}\n\n${s.summary || 'No summary available.'}\n\n`
+                }));
 
             const virtualPdfData: PDFDocumentData = {
                 fileName: targetGroupId === 'all_shared' ? "Brainstorm: Shared Knowledge" : `Brainstorm: Group Scope`,
@@ -669,7 +674,9 @@ export const useSession = (user: User | null) => {
             setPdfData(virtualPdfData);
             setSavedHighlights([]);
             setNotes([]);
-            setSummary("");
+            // setSummary(""); // Don't clear summary if we want to preserve it, but usually brainstorm sessions generate their own.
+            // However, the user wants to avoid self-reference in the knowledge board summary.
+            setSummary(""); 
             setMindMap([]);
 
             const newSessionId = Date.now().toString();
