@@ -36,6 +36,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
   const lastScrolledPageRef = useRef<number>(currentPage);
   
   const isProgrammaticScrolling = useRef(false);
+  const lastActiveHighlight = useRef<{ page: number; text: string } | null>(null);
 
   useEffect(() => {
     if (window.innerWidth < 640) {
@@ -79,7 +80,20 @@ export const PDFViewer: React.FC<PDFViewerProps> = ({
   // Effect 2: when activeHighlight changes, scroll to the highlighted text within its page.
   // PDF rendering is async, so we retry until the highlight box appears in the DOM.
   useEffect(() => {
-    if (!activeHighlight?.text) return;
+    if (!activeHighlight?.text) {
+      lastActiveHighlight.current = null;
+      return;
+    }
+
+    // Only scroll if it's a NEW highlight
+    if (
+      lastActiveHighlight.current?.page === activeHighlight.page &&
+      lastActiveHighlight.current?.text === activeHighlight.text
+    ) {
+      return;
+    }
+
+    lastActiveHighlight.current = activeHighlight;
 
     const el = pageRefs.current[activeHighlight.page];
     if (!el) return;
