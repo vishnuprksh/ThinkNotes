@@ -1,6 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { SessionGroup } from '../types';
 
+const DEFAULT_BACKGROUNDS = [
+    { label: "Purple Fluid", url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=800&auto=format&fit=crop" },
+    { label: "Gradient Abstract", url: "https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=800&auto=format&fit=crop" },
+    { label: "Neon Curves", url: "https://images.unsplash.com/photo-1563089145-599997674d42?q=80&w=800&auto=format&fit=crop" },
+    { label: "Abstract Shapes", url: "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=800&auto=format&fit=crop" },
+    { label: "3D Cubes", url: "https://images.unsplash.com/photo-1604871000636-074fa5117945?q=80&w=800&auto=format&fit=crop" },
+    { label: "Dark Geometric", url: "https://images.unsplash.com/photo-1518640467707-6811f4a6ab73?q=80&w=800&auto=format&fit=crop" },
+    { label: "Abstract Colors", url: "https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?q=80&w=800&auto=format&fit=crop" },
+    { label: "Light Fluid", url: "https://images.unsplash.com/photo-1507608616759-54f48f0af0ee?q=80&w=800&auto=format&fit=crop" }
+];
+
 interface GroupSettingsModalProps {
     isOpen: boolean;
     onClose: () => void;
@@ -89,14 +100,38 @@ export const GroupSettingsModal: React.FC<GroupSettingsModalProps> = ({ isOpen, 
                         </div>
 
                         <div>
-                            <label className="block text-xs font-semibold text-brand-grey mb-1">Background Image URL (Optional)</label>
-                            <input
-                                type="url"
-                                value={backgroundImage}
-                                onChange={e => setBackgroundImage(e.target.value)}
-                                placeholder="https://example.com/image.jpg"
-                                className="w-full px-3 py-2 rounded border border-brand-lightGrey bg-brand-bg text-sm focus:ring-1 focus:ring-brand-teal outline-none text-brand-teal"
-                            />
+                            <label className="block text-xs font-semibold text-brand-grey mb-1">Background Theme (Optional)</label>
+                            <div className="grid grid-cols-5 gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setBackgroundImage('')}
+                                    title="No Background"
+                                    className={`relative aspect-video rounded-md overflow-hidden bg-brand-lightGrey/20 border-2 hover:border-brand-teal transition-all flex items-center justify-center ${
+                                        !backgroundImage ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-transparent'
+                                    }`}
+                                >
+                                    <span className="text-brand-grey text-xs">None</span>
+                                </button>
+                                {DEFAULT_BACKGROUNDS.map((bg) => {
+                                    const isSelected = backgroundImage === bg.url;
+                                    return (
+                                        <button
+                                            key={bg.url}
+                                            type="button"
+                                            onClick={() => setBackgroundImage(bg.url)}
+                                            title={bg.label}
+                                            className={`relative aspect-video rounded-md overflow-hidden bg-cover bg-center border-2 hover:border-brand-teal transition-all ${
+                                                isSelected ? 'border-brand-teal ring-2 ring-brand-teal/30' : 'border-transparent'
+                                            }`}
+                                            style={{ backgroundImage: `url(${bg.url})` }}
+                                        >
+                                            {isSelected && (
+                                                <div className="absolute inset-0 bg-brand-teal/20" />
+                                            )}
+                                        </button>
+                                    );
+                                })}
+                            </div>
                         </div>
 
                         <div className="flex items-center gap-2">
