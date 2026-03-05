@@ -173,7 +173,7 @@ export const useSession = (user: User | null) => {
         setSessionStatus('idle');
         setSessionGoal("");
 
-        const newSessionId = Date.now().toString();
+        const newSessionId = Math.floor(10000000 + Math.random() * 90000000).toString();
         setCurrentSessionId(newSessionId);
 
         try {
@@ -221,12 +221,13 @@ export const useSession = (user: User | null) => {
                         if (targetGroupId === 'general') {
                             const privateGroupIds = new Set(sessionGroups.filter(g => g.isPrivate).map(g => g.id));
                             filteredSessions = userSessions.filter(s => {
+                                if (s.id === fullSession.id) return false;
                                 const gid = s.groupId || 'general';
                                 if (gid === 'general') return true;
                                 return !privateGroupIds.has(gid);
                             });
                         } else {
-                            filteredSessions = userSessions.filter(s => s.groupId === targetGroupId);
+                            filteredSessions = userSessions.filter(s => s.groupId === targetGroupId && s.id !== fullSession.id);
                         }
 
                         setAllSessions(filteredSessions);
@@ -286,7 +287,7 @@ export const useSession = (user: User | null) => {
                 await sessionService.saveSession(oldSession);
             }
 
-            const newSessionId = Date.now().toString();
+            const newSessionId = Math.floor(10000000 + Math.random() * 90000000).toString();
             let newStoragePath = pdfData.storagePath;
 
             if (user && pdfData.sourceType === 'pdf' && pdfData.fileData) {
@@ -650,8 +651,10 @@ export const useSession = (user: User | null) => {
 
             setAllSessions(filteredSessions);
 
+            const newSessionId = Math.floor(10000000 + Math.random() * 90000000).toString();
+
             const virtualPages = filteredSessions
-                .filter(s => s.id !== currentSessionId) // Avoid self-reference loop
+                .filter(s => s.id !== newSessionId) // Avoid self-reference loop
                 .map((s, i) => ({
                     pageNumber: i + 1,
                     text: `## ${s.title}\n\n${s.summary || 'No summary available.'}\n\n`
@@ -674,7 +677,6 @@ export const useSession = (user: User | null) => {
             setSummary(""); 
             setMindMap([]);
 
-            const newSessionId = Date.now().toString();
             setCurrentSessionId(newSessionId);
             setSessionTitle("Brainstorming " + new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }));
 
