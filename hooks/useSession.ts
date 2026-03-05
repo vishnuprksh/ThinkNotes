@@ -187,10 +187,21 @@ export const useSession = (user: User | null) => {
             if (user && data.sourceType === 'pdf' && data.fileData) {
                 try {
                     const downloadUrl = await storageService.uploadSessionPDF(user.id, newSessionId, data.fileData);
-                    updatedData = { ...data, storagePath: downloadUrl };
+                    updatedData = { ...updatedData, storagePath: downloadUrl };
                 } catch (uploadError) {
                     console.error("Background upload failed:", uploadError);
                 }
+            }
+
+            if (user && updatedData.thumbnailData) {
+                try {
+                    const thumbUrl = await storageService.uploadSessionThumbnail(user.id, newSessionId, updatedData.thumbnailData);
+                    updatedData = { ...updatedData, thumbnailUrl: thumbUrl };
+                } catch (thumbError) {
+                    console.error("Thumbnail upload failed:", thumbError);
+                }
+                // Free up memory
+                delete updatedData.thumbnailData;
             }
 
             setPdfData(updatedData);
@@ -282,7 +293,8 @@ export const useSession = (user: User | null) => {
                     notes: notes,
                     summary: summary,
                     editorContent: editorContent,
-                    mindMap: mindMap
+                    mindMap: mindMap,
+                    thumbnailUrl: pdfData.thumbnailUrl
                 };
                 await sessionService.saveSession(oldSession);
             }
@@ -477,7 +489,8 @@ export const useSession = (user: User | null) => {
                 summary: summary,
                 editorContent: editorContent,
                 mindMap: mindMap,
-                sessionGoal: sessionGoal
+                sessionGoal: sessionGoal,
+                thumbnailUrl: pdfData.thumbnailUrl
             };
             sessionService.saveSession(sessionToSave).catch(err => console.error("Auto-save failed:", err));
         }, 2000);

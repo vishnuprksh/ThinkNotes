@@ -65,6 +65,22 @@ export const createDocumentAssetFromPDF = async (file: File): Promise<DocumentAs
     const pdf = await loadingTask.promise;
     const numPages = pdf.numPages;
 
+    let thumbnailData: string | undefined;
+    try {
+      const firstPage = await pdf.getPage(1);
+      const viewport = firstPage.getViewport({ scale: 1.0 });
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        await firstPage.render({ canvasContext: ctx, viewport }).promise;
+        thumbnailData = canvas.toDataURL('image/jpeg', 0.8);
+      }
+    } catch (e) {
+      console.warn("Could not generate thumbnail", e);
+    }
+
     const outlineNodes = await pdf.getOutline();
     const outline = await processOutlineNodes(pdf, outlineNodes);
 
@@ -120,6 +136,7 @@ export const createDocumentAssetFromPDF = async (file: File): Promise<DocumentAs
       outline,
       chunks: [],
       documentMetadata,
+      thumbnailData,
     };
 
   } catch (error) {
@@ -140,6 +157,7 @@ export const extractTextFromPDF = async (file: File): Promise<PDFDocumentData> =
     documents: [asset],
     activeDocumentId: asset.id,
     outline: asset.outline,
+    thumbnailData: asset.thumbnailData,
   };
 }
 

@@ -68,6 +68,10 @@ export interface DocumentAsset {
   outline?: PDFOutlineItem[];
   /** ~5000-token chunks produced at upload time */
   chunks?: DocumentChunk[];
+  /** Temporary base64 data generated during upload before storage */
+  thumbnailData?: string;
+  /** Download URL for thumbnail stored in Firebase */
+  thumbnailUrl?: string;
   /** Lightweight metadata used for the agent-loop plan builder */
   documentMetadata?: DocumentMetadata;
 }
@@ -93,6 +97,9 @@ export interface PDFDocumentData {
   // Chunk-based MCP fields (set at upload time for new sessions)
   chunks?: DocumentChunk[];
   metadata?: DocumentMetadata;
+
+  thumbnailData?: string;
+  thumbnailUrl?: string;
 }
 
 export enum MessageRole {
@@ -194,4 +201,5 @@ export interface Session {
   mindMap?: MindMapNode[];
   status?: SessionStatus;
   sessionGoal?: string;
+  thumbnailUrl?: string;
 }

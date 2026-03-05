@@ -212,6 +212,18 @@ export const scrapeYoutubeVideo = async (url: string): Promise<PDFDocumentData> 
             });
         }
 
+        let videoId = '';
+        try {
+            const urlObj = new URL(url);
+            if (urlObj.hostname.includes('youtube.com')) {
+                videoId = urlObj.searchParams.get('v') || '';
+            } else if (urlObj.hostname.includes('youtu.be')) {
+                videoId = urlObj.pathname.slice(1);
+            }
+        } catch(e) {}
+        
+        const thumbnailUrl = videoId ? `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` : undefined;
+
         return {
             sourceType: 'youtube',
             url: url,
@@ -219,7 +231,8 @@ export const scrapeYoutubeVideo = async (url: string): Promise<PDFDocumentData> 
             totalPages: totalPages,
             pages: pages,
             fileData: null,
-            documents: []
+            documents: [],
+            thumbnailUrl: thumbnailUrl
         };
 
     } catch (error) {
