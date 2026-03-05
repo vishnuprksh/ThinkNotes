@@ -136,6 +136,36 @@ export interface MindMapNode {
   status: 'locked' | 'unlocked' | 'in-progress' | 'completed';
 }
 
+/**
+ * Calculates learning plan progress based on MindMapNode tree statuses.
+ */
+export function getLearningPlanProgress(mindMap: MindMapNode[]) {
+    let total = 0;
+    let completed = 0;
+
+    const traverse = (nodes: MindMapNode[]) => {
+        for (const node of nodes) {
+            total++;
+            if (node.status === 'completed') {
+                completed++;
+            }
+            if (node.children && node.children.length > 0) {
+                traverse(node.children);
+            }
+        }
+    };
+
+    traverse(mindMap);
+
+    const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+    return {
+        total,
+        completed,
+        percent,
+        isFinished: total > 0 && completed === total
+    };
+}
+
 export interface SessionGroup {
   id: string;
   name: string;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Session, SessionGroup } from '../types';
+import { Session, SessionGroup, getLearningPlanProgress } from '../types';
 import { sessionService } from '../services/session';
 import { useSessionContext } from '../contexts/SessionContext';
 import { authService } from '../services/auth';
@@ -329,49 +329,73 @@ const GroupSection = ({
                     {sessions.length === 0 ? (
                         <div className="text-sm text-brand-grey italic py-2 col-span-full">This group is empty.</div>
                     ) : (
-                        sessions.map((session: Session) => (
-                            <div
-                                key={session.id}
-                                onContextMenu={(e) => onContextMenu(e, session.id)}
-                                onClick={() => onSelectSession(session)}
-                                className="group relative rounded-2xl border border-brand-lightGrey bg-brand-surface hover:border-brand-teal hover:shadow-sm transition-all overflow-hidden cursor-pointer flex flex-col h-full"
-                            >
-                                <div className="p-4 flex-1">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <h3 className="text-sm font-semibold text-brand-teal mb-1 line-clamp-2">
-                                            {session.title || 'Untitled Session'}
-                                        </h3>
-                                        <div className="opacity-50 group-hover:opacity-100 transition-opacity">
-                                            {session.pdfData?.sourceType === 'youtube' && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" viewBox="0 0 20 20" fill="currentColor"><path d="M2 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" /></svg>}
-                                            {session.pdfData?.sourceType === 'pdf' && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-orange-500" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" /></svg>}
-                                            {session.pdfData?.sourceType === 'note' && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-sky" viewBox="0 0 20 20" fill="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>}
-                                            {session.pdfData?.sourceType === 'url' ? <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clipRule="evenodd" /></svg> : null}
+                        sessions.map((session: Session) => {
+                            const progress = session.mindMap ? getLearningPlanProgress(session.mindMap) : null;
+                            const isFinished = progress?.isFinished;
+
+                            return (
+                                <div
+                                    key={session.id}
+                                    onContextMenu={(e) => onContextMenu(e, session.id)}
+                                    onClick={() => onSelectSession(session)}
+                                    className={`group relative rounded-2xl border transition-all overflow-hidden cursor-pointer flex flex-col h-full ${
+                                        isFinished 
+                                            ? 'bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/50 hover:border-emerald-400' 
+                                            : 'bg-brand-surface border-brand-lightGrey hover:border-brand-teal'
+                                    } hover:shadow-sm`}
+                                >
+                                    <div className="p-4 flex-1">
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="flex-1">
+                                                <h3 className={`text-sm font-semibold mb-1 line-clamp-2 ${isFinished ? 'text-emerald-900 dark:text-emerald-100' : 'text-brand-teal'}`}>
+                                                    {session.title || 'Untitled Session'}
+                                                </h3>
+                                                {progress && progress.total > 0 && (
+                                                    <div className="flex items-center gap-2 mt-2">
+                                                        <div className="flex-1 h-1 bg-brand-lightGrey rounded-full overflow-hidden">
+                                                            <div 
+                                                                className={`h-full transition-all duration-500 ${isFinished ? 'bg-emerald-500' : 'bg-brand-primary'}`}
+                                                                style={{ width: `${progress.percent}%` }}
+                                                            />
+                                                        </div>
+                                                        <span className={`text-[9px] font-bold ${isFinished ? 'text-emerald-600 dark:text-emerald-400' : 'text-brand-primary'}`}>
+                                                            {progress.percent}%
+                                                        </span>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="opacity-50 group-hover:opacity-100 transition-opacity">
+                                                {session.pdfData?.sourceType === 'youtube' && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-red-500" viewBox="0 0 20 20" fill="currentColor"><path d="M2 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" /></svg>}
+                                                {session.pdfData?.sourceType === 'pdf' && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-orange-500" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" /></svg>}
+                                                {session.pdfData?.sourceType === 'note' && <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-sky" viewBox="0 0 20 20" fill="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>}
+                                                {session.pdfData?.sourceType === 'url' ? <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clipRule="evenodd" /></svg> : null}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div className="bg-brand-surface p-3 mt-auto border-t border-brand-lightGrey flex items-center justify-between text-[10px] text-brand-grey">
-                                    <span>{new Date(session.updatedAt).toLocaleDateString()}</span>
-                                    <div className="flex items-center gap-2">
-                                        <span>{new Date(session.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                                        {session.highlights && session.highlights.length > 0 && (
-                                            <span className="bg-brand-teal/10 text-brand-teal px-1.5 py-0.5 rounded text-[9px] font-medium">
-                                                {session.highlights.length} highlight{session.highlights.length !== 1 ? 's' : ''}
-                                            </span>
-                                        )}
+                                    <div className={`p-3 mt-auto border-t flex items-center justify-between text-[10px] ${isFinished ? 'bg-emerald-100/30 border-emerald-200/50 text-emerald-700/70' : 'bg-brand-surface border-brand-lightGrey text-brand-grey'}`}>
+                                        <span>{new Date(session.updatedAt).toLocaleDateString()}</span>
+                                        <div className="flex items-center gap-2">
+                                            <span>{new Date(session.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                                            {session.highlights && session.highlights.length > 0 && (
+                                                <span className={`px-1.5 py-0.5 rounded text-[9px] font-medium ${isFinished ? 'bg-emerald-500/10 text-emerald-600' : 'bg-brand-teal/10 text-brand-teal'}`}>
+                                                    {session.highlights.length} highlight{session.highlights.length !== 1 ? 's' : ''}
+                                                </span>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
 
-                                <button
-                                    onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
-                                    className="absolute right-2 bottom-2 p-1.5 bg-brand-surface/80 rounded-full shadow-sm text-brand-grey hover:text-brand-coral dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
-                                    title="Delete Session"
-                                >
-                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                        <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                                    </svg>
-                                </button>
-                            </div>
-                        ))
+                                    <button
+                                        onClick={(e) => { e.stopPropagation(); onDeleteSession(session.id); }}
+                                        className="absolute right-2 bottom-2 p-1.5 bg-brand-surface/80 rounded-full shadow-sm text-brand-grey hover:text-brand-coral dark:hover:text-red-400 opacity-0 group-hover:opacity-100 transition-opacity"
+                                        title="Delete Session"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                            <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            );
+                        })
                     )}
                 </div>
             )}

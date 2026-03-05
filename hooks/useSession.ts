@@ -195,11 +195,6 @@ export const useSession = (user: User | null) => {
 
             setPdfData(updatedData);
             setCurrentPage(1);
-
-            // Auto-generate learning plan for new documents
-            if (updatedData.sourceType !== 'note' && updatedData.sourceType !== 'brainstorm') {
-                handleGenerateLearningPlan("Understand the core concepts", updatedData);
-            }
         } catch (error) {
             setMessages([{ id: 'error', role: MessageRole.MODEL, text: "Error initializing session." }]);
         }

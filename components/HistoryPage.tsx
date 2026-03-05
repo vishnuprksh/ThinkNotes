@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { Session, SessionGroup, SourceType } from '../types';
+import { Session, SessionGroup, SourceType, getLearningPlanProgress } from '../types';
 import { sessionService } from '../services/session';
 import { useSessionContext } from '../contexts/SessionContext';
 
@@ -370,32 +370,45 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                   ? sessionGroups.find(g => g.id === session.groupId)?.name
                   : null;
 
+                const progress = session.mindMap ? getLearningPlanProgress(session.mindMap) : null;
+                const isFinished = progress?.isFinished;
+
                 return (
                   <div
                     key={session.id}
                     onContextMenu={e => handleContextMenu(e, session.id)}
                     onMouseEnter={() => setHoveredId(session.id)}
                     onMouseLeave={() => setHoveredId(null)}
-                    className="group relative bg-white border border-brand-lightGrey/60 rounded-2xl overflow-hidden hover:border-brand-primary/40 hover:shadow-lg hover:shadow-brand-primary/5 transition-all duration-200 cursor-pointer"
+                    className={`group relative border rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-200 cursor-pointer ${
+                      isFinished 
+                        ? 'bg-emerald-50 border-emerald-200 hover:border-emerald-400' 
+                        : 'bg-white border-brand-lightGrey/60 hover:border-brand-primary/40'
+                    } hover:shadow-brand-primary/5`}
                     onClick={() => onSelectSession(session)}
                   >
                     {/* Gradient accent */}
-                    <div className={`h-1 bg-gradient-to-r ${sourceType === 'pdf' ? 'from-red-400 to-orange-400' :
+                    <div className={`h-1 bg-gradient-to-r ${
+                      isFinished ? 'from-emerald-400 to-green-500' :
+                      sourceType === 'pdf' ? 'from-red-400 to-orange-400' :
                       sourceType === 'url' ? 'from-blue-400 to-cyan-400' :
                         sourceType === 'youtube' ? 'from-rose-400 to-pink-400' :
                           sourceType === 'note' ? 'from-emerald-400 to-teal-400' :
                             'from-purple-400 to-indigo-400'
-                      }`} />
+                    }`} />
 
                     <div className="p-4">
                       {/* Header */}
                       <div className="flex items-start justify-between mb-3">
                         <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${sourceInfo.color}`}>
-                            {sourceInfo.icon}
+                          <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${isFinished ? 'bg-emerald-100 text-emerald-600' : sourceInfo.color}`}>
+                            {isFinished ? (
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                              </svg>
+                            ) : sourceInfo.icon}
                           </div>
                           <div className="min-w-0">
-                            <h3 className="text-sm font-semibold text-brand-teal truncate leading-tight">
+                            <h3 className={`text-sm font-semibold truncate leading-tight ${isFinished ? 'text-emerald-900' : 'text-brand-teal'}`}>
                               {session.title || 'Untitled'}
                             </h3>
                             <p className="text-[10px] text-brand-grey mt-0.5">
@@ -417,9 +430,23 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                       </div>
 
                       {/* Preview */}
-                      <p className="text-xs text-brand-grey leading-relaxed line-clamp-3 mb-3">
+                      <p className={`text-xs leading-relaxed line-clamp-3 mb-3 ${isFinished ? 'text-emerald-800/80' : 'text-brand-grey'}`}>
                         {preview}
                       </p>
+
+                      {progress && progress.total > 0 && !isFinished && (
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="flex-1 h-1 bg-brand-lightGrey rounded-full overflow-hidden">
+                            <div 
+                              className="h-full bg-brand-primary transition-all duration-500"
+                              style={{ width: `${progress.percent}%` }}
+                            />
+                          </div>
+                          <span className="text-[9px] font-bold text-brand-primary">
+                            {progress.percent}%
+                          </span>
+                        </div>
+                      )}
 
                       {/* Footer meta */}
                       <div className="flex items-center gap-3 text-[10px] text-brand-grey/70">
@@ -465,37 +492,65 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                   ? sessionGroups.find(g => g.id === session.groupId)?.name
                   : null;
 
+                const progress = session.mindMap ? getLearningPlanProgress(session.mindMap) : null;
+                const isFinished = progress?.isFinished;
+
                 return (
                   <div
                     key={session.id}
                     onContextMenu={e => handleContextMenu(e, session.id)}
-                    className="group flex items-center gap-4 bg-white border border-brand-lightGrey/60 rounded-xl p-4 hover:border-brand-primary/40 hover:shadow-md transition-all cursor-pointer"
+                    className={`group flex items-center gap-4 border rounded-xl p-4 hover:shadow-md transition-all cursor-pointer ${
+                      isFinished 
+                        ? 'bg-emerald-50 border-emerald-200 hover:border-emerald-400' 
+                        : 'bg-white border-brand-lightGrey/60 hover:border-brand-primary/40'
+                    }`}
                     onClick={() => onSelectSession(session)}
                   >
                     {/* Icon */}
-                    <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${sourceInfo.color}`}>
-                      {sourceInfo.icon}
+                    <div className={`shrink-0 w-10 h-10 rounded-xl flex items-center justify-center ${isFinished ? 'bg-emerald-100 text-emerald-600' : sourceInfo.color}`}>
+                      {isFinished ? (
+                         <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                           <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                         </svg>
+                      ) : sourceInfo.icon}
                     </div>
 
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <h3 className="text-sm font-semibold text-brand-teal truncate">
+                        <h3 className={`text-sm font-semibold truncate ${isFinished ? 'text-emerald-900' : 'text-brand-teal'}`}>
                           {session.title || 'Untitled'}
                         </h3>
+                        {isFinished && (
+                          <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-700 font-bold uppercase tracking-wider">
+                            Done
+                          </span>
+                        )}
                         {groupName && (
                           <span className="shrink-0 text-[10px] px-2 py-0.5 rounded-full bg-brand-lightGrey/40 text-brand-grey">
                             {groupName}
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-brand-grey truncate">{preview}</p>
+                      <p className={`text-xs truncate ${isFinished ? 'text-emerald-800/80' : 'text-brand-grey'}`}>{preview}</p>
                     </div>
+
+                    {/* Progress Bar (List View) */}
+                    {progress && progress.total > 0 && !isFinished && (
+                      <div className="hidden md:flex items-center gap-2 w-32 shrink-0">
+                        <div className="flex-1 h-1 bg-brand-lightGrey rounded-full overflow-hidden">
+                          <div 
+                            className="h-full bg-brand-primary"
+                            style={{ width: `${progress.percent}%` }}
+                          />
+                        </div>
+                        <span className="text-[10px] font-bold text-brand-primary">{progress.percent}%</span>
+                      </div>
+                    )}
 
                     {/* Meta */}
                     <div className="hidden sm:flex items-center gap-4 shrink-0 text-[11px] text-brand-grey/70">
                       {docCount > 0 && <span>{docCount} doc{docCount !== 1 ? 's' : ''}</span>}
-                      {msgCount > 0 && <span>{msgCount} msg{msgCount !== 1 ? 's' : ''}</span>}
                       <span className="text-brand-grey w-16 text-right">{getRelativeTime(session.updatedAt)}</span>
                     </div>
 
