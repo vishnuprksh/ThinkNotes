@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@google/genai": "^1.35.0",
+    "@google/genai": "^1.42.0",
     "firebase": "10.8.0",
     "highlight.js": "11.9.0",
     "pdf-lib": "^1.17.1",

@@ -301,7 +301,7 @@ Return JSON: { "score": 0.0, "reasoning": "brief reason" }`
 };
 
 const MODEL_CONFIGS = {
-  FLASH: 'gemini-3-flash-preview',
+  FLASH: 'gemini-3.1-flash-lite-preview',
   TEACHER_TEMP: 0.5,
   MAX_CONTEXT_PAGES: 5,
 };
@@ -733,7 +733,16 @@ exports.aiCallStream = onRequest(
               ...recentHistory,
               { role: 'user', parts: [{ text: `(System: Follow instructions above) ${lastUserMessage}` }] },
             ],
-            config: { systemInstruction: teacherSystemPrompt, temperature: MODEL_CONFIGS.TEACHER_TEMP },
+            config: {
+              systemInstruction: teacherSystemPrompt,
+              temperature: 0.2,
+              thinkingConfig: {
+                thinkingLevel: "LOW",
+              },
+              tools: [
+                { googleSearch: {} }
+              ],
+            },
           });
 
           for await (const chunk of streamResponse) {
@@ -778,7 +787,16 @@ exports.aiCallStream = onRequest(
           const streamResponse = await ai.models.generateContentStream({
             model: MODEL_CONFIGS.FLASH,
             contents: history,
-            config: { systemInstruction: PROMPTS.BRAINSTORM_SYNTHESIS },
+            config: {
+              systemInstruction: PROMPTS.BRAINSTORM_SYNTHESIS,
+              temperature: 0.2,
+              thinkingConfig: {
+                thinkingLevel: "LOW",
+              },
+              tools: [
+                { googleSearch: {} }
+              ],
+            },
           });
           for await (const chunk of streamResponse) {
             const delta = chunk.text || "";

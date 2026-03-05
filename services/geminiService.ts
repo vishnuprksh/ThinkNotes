@@ -258,7 +258,13 @@ export const generateResponse = async (
       contents: recentHistory,
       config: {
         systemInstruction: systemPrompt,
-        temperature: MODEL_CONFIGS.TEACHER_TEMP,
+        temperature: 0.2,
+        thinkingConfig: {
+          thinkingLevel: "LOW",
+        },
+        tools: [
+          { googleSearch: {} }
+        ],
       },
     });
 
@@ -376,6 +382,13 @@ export const generateBrainstormResponse = async (
       contents: history,
       config: {
         systemInstruction: PROMPTS.BRAINSTORM_SYNTHESIS,
+        temperature: 0.2,
+        thinkingConfig: {
+          thinkingLevel: "LOW",
+        },
+        tools: [
+          { googleSearch: {} }
+        ],
       },
     });
 

@@ -191,7 +191,7 @@ ${notes}`;
 };
 
 export const MODEL_CONFIGS = {
-  FLASH: 'gemini-3-flash-preview',
+  FLASH: 'gemini-3.1-flash-lite-preview',
   TEACHER_TEMP: 0.5,
   MAX_CONTEXT_PAGES: 5,
 };
