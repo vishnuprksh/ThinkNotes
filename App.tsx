@@ -24,6 +24,11 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   const [isBrainstormModalOpen, setIsBrainstormModalOpen] = useState(false);
   const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
 
+  // New state for group selection across all session types
+  const [isSessionGroupModalOpen, setIsSessionGroupModalOpen] = useState(false);
+  const [pendingSessionType, setPendingSessionType] = useState<'pdf' | 'url' | 'youtube' | 'note' | null>(null);
+  const [pendingGroupId, setPendingGroupId] = useState<string>('general');
+
 
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isChatOnRight, setIsChatOnRight] = useState(() => {
@@ -96,8 +101,9 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     setImportModal({ isOpen: false, type: null });
     // Map modal type to service mode
     const serviceMode = type === 'url' ? 'web' : type;
-    await actions.importUrl(input, serviceMode as any);
+    await actions.importUrl(input, serviceMode as any, pendingGroupId);
     setUrlInput('');
+    setPendingGroupId('general'); // Reset after use
 
     setTimeout(() => {
       if (!authService.getCurrentUser()) {
@@ -272,14 +278,61 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
         }}
       />
 
+      <GroupSelectionModal
+        isOpen={isSessionGroupModalOpen}
+        onClose={() => {
+          setIsSessionGroupModalOpen(false);
+          setPendingSessionType(null);
+        }}
+        groups={session.sessionGroups}
+        showBrainstormOption={false}
+        title="Select Group"
+        description="Choose a group for this new session."
+        onConfirm={(groupId) => {
+          setIsSessionGroupModalOpen(false);
+          if (groupId === 'NEW_GROUP') {
+            setIsGroupModalOpen(true);
+          } else {
+            setPendingGroupId(groupId);
+            if (pendingSessionType === 'note') {
+              actions.createNote(groupId);
+              setPendingSessionType(null);
+            } else if (pendingSessionType === 'pdf') {
+              fileInputRef.current?.click();
+            } else if (pendingSessionType === 'url') {
+              setImportModal({ isOpen: true, type: 'url' });
+            } else if (pendingSessionType === 'youtube') {
+              setImportModal({ isOpen: true, type: 'youtube' });
+            }
+          }
+        }}
+      />
+
       <GroupSettingsModal
         isOpen={isGroupModalOpen}
-        onClose={() => setIsGroupModalOpen(false)}
+        onClose={() => {
+          setIsGroupModalOpen(false);
+          setPendingSessionType(null);
+        }}
         onSave={async (data) => {
           const newGroup = await actions.handleCreateGroup(data.name, data.isPrivate, data.emoji, data.description, data.backgroundImage);
           setIsGroupModalOpen(false);
           if (newGroup) {
-            actions.enterBrainstormMode(newGroup.id);
+            if (pendingSessionType) {
+              setPendingGroupId(newGroup.id);
+              if (pendingSessionType === 'note') {
+                actions.createNote(newGroup.id);
+              } else if (pendingSessionType === 'pdf') {
+                fileInputRef.current?.click();
+              } else if (pendingSessionType === 'url') {
+                setImportModal({ isOpen: true, type: 'url' });
+              } else if (pendingSessionType === 'youtube') {
+                setImportModal({ isOpen: true, type: 'youtube' });
+              }
+              setPendingSessionType(null);
+            } else {
+              actions.enterBrainstormMode(newGroup.id);
+            }
           }
         }}
       />
@@ -308,7 +361,12 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
             type="file"
             accept="application/pdf"
             ref={fileInputRef}
-            onChange={(e) => { if (e.target.files) actions.importFile(e.target.files); }}
+            onChange={(e) => { 
+              if (e.target.files) {
+                actions.importFile(e.target.files, pendingGroupId); 
+                setPendingGroupId('general'); // Reset
+              }
+            }}
             className="hidden"
             multiple
           />
@@ -327,7 +385,8 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               <div className="absolute right-0 mt-2 w-48 bg-brand-surface rounded-xl shadow-xl border border-brand-lightGrey py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                 <button
                   onClick={() => {
-                    actions.createNote();
+                    setPendingSessionType('note');
+                    setIsSessionGroupModalOpen(true);
                     setIsStartSessionOpen(false);
                   }}
                   className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"
@@ -337,7 +396,8 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 </button>
                 <button
                   onClick={() => {
-                    fileInputRef.current?.click();
+                    setPendingSessionType('pdf');
+                    setIsSessionGroupModalOpen(true);
                     setIsStartSessionOpen(false);
                   }}
                   className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"
@@ -347,7 +407,8 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 </button>
                 <button
                   onClick={() => {
-                    setImportModal({ isOpen: true, type: 'url' });
+                    setPendingSessionType('url');
+                    setIsSessionGroupModalOpen(true);
                     setIsStartSessionOpen(false);
                   }}
                   className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"
@@ -357,7 +418,8 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
                 </button>
                 <button
                   onClick={() => {
-                    setImportModal({ isOpen: true, type: 'youtube' });
+                    setPendingSessionType('youtube');
+                    setIsSessionGroupModalOpen(true);
                     setIsStartSessionOpen(false);
                   }}
                   className="w-full text-left px-5 py-2.5 text-sm text-brand-teal hover:bg-brand-lightGrey/40 flex items-center gap-3 transition-colors"

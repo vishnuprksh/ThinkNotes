@@ -560,7 +560,7 @@ export const useSession = (user: User | null) => {
         }
     }, [editorContent, pdfData, sessionTitle]);
 
-    const importFile = async (input: File | FileList) => {
+    const importFile = async (input: File | FileList, targetGroupId: string = 'general') => {
         setIsImporting(true);
         try {
             const files = input instanceof FileList ? Array.from(input) : [input];
@@ -595,7 +595,7 @@ export const useSession = (user: User | null) => {
             }
 
             data.sourceType = 'pdf';
-            await handleInitializeSession(data);
+            await handleInitializeSession(data, targetGroupId);
         } catch (e) {
             console.error("PDF Import Error:", e);
             alert("Failed to parse PDF.");
@@ -604,7 +604,7 @@ export const useSession = (user: User | null) => {
         }
     };
 
-    const importUrl = async (input: string, mode: 'web' | 'youtube') => {
+    const importUrl = async (input: string, mode: 'web' | 'youtube', targetGroupId: string = 'general') => {
         setIsImporting(true);
         try {
             let data: PDFDocumentData;
@@ -614,7 +614,7 @@ export const useSession = (user: User | null) => {
                 data = await scrapeUrl(input);
             }
 
-            await handleInitializeSession(data);
+            await handleInitializeSession(data, targetGroupId);
         } catch (error) {
             alert(`Failed to process: ${error instanceof Error ? error.message : "Unknown error"}`);
         } finally {
@@ -622,7 +622,7 @@ export const useSession = (user: User | null) => {
         }
     };
 
-    const createNote = () => {
+    const createNote = (targetGroupId: string = 'general') => {
         const data: PDFDocumentData = {
             sourceType: 'note',
             fileName: 'Untitled Note',
@@ -631,7 +631,7 @@ export const useSession = (user: User | null) => {
             fileData: null,
             documents: []
         };
-        handleInitializeSession(data);
+        handleInitializeSession(data, targetGroupId);
     };
 
     const enterBrainstormMode = async (targetGroupId: string | 'all_shared' = 'all_shared') => {
