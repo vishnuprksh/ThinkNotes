@@ -16,8 +16,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 }) => {
    return (
       <div className="h-full bg-transparent overflow-y-auto flex items-center justify-center relative">
-         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-brand-primary/10 rounded-full blur-[150px] pointer-events-none"></div>
-         <div className="max-w-5xl w-full p-6 sm:p-8 relative z-10">
+         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-brand-primary/10 rounded-full blur-[120px] pointer-events-none"></div>
+         <div className="max-w-3xl w-full p-6 sm:p-8 relative z-10">
 
             {/* Header */}
             <div className="mb-12 sm:mb-16 text-center">
@@ -34,7 +34,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
 
             {/* Quick Actions Grid */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 mb-12 sm:mb-16">
+            <div className="grid grid-cols-2 gap-4 sm:gap-5 mb-12 sm:mb-16">
                <button
                   onClick={onCreateNote}
                   className="group relative flex flex-col items-center text-center p-6 bg-brand-surface/80 backdrop-blur-md border border-brand-lightGrey rounded-2xl hover:border-emerald-500/50 hover:shadow-[0_8px_30px_rgba(16,185,129,0.15)] transition-all duration-300 overflow-hidden"
