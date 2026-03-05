@@ -5,6 +5,84 @@ import { useSessionContext } from '../contexts/SessionContext';
 import { authService } from '../services/auth';
 import { GroupSettingsModal } from './GroupSettingsModal';
 
+const SourcePreview: React.FC<{ session: Session }> = ({ session }) => {
+    const imageUrl = session.thumbnailUrl || session.pdfData?.thumbnailUrl;
+    const sourceType = session.pdfData?.sourceType;
+    const isFinished = session.mindMap && getLearningPlanProgress(session.mindMap).isFinished;
+
+    if (imageUrl) {
+        return (
+            <div className="h-32 w-full bg-brand-lightGrey relative overflow-hidden border-b border-brand-lightGrey/50">
+                <img 
+                    src={imageUrl} 
+                    alt="Preview" 
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+            </div>
+        );
+    }
+
+    // Fallback Icons & Gradients
+    const getFallbackStyles = () => {
+        switch (sourceType) {
+            case 'youtube':
+                return { 
+                    gradient: 'from-red-50 to-red-100 dark:from-red-900/10 dark:to-red-800/20',
+                    icon: (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M2 6a2 2 0 012-2h12a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V6zM14.553 7.106A1 1 0 0014 8v4a1 1 0 00.553.894l2 1A1 1 0 0018 13V7a1 1 0 00-1.447-.894l-2 1z" />
+                        </svg>
+                    )
+                };
+            case 'pdf':
+                return {
+                    gradient: 'from-orange-50 to-orange-100 dark:from-orange-900/10 dark:to-orange-800/20',
+                    icon: (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-orange-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clipRule="evenodd" />
+                        </svg>
+                    )
+                };
+            case 'note':
+                return {
+                    gradient: 'from-sky-50 to-sky-100 dark:from-sky-900/10 dark:to-sky-800/20',
+                    icon: (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-sky" viewBox="0 0 20 20" fill="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                    )
+                };
+            case 'brainstorm':
+                return {
+                    gradient: 'from-brand-primary/10 to-brand-primary/20 dark:from-brand-primary/5 dark:to-brand-primary/10',
+                    icon: (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-primary" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                    )
+                };
+            case 'url':
+            default:
+                return {
+                    gradient: 'from-teal-50 to-teal-100 dark:from-teal-900/10 dark:to-teal-800/20',
+                    icon: (
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-brand-teal" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM4.332 8.027a6.012 6.012 0 011.912-2.706C6.512 5.73 6.974 6 7.5 6A1.5 1.5 0 019 7.5V8a2 2 0 004 0 2 2 0 011.523-1.943A5.977 5.977 0 0116 10c0 .34-.028.675-.083 1H15a2 2 0 00-2 2v2.197A5.973 5.973 0 0110 16v-2a2 2 0 00-2-2 2 2 0 01-2-2 2 2 0 00-1.668-1.973z" clipRule="evenodd" />
+                        </svg>
+                    )
+                };
+        }
+    };
+
+    const { gradient, icon } = getFallbackStyles();
+
+    return (
+        <div className={`h-32 w-full bg-gradient-to-br transition-all duration-300 ${isFinished ? 'from-emerald-100/50 to-emerald-200/50 dark:from-emerald-900/20 dark:to-emerald-800/30' : gradient} flex items-center justify-center border-b border-brand-lightGrey/50`}>
+            {icon}
+        </div>
+    );
+};
+
 interface VaultPageProps {
     onSelectSession: (session: Session) => void;
 }
@@ -344,15 +422,7 @@ const GroupSection = ({
                                             : 'bg-brand-surface border-brand-lightGrey hover:border-brand-teal'
                                     } hover:shadow-sm`}
                                 >
-                                    {(session.thumbnailUrl || session.pdfData?.thumbnailUrl) && (
-                                        <div className="h-32 w-full bg-brand-lightGrey relative overflow-hidden border-b border-brand-lightGrey/50">
-                                            <img 
-                                                src={session.thumbnailUrl || session.pdfData?.thumbnailUrl} 
-                                                alt="Preview" 
-                                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                            />
-                                        </div>
-                                    )}
+                                    <SourcePreview session={session} />
                                     <div className="p-4 flex-1">
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="flex-1">
