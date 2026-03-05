@@ -238,7 +238,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
         <div className="flex flex-col h-full bg-brand-bg transition-colors duration-300 relative overflow-hidden">
             {/* Content / Vault List */}
             <div className="flex-1 overflow-y-auto p-4 md:p-8">
-                <div className="max-w-[1600px] mx-auto">
+                <div className="max-w-screen-2xl mx-auto w-full">
 
                     <div className="flex justify-between items-center mb-6">
                         <h2 className="text-lg font-bold text-brand-teal dark:text-white flex items-center gap-2">
