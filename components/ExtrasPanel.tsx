@@ -139,7 +139,21 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
         if (nextNode) {
             actions.handleMindMapNodeClick(nextNode);
         } else {
-            actions.sendMessage("What should we cover next?");
+            const updateToCompleted = (nodes: MindMapNode[]): MindMapNode[] => {
+                return nodes.map(n => {
+                    const children = n.children ? updateToCompleted(n.children) : [];
+                    if (n.status === 'in-progress') {
+                        return { ...n, status: 'completed', children };
+                    }
+                    if (n.children && n.children.length > 0) {
+                        return { ...n, children };
+                    }
+                    return n;
+                });
+            };
+            const updatedMindMap = updateToCompleted(mindMap);
+            actions.setMindMap(updatedMindMap);
+            actions.sendMessage("give a consice summary of the whole material", updatedMindMap);
         }
     };
 
