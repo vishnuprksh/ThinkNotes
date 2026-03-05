@@ -196,24 +196,13 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                 </div>
                             </div>
                             <h3 className="text-xl font-bold text-brand-teal mb-2 tracking-tight drop-shadow-sm">Create a Learning Plan</h3>
-                            <p className="text-sm text-brand-grey max-w-sm mb-8">Tell me your goal and I'll build a structured plan from your document.</p>
-                            <form onSubmit={(e) => { e.preventDefault(); if (planGoalInput.trim()) { actions.generateLearningPlan(planGoalInput.trim()); setPlanGoalInput(''); } }} className="w-full max-w-md relative z-10">
-                                <input
-                                    type="text"
-                                    value={planGoalInput}
-                                    onChange={(e) => setPlanGoalInput(e.target.value)}
-                                    placeholder="e.g. Learn the key concepts"
-                                    maxLength={120}
-                                    className="w-full bg-brand-surface text-brand-teal placeholder-brand-grey/70 border border-brand-lightGrey rounded-full py-3.5 px-6 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary/50 focus:border-brand-primary/50 transition-all mb-4"
-                                />
-                                <button
-                                    type="submit"
-                                    disabled={!planGoalInput.trim()}
-                                    className="w-full px-6 py-3.5 text-sm font-bold tracking-wide text-white bg-brand-primary hover:bg-brand-primary/90 rounded-full shadow-sm transition-all transform hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey"
-                                >
-                                    Generate Plan
-                                </button>
-                            </form>
+                            <p className="text-sm text-brand-grey max-w-sm mb-8">Click below to automatically build a structured plan from your document.</p>
+                            <button
+                                onClick={() => actions.generateLearningPlan("Provide a comprehensive overview of the material")}
+                                className="w-full max-w-md px-6 py-3.5 text-sm font-bold tracking-wide text-white bg-brand-primary hover:bg-brand-primary/90 rounded-full shadow-sm transition-all transform hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey relative z-10"
+                            >
+                                Generate Plan
+                            </button>
                         </div>
                     ) : (
                         <MindMapViewer
