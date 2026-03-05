@@ -238,7 +238,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
         <div className="flex flex-col h-full bg-brand-bg transition-colors duration-300 relative overflow-hidden">
             {/* Content / Vault List */}
             <div className="flex-1 overflow-y-auto p-4 md:p-8">
-                <div className="max-w-6xl mx-auto">
+                <div className="max-w-[1600px] mx-auto">
 
                     <div className="flex justify-between items-center mb-6">
                         <h2 className="text-lg font-bold text-brand-teal dark:text-white flex items-center gap-2">
@@ -403,7 +403,7 @@ const GroupSection = ({
             </div>
 
             {!isCollapsed && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 z-10 relative mt-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 3xl:grid-cols-6 gap-4 z-10 relative mt-4">
                     {sessions.length === 0 ? (
                         <div className="text-sm text-brand-grey italic py-2 col-span-full">This group is empty.</div>
                     ) : (
