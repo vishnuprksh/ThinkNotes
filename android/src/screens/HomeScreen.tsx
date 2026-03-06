@@ -176,7 +176,7 @@ export default function HomeScreen() {
       <NewSessionFAB
         userId={user?.id || ''}
         activeGroupId={activeGroupId}
-        onSessionCreated={(session) => {
+        onSessionCreated={(session: Session) => {
           setSessions((prev) => [session, ...prev]);
           navigation.navigate('Session', { sessionId: session.id });
         }}

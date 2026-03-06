@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { Session } from '../../../shared';
 import { colors, spacing, fontSize, borderRadius } from '../theme';
@@ -7,7 +7,7 @@ interface Props {
   session: Session;
 }
 
-export default function DocumentViewer({ session }: Props) {
+const DocumentViewer = memo(({ session }: Props) => {
   const sourceType = session.pdfData?.sourceType;
   const pages = session.pdfData?.pages || [];
   const documents = session.pdfData?.documents || [];
@@ -81,7 +81,18 @@ export default function DocumentViewer({ session }: Props) {
       )}
     </ScrollView>
   );
-}
+}, (prev, next) => {
+    // Only re-render if PDF data or highlights change. 
+    // Ignore message updates which are the main cause of the session object reference changing frequently.
+    return (
+        prev.session.pdfData === next.session.pdfData &&
+        prev.session.highlights === next.session.highlights &&
+        prev.session.id === next.session.id &&
+        prev.session.title === next.session.title
+    );
+});
+
+export default DocumentViewer;
 
 const styles = StyleSheet.create({
   container: {

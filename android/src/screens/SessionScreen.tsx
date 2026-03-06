@@ -270,7 +270,7 @@ export default function SessionScreen({ route, navigation }: Props) {
       {activeTab === 'notes' && (
         <NoteEditorSheet
           session={session}
-          onSave={(editorContent) => {
+          onSave={(editorContent: string) => {
             const updated = { ...session, editorContent };
             saveSession(updated);
           }}

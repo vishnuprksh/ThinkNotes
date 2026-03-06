@@ -50,6 +50,7 @@ export const PDFPage = React.memo(({
     const [selectionMenu, setSelectionMenu] = useState<{x: number, y: number, text: string} | null>(null);
 
     const renderTaskRef = useRef<any>(null);
+    const lastRenderedTextLayer = useRef<{ scale: number; content: any } | null>(null);
 
     useEffect(() => {
         registerPageRef(pageNumber, containerRef.current);
@@ -144,7 +145,7 @@ export const PDFPage = React.memo(({
                  if (!isCanvasValid) {
                      canvas.height = viewport.height;
                      canvas.width = viewport.width;
-                     const context = canvas.getContext('2d');
+                     const context = canvas.getContext('2d', { alpha: false });
                      
                      const task = page.render({ canvasContext: context, viewport });
                      renderTaskRef.current = task;
@@ -159,10 +160,10 @@ export const PDFPage = React.memo(({
 
                  if (!active) return;
 
-                 const textContent = await page.getTextContent();
-                 if (!active) return;
+                 if (textLayerRef.current && (!lastRenderedTextLayer.current || lastRenderedTextLayer.current.scale !== scale)) {
+                     const textContent = await page.getTextContent();
+                     if (!active) return;
 
-                 if (textLayerRef.current) {
                      textLayerRef.current.innerHTML = '';
                      textLayerRef.current.style.width = `${viewport.width}px`;
                      textLayerRef.current.style.height = `${viewport.height}px`;
@@ -184,7 +185,7 @@ export const PDFPage = React.memo(({
                          span.style.left = `${tx[4]}px`;
                          span.style.top = `${tx[5] - fontHeight}px`;
                          span.style.fontSize = `${fontHeight}px`;
-                         span.style.fontFamily = 'inherit'; // Changed from sans-serif to let it inherit or be more flexible
+                         span.style.fontFamily = 'inherit'; 
                          span.style.position = 'absolute';
                          span.style.transform = `scaleX(${tx[0] / fontHeight})`;
                          span.style.transformOrigin = '0% 0%';
@@ -197,7 +198,11 @@ export const PDFPage = React.memo(({
                      });
                      
                      textLayerRef.current.appendChild(textDivsFragment);
+                     lastRenderedTextLayer.current = { scale, content: textContent };
                  }
+
+                 const textContent = lastRenderedTextLayer.current?.content;
+                 if (!textContent) return;
 
                  const newHighlights: HighlightRect[] = [];
                  const items = textContent.items;
@@ -213,13 +218,12 @@ export const PDFPage = React.memo(({
                     .toLowerCase().replace(/[\s\p{P}]+/gu, '');
 
                  const computeRects = (targetText: string) => {
-                    const isActive = targetText === activeHighlight;
+                    const searchStr = normalize(targetText);
+                    if (searchStr.length === 0) return;
+                    
                     const isSaved = savedHighlights.includes(targetText);
                     const type = isSaved ? 'saved' : 'active';
                     const buttonLabel = isSaved ? '−' : '+';
-                    const searchStr = normalize(targetText);
-                    
-                    if (searchStr.length === 0) return;
                     
                     let fullString = "";
                     const charToItemMap: number[] = [];

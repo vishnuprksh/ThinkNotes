@@ -5,7 +5,15 @@
     "lib": ["ES2022"],
     "strict": true,
     "skipLibCheck": true,
-    "moduleResolution": "bundler",
+    "moduleResolution": "node",
+    "allowImportingTsExtensions": true,
+    "baseUrl": ".",
+    "paths": {
+      "firebase/app": ["./node_modules/firebase/app/dist/app/index.d.ts"],
+      "firebase/auth": ["./node_modules/firebase/auth/dist/auth/index.d.ts"],
+      "firebase/firestore": ["./node_modules/firebase/firestore/dist/firestore/index.d.ts"],
+      "firebase/storage": ["./node_modules/firebase/storage/dist/storage/index.d.ts"]
+    },
     "isolatedModules": true,
     "jsx": "react-jsx",
     "noEmit": true,
