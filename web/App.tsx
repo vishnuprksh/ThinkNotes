@@ -1,6 +1,6 @@
 
 
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { ChatInterface } from './components/ChatInterface';
 import { AuthModal } from './components/AuthModal';
 import { SessionList } from './components/SessionList';
@@ -196,14 +196,18 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     if (window.innerWidth < 768) setIsSidebarOpen(false);
   };
 
-  const handleToggleHighlight = (text: string, pageNum?: number) => {
+  const handleToggleHighlight = useCallback((text: string, pageNum?: number) => {
     const targetPage = pageNum || session.currentPage;
     actions.setSavedHighlights(prev => {
       const exists = prev.some(h => h.page === targetPage && h.text === text);
       if (exists) return prev.filter(h => !(h.page === targetPage && h.text === text));
       return [...prev, { page: targetPage, text }];
     });
-  };
+  }, [session.currentPage, actions.setSavedHighlights]);
+
+  const activeHighlight = useMemo(() => {
+    return highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined;
+  }, [highlightPage, highlightText]);
 
   return (
     <div className="flex flex-col h-[100dvh] overflow-hidden bg-brand-bg text-brand-teal transition-colors duration-300">
@@ -507,7 +511,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
           <div className="flex-1 flex flex-col relative">
             {!isSidebarOpen ? (
               <WorkspaceRenderer
-                activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
+                activeHighlight={activeHighlight}
                 onToggleHighlight={handleToggleHighlight}
               />
             ) : (
@@ -535,7 +539,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
             {/* 1. Preview Panel (Left) */}
             <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface border border-brand-lightGrey/60 rounded-3xl overflow-hidden shadow-sm z-10 relative">
               <WorkspaceRenderer
-                activeHighlight={highlightPage && highlightText ? { page: highlightPage, text: highlightText } : undefined}
+                activeHighlight={activeHighlight}
                 onToggleHighlight={handleToggleHighlight}
               />
             </div>
