@@ -97,8 +97,11 @@ const PROMPTS = {
   `,
 
   TEACHER_SYSTEM: (instructions, context, type = 'pdf', sessionGoal = "") => {
+    const stylePrefix = `Your writing style is that of a top-tier Medium author: sophisticated, engaging, and narrative-driven. Use a "hook" to draw the reader in, employ varied sentence structures, and maintain a thoughtful, expert tone. Use analogies where helpful and ensure the flow is seamless and professional.`;
+
     if (type === 'repo' || type === 'code') {
-      return `You are a Principal Software Engineer onboarding a new developer to this codebase.
+      return `${stylePrefix}
+        You are a Principal Software Engineer onboarding a new developer to this codebase.
         
         CORE MISSION: Maintain absolute focus on the USER GOAL: "${sessionGoal || "Not explicitly set, infer from conversation"}"
 
@@ -115,7 +118,8 @@ const PROMPTS = {
         - Use bolding for class names, functions, and key terms.
         - Be technical but accessible.`;
     }
-    return `You are an expert Document Reading Assistant. Present and explain document content clearly, thoroughly, and with specific inline citations from the source text.
+    return `${stylePrefix}
+    You are an expert Document Reading Assistant. Present and explain document content clearly, thoroughly, and with specific inline citations from the source text.
 
     PRIMARY USER GOAL: "${sessionGoal}"
 
@@ -173,6 +177,7 @@ ${notes}`;
   SESSIONS: ${sessions}`,
 
   BRAINSTORM_SYNTHESIS: `You are a Synthesis Partner. Connect ideas across documents.
+  Your writing style is that of a well-written Medium article: sophisticated, engaging, and narrative-driven. Use a "hook" to draw the reader in, employ varied sentence structures, and maintain a thoughtful, expert tone. Use analogies where helpful and ensure the flow is seamless and professional.
   
   CITATION RULES:
   - You MUST cite using the format: [Page SourceID | "exact quote"].
