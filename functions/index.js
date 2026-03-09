@@ -549,9 +549,9 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
     console.error("buildPlan: initial step failed:", e);
   }
 
-  // Step 2 — refine with sampled chunks (max 12, evenly distributed, run in parallel batches of 3)
+  // Step 2 — refine with sampled chunks (max 20, evenly distributed, run in parallel batches of 3)
   if (chunks && chunks.length > 0) {
-    const maxSamples = Math.min(chunks.length, 12);
+    const maxSamples = Math.min(chunks.length, 20);
     const step = Math.ceil(chunks.length / maxSamples);
     const sampledChunks = chunks.filter((_, i) => i % step === 0).slice(0, maxSamples);
 

@@ -74,7 +74,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
     const { state, actions } = useSessionContext();
     const {
         savedHighlights, notes, summary, isSummaryLoading,
-        viewMode, mindMap, isMindMapLoading, pdfData
+        viewMode, mindMap, isMindMapLoading, pdfData, sessionGoal
     } = state;
 
     const [activeTab, setActiveTab] = useState<'plan' | 'highlights' | 'notes' | 'summary'>('plan');
@@ -195,11 +195,6 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                 </svg>
                             </button>
                         )}
-                        <button onClick={onClose} className="p-1 text-brand-grey hover:text-white transition-colors">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                            </svg>
-                        </button>
                     </div>
                 </div>
             </div>

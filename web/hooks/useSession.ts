@@ -743,7 +743,8 @@ export const useSession = (user: User | null) => {
             brainstormFocusedId,
             sessionGroups,
             currentGroupId,
-            sessionStatus
+            sessionStatus,
+            sessionGoal
         },
         actions: {
             setPdfData,
