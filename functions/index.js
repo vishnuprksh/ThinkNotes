@@ -235,7 +235,7 @@ CURRENT PLAN (${currentNodes.length} sections):
 ${JSON.stringify(currentNodes.slice(0, 25), null, 2)}
 
 NEW CHUNK — Pages ${chunk.pageStart}–${chunk.pageEnd} of ${totalPages} (Source: ${chunk.sourceId}):
-${chunk.text.substring(0, 16000)}
+${chunk.text.substring(0, 100000)}
 
 REFINEMENT RULES:
 1. Ensure ALL pages from 1 to ${totalPages} remain covered — no gaps between sections.
@@ -352,7 +352,7 @@ const generateMindMap = async (pages, sourceType = 'pdf', goal) => {
   const context = pages
     .map(p => `--- Source: ${p.sourceId || 'Doc'} Page ${p.pageNumber} ---\n${p.text}`)
     .join('\n\n')
-    .substring(0, 1000000);
+    .substring(0, 100000);
 
   try {
     const response = await ai.models.generateContent({
