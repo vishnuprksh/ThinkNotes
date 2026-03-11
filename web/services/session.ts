@@ -1,7 +1,8 @@
-import { collection, doc, setDoc, getDoc, getDocs, query, orderBy, deleteDoc } from "firebase/firestore";
+import { collection, doc, setDoc, getDoc, getDocs, query, orderBy, deleteDoc, deleteField } from "firebase/firestore";
 import { ref, getBytes } from "firebase/storage";
 import { db, auth, storage } from "./firebase";
 import { Session } from "../types";
+import { storageService } from "./storage";
 
 /** Recursively remove keys whose value is `undefined` (Firestore rejects them). */
 const stripUndefined = (obj: any): any => {
@@ -63,7 +64,14 @@ export const sessionService = {
         };
 
         if (session.mindMap) {
-            sessionToStore.mindMap = session.mindMap;
+            try {
+                const mindMapUrl = await storageService.uploadMindMap(session.userId, session.id, session.mindMap);
+                sessionToStore.mindMapUrl = mindMapUrl;
+                sessionToStore.mindMap = deleteField(); // Remove from Firestore to save space
+            } catch (err) {
+                console.error("Failed to upload mind map, saving to Firestore instead:", err);
+                sessionToStore.mindMap = session.mindMap;
+            }
         }
 
         if (session.sessionGoal !== undefined) {
@@ -141,6 +149,14 @@ export const sessionService = {
             }
         } else {
             session.pdfData.fileData = null;
+        }
+
+        if (session.mindMapUrl) {
+            try {
+                session.mindMap = await storageService.getMindMap(session.mindMapUrl);
+            } catch (err) {
+                console.error("Failed to load mind map from storage:", err);
+            }
         }
 
         return session;

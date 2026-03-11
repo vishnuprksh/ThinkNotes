@@ -94,7 +94,7 @@ export const createDocumentAssetFromPDF = async (file: File): Promise<DocumentAs
         chunkPromises.push(
           pdf.getPage(pageNum).then(async (page: any) => {
             const textContent = await page.getTextContent();
-            const text = textContent.items.map((item: any) => item.str).join(' ');
+            const text = textContent.items.map((item: any) => item.str).join('\n');
             return { pageNumber: pageNum, text, sourceId: file.name };
           })
         );
