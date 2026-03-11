@@ -4,6 +4,9 @@ import { db, auth, storage } from "./firebase";
 import { Session } from "../types";
 import { storageService } from "./storage";
 
+// Cache to prevent redundant mindmap uploads
+const mindMapCache: Record<string, string> = {};
+
 /** Recursively remove keys whose value is `undefined` (Firestore rejects them). */
 const stripUndefined = (obj: any): any => {
   if (obj === null || obj === undefined) return null;
@@ -33,13 +36,15 @@ export const sessionService = {
             thumbnailUrl: session.thumbnailUrl || null,
             pdfData: {
                 ...session.pdfData,
-                // pages are stored in Firebase Storage (extracted_text.json) — not in Firestore
+                // pages and chunks are extracted and stored elsewhere or regenerated, not in Firestore
                 pages: [],
+                chunks: [],
                 extractedTextStoragePath: session.pdfData.extractedTextStoragePath || null,
                 thumbnailData: null, // Never store base64 in Firestore
                 fileData: null, // Never store binary in Firestore
                 documents: session.pdfData.documents.map(d => ({
                     ...d,
+                    chunks: [],
                     thumbnailData: null,
                     fileData: null // Never store binary
                 }))
@@ -64,13 +69,21 @@ export const sessionService = {
         };
 
         if (session.mindMap) {
-            try {
-                const mindMapUrl = await storageService.uploadMindMap(session.userId, session.id, session.mindMap);
-                sessionToStore.mindMapUrl = mindMapUrl;
-                sessionToStore.mindMap = deleteField(); // Remove from Firestore to save space
-            } catch (err) {
-                console.error("Failed to upload mind map, saving to Firestore instead:", err);
-                sessionToStore.mindMap = session.mindMap;
+            const mindMapString = JSON.stringify(session.mindMap);
+            if (mindMapCache[session.id] !== mindMapString) {
+                try {
+                    const mindMapUrl = await storageService.uploadMindMap(session.userId, session.id, session.mindMap);
+                    mindMapCache[session.id] = mindMapString;
+                    sessionToStore.mindMapUrl = mindMapUrl;
+                    sessionToStore.mindMap = deleteField(); // Remove from Firestore to save space
+                } catch (err) {
+                    console.error("Failed to upload mind map, saving to Firestore instead:", err);
+                    sessionToStore.mindMap = session.mindMap;
+                }
+            } else {
+                // If it hasn't changed, make sure we don't accidentally save full mindMap to Firestore
+                sessionToStore.mindMap = deleteField();
+                // mindMapUrl is kept intact due to merge: true
             }
         }
 

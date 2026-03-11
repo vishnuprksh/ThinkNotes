@@ -534,6 +534,8 @@ export const useSession = (user: User | null) => {
         }
     }, [pdfData]);
 
+    const lastSavedState = useRef<string | null>(null);
+
     useEffect(() => {
         if (!user || !currentSessionId || !pdfData) return;
 
@@ -554,7 +556,15 @@ export const useSession = (user: User | null) => {
                 sessionGoal: sessionGoal,
                 thumbnailUrl: pdfData.thumbnailUrl
             };
-            sessionService.saveSession(sessionToSave).catch(err => console.error("Auto-save failed:", err));
+
+            const comparableState = JSON.stringify({ ...sessionToSave, updatedAt: 0 });
+            if (lastSavedState.current !== comparableState) {
+                sessionService.saveSession(sessionToSave)
+                    .then(() => {
+                        lastSavedState.current = comparableState;
+                    })
+                    .catch(err => console.error("Auto-save failed:", err));
+            }
         }, 2000);
 
         return () => clearTimeout(saveTimeout);
