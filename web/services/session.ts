@@ -32,10 +32,9 @@ export const sessionService = {
             thumbnailUrl: session.thumbnailUrl || null,
             pdfData: {
                 ...session.pdfData,
-                pages: session.pdfData.pages.map(p => ({
-                    pageNumber: p.pageNumber,
-                    text: p.text
-                })),
+                // pages are stored in Firebase Storage (extracted_text.json) — not in Firestore
+                pages: [],
+                extractedTextStoragePath: session.pdfData.extractedTextStoragePath || null,
                 thumbnailData: null, // Never store base64 in Firestore
                 fileData: null, // Never store binary in Firestore
                 documents: session.pdfData.documents.map(d => ({

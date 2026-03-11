@@ -183,7 +183,11 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                             <button
                                 onClick={() => {
                                     if (window.confirm("Are you sure you want to regenerate the plan? All progress on the current plan will be lost.")) {
-                                        actions.generateLearningPlan(sessionGoal || "Provide a comprehensive overview of the material");
+                                        if (pdfData?.sourceType === 'pdf') {
+                                            actions.createLearningPlan();
+                                        } else {
+                                            actions.generateLearningPlan(sessionGoal || "Provide a comprehensive overview of the material");
+                                        }
                                     }
                                 }}
                                 disabled={isMindMapLoading}
@@ -216,7 +220,13 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                             <h3 className="text-xl font-bold text-brand-teal mb-2 tracking-tight drop-shadow-sm">Create a Learning Plan</h3>
                             <p className="text-sm text-brand-grey max-w-sm mb-8">Click below to automatically build a structured plan from your document.</p>
                             <button
-                                onClick={() => actions.generateLearningPlan("Provide a comprehensive overview of the material")}
+                                onClick={() => {
+                                    if (pdfData?.sourceType === 'pdf') {
+                                        actions.createLearningPlan();
+                                    } else {
+                                        actions.generateLearningPlan("Provide a comprehensive overview of the material");
+                                    }
+                                }}
                                 className="w-full max-w-md px-6 py-3.5 text-sm font-bold tracking-wide text-white bg-brand-primary hover:bg-brand-primary/90 rounded-full shadow-sm transition-all transform hover:-translate-y-0.5 disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey relative z-10"
                             >
                                 Generate Plan

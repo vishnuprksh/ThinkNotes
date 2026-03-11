@@ -1,7 +1,31 @@
 import { ref, uploadBytes, uploadString, getDownloadURL, deleteObject } from "firebase/storage";
 import { storage } from "./firebase";
+import { PDFPageData } from "../types";
 
 export const storageService = {
+  uploadExtractedPages: async (userId: string, sessionId: string, pages: PDFPageData[]): Promise<string> => {
+    try {
+      const storageRef = ref(storage, `users/${userId}/sessions/${sessionId}/extracted_text.json`);
+      const json = JSON.stringify(pages);
+      await uploadString(storageRef, json, 'raw', { contentType: 'application/json' });
+      return await getDownloadURL(storageRef);
+    } catch (error) {
+      console.error("Error uploading extracted text:", error);
+      throw error;
+    }
+  },
+
+  getExtractedPages: async (_userId: string, _sessionId: string, extractedTextUrl: string): Promise<PDFPageData[]> => {
+    try {
+      const response = await fetch(extractedTextUrl);
+      if (!response.ok) throw new Error(`Failed to fetch extracted text: ${response.status}`);
+      return await response.json() as PDFPageData[];
+    } catch (error) {
+      console.error("Error fetching extracted pages:", error);
+      throw error;
+    }
+  },
+
   uploadSessionPDF: async (userId: string, sessionId: string, fileData: ArrayBuffer): Promise<string> => {
       try {
         const storageRef = ref(storage, `users/${userId}/sessions/${sessionId}/document.pdf`);

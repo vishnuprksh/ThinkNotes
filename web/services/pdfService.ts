@@ -1,5 +1,5 @@
 
-import { PDFPageData, PDFDocumentData, PDFOutlineItem, DocumentAsset, DocumentMetadata } from '../types';
+import { PDFPageData, PDFDocumentData, PDFOutlineItem, DocumentAsset, DocumentMetadata, TextChunk } from '../types';
 import { PDFDocument, rgb } from 'pdf-lib';
 
 declare global {
@@ -159,6 +159,38 @@ export const extractTextFromPDF = async (file: File): Promise<PDFDocumentData> =
     outline: asset.outline,
     thumbnailData: asset.thumbnailData,
   };
+}
+
+/**
+ * Divides an array of PDF pages into text chunks of at most maxChars characters each.
+ * Pages are never split mid-page; boundaries fall at page edges.
+ * Each chunk tracks the page range it covers so the AI can reference source pages.
+ */
+export const chunkPagesByCharacters = (pages: PDFPageData[], maxChars = 100_000): TextChunk[] => {
+  const chunks: Omit<TextChunk, 'totalChunks'>[] = [];
+  let currentText = '';
+  let currentPageStart = pages[0]?.pageNumber ?? 1;
+  let currentPageEnd = currentPageStart;
+
+  for (const page of pages) {
+    const pageText = page.text || '';
+    if (currentText.length > 0 && currentText.length + pageText.length > maxChars) {
+      chunks.push({ index: chunks.length, text: currentText, pageStart: currentPageStart, pageEnd: currentPageEnd });
+      currentText = pageText;
+      currentPageStart = page.pageNumber;
+      currentPageEnd = page.pageNumber;
+    } else {
+      currentText += (currentText.length > 0 ? '\n\n' : '') + pageText;
+      currentPageEnd = page.pageNumber;
+    }
+  }
+
+  if (currentText.length > 0) {
+    chunks.push({ index: chunks.length, text: currentText, pageStart: currentPageStart, pageEnd: currentPageEnd });
+  }
+
+  const totalChunks = chunks.length;
+  return chunks.map(c => ({ ...c, totalChunks }));
 }
 
 export const downloadOriginalPDF = async (fileData: ArrayBuffer, fileName?: string): Promise<void> => {

@@ -76,6 +76,15 @@ export interface DocumentAsset {
   documentMetadata?: DocumentMetadata;
 }
 
+/** A slice of extracted PDF pages grouped by character count for AI plan generation */
+export interface TextChunk {
+  index: number;
+  text: string;
+  pageStart: number;
+  pageEnd: number;
+  totalChunks: number;
+}
+
 export interface PDFDocumentData {
   sourceType?: SourceType;
   url?: string;
@@ -84,6 +93,8 @@ export interface PDFDocumentData {
   pages: PDFPageData[]; // The combined indexed context
   fileData: ArrayBuffer | null; // Legacy single file support (optional)
   storagePath?: string;
+  /** Firebase Storage URL for extracted_text.json — pages[] loaded from here on session restore */
+  extractedTextStoragePath?: string;
   codeLanguage?: string;
   files?: RepoFile[];
   activeFileIndex?: number;

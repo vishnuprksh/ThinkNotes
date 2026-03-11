@@ -66,6 +66,14 @@ export interface DocumentAsset {
   documentMetadata?: DocumentMetadata;
 }
 
+export interface TextChunk {
+  index: number;
+  text: string;
+  pageStart: number;
+  pageEnd: number;
+  totalChunks: number;
+}
+
 export interface PDFDocumentData {
   sourceType?: SourceType;
   url?: string;
@@ -74,6 +82,7 @@ export interface PDFDocumentData {
   pages: PDFPageData[];
   fileData: ArrayBuffer | null;
   storagePath?: string;
+  extractedTextStoragePath?: string;
   codeLanguage?: string;
   files?: RepoFile[];
   activeFileIndex?: number;

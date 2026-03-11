@@ -302,7 +302,42 @@ CONVERSATION CONTEXT: ${chatHistory.substring(0, 400)}
 Score 0.0–1.0 for how relevant/sufficient this content is.
 1.0 = perfect answer source; 0.0 = completely irrelevant.
 
-Return JSON: { "score": 0.0, "reasoning": "brief reason" }`
+Return JSON: { "score": 0.0, "reasoning": "brief reason" }`,
+
+  /**
+   * Chunked learning plan generation.
+   * Called once per 100k-char chunk of extracted PDF text.
+   * ~5000 chars of source = 1 section, so a full 100k chunk should yield ~20 sections.
+   */
+  CHUNKED_PLAN_GENERATION: (metadata, chunkText, chunkIndex, totalChunks, chunkPageStart, chunkPageEnd) => {
+    const expectedSections = Math.max(1, Math.round(chunkText.length / 5000));
+    const metaLines = [
+      `Title: ${metadata.title || 'Unknown'}`,
+      metadata.author ? `Author: ${metadata.author}` : null,
+      metadata.subject ? `Subject: ${metadata.subject}` : null,
+      `Total Pages: ${metadata.totalPages}`,
+    ].filter(Boolean).join('\n');
+
+    return `You are a Learning Plan Architect. Create a sequential reading plan for a SECTION of a PDF document.
+
+DOCUMENT METADATA:
+${metaLines}
+
+CURRENT CHUNK: ${chunkIndex + 1} of ${totalChunks} | Pages ${chunkPageStart}–${chunkPageEnd}
+
+TASK:
+- Divide the content below into sections for study.
+- Target approximately 5,000 characters of source content per section → expect around ${expectedSections} section(s) for this chunk.
+- Do NOT over-summarize. If the content is dense, keep more sections rather than fewer.
+- Every section MUST reference a specific page range within [${chunkPageStart}–${chunkPageEnd}].
+- Sections must be ordered by page number and cover the full chunk with no gaps.
+- Keep descriptions under 15 words.
+
+CONTENT (${chunkText.length} chars, pages ${chunkPageStart}–${chunkPageEnd}):
+${chunkText}
+
+Return JSON: { "nodes": [ { "id": "c${chunkIndex}-s0", "title": string, "description": string (max 15 words), "pageNumber": number, "pageEnd": number } ] }`;
+  }
 };
 
 const MODEL_CONFIGS = {
@@ -587,6 +622,58 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
 };
 
 /**
+ * Generates a partial learning plan (MindMapNode array) for a single text chunk.
+ * Each chunk is up to 100,000 chars; targeting ~5000 chars per section → ~20 nodes.
+ */
+const generateChunkedPlan = async (chunk, metadata) => {
+  const ai = getAIClient();
+
+  try {
+    const response = await retryWithBackoff(() => ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.CHUNKED_PLAN_GENERATION(
+        metadata,
+        chunk.text,
+        chunk.index,
+        chunk.totalChunks,
+        chunk.pageStart,
+        chunk.pageEnd
+      ),
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            nodes: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  id: { type: Type.STRING },
+                  title: { type: Type.STRING },
+                  description: { type: Type.STRING },
+                  pageNumber: { type: Type.NUMBER },
+                  pageEnd: { type: Type.NUMBER },
+                },
+                required: ["id", "title", "description", "pageNumber", "pageEnd"]
+              }
+            }
+          },
+          required: ["nodes"]
+        }
+      }
+    }));
+
+    const parsed = extractJSON(response.text || "{}");
+    const rawNodes = parsed?.nodes || [];
+    return rawNodes.map(n => ({ ...n, children: [], status: 'locked' }));
+  } catch (error) {
+    console.error(`generateChunkedPlan error for chunk ${chunk.index}:`, error);
+    return [];
+  }
+};
+
+/**
  * Selects the most relevant chunk IDs for a given query using the CHUNK_SELECTOR prompt.
  * Falls back to the first two available chunks on error.
  */
@@ -659,6 +746,9 @@ exports.aiCall = onRequest(
           break;
         case 'buildPlan':
           result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal);
+          break;
+        case 'generateChunkedPlan':
+          result = await generateChunkedPlan(params.chunk, params.metadata);
           break;
         default:
           response.status(400).send(`Unknown action: ${action}`);

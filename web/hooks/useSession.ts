@@ -4,8 +4,8 @@ import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, 
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
 import { storageService } from '../services/storage';
-import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode, generateMindMap, generateSessionTitle } from '../services/aiService';
-import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF, downloadOriginalPDF } from '../services/pdfService';
+import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode, generateMindMap, generateSessionTitle, generateChunkedLearningPlan, callAI } from '../services/aiService';
+import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF, downloadOriginalPDF, chunkPagesByCharacters } from '../services/pdfService';
 import { scrapeUrl, scrapeYoutubeVideo } from '../services/urlService';
 
 export const useSession = (user: User | null) => {
@@ -159,6 +159,49 @@ export const useSession = (user: User | null) => {
         }
     }, [pdfData]);
 
+    const handleCreateLearningPlan = useCallback(async () => {
+        let targetData = pdfData;
+        if (!targetData) return;
+        setIsMindMapLoading(true);
+        setMindMap([]);
+        try {
+            let pages = targetData.pages;
+            // Lazy-load pages from Storage if they were stripped (restored session)
+            if ((!pages || pages.length === 0) && targetData.extractedTextStoragePath && user && currentSessionId) {
+                pages = await storageService.getExtractedPages(user.id, currentSessionId, targetData.extractedTextStoragePath);
+                setPdfData(prev => prev ? { ...prev, pages } : prev);
+                targetData = { ...targetData, pages };
+            }
+            const metadata = {
+                title: targetData.metadata?.title || targetData.fileName,
+                author: targetData.metadata?.author,
+                subject: targetData.metadata?.subject,
+                keywords: targetData.metadata?.keywords,
+                totalPages: targetData.totalPages,
+                outline: targetData.outline || [],
+                chunkMap: targetData.metadata?.chunkMap || [],
+                sourceType: targetData.sourceType,
+            };
+            const chunks = chunkPagesByCharacters(pages);
+            // Accumulate nodes incrementally so the plan populates as each chunk completes
+            const accumulated: MindMapNode[] = [];
+            for (const chunk of chunks) {
+                const chunkNodes: MindMapNode[] = await callAI('generateChunkedPlan', { chunk, metadata });
+                accumulated.push(...chunkNodes);
+                // Set first node in-progress, rest locked
+                setMindMap(accumulated.map((node, i) => ({
+                    ...node,
+                    status: i === 0 ? 'in-progress' : 'locked',
+                    children: node.children ?? [],
+                })));
+            }
+        } catch (e) {
+            console.error("Create learning plan failed", e);
+        } finally {
+            setIsMindMapLoading(false);
+        }
+    }, [pdfData, user, currentSessionId]);
+
     const handleInitializeSession = useCallback(async (data: PDFDocumentData, targetGroupId = 'general') => {
         setViewMode('single');
         setMessages([]);
@@ -186,8 +229,11 @@ export const useSession = (user: User | null) => {
             let updatedData = data;
             if (user && data.sourceType === 'pdf' && data.fileData) {
                 try {
-                    const downloadUrl = await storageService.uploadSessionPDF(user.id, newSessionId, data.fileData);
-                    updatedData = { ...updatedData, storagePath: downloadUrl };
+                    const [pdfUrl, textUrl] = await Promise.all([
+                        storageService.uploadSessionPDF(user.id, newSessionId, data.fileData),
+                        storageService.uploadExtractedPages(user.id, newSessionId, data.pages),
+                    ]);
+                    updatedData = { ...updatedData, storagePath: pdfUrl, extractedTextStoragePath: textUrl };
                 } catch (uploadError) {
                     console.error("Background upload failed:", uploadError);
                 }
@@ -258,6 +304,22 @@ export const useSession = (user: User | null) => {
                 setCurrentPage(1);
                 setSessionStatus('ready');
                 setSessionGoal(fullSession.sessionGoal || fullSession.pdfData?.sessionGoal || "");
+
+                // Lazy-load extracted page text from Storage for PDF sessions
+                // (pages are no longer stored in Firestore — they live in extracted_text.json)
+                if (
+                    fullSession.pdfData.sourceType === 'pdf' &&
+                    fullSession.pdfData.extractedTextStoragePath &&
+                    (!fullSession.pdfData.pages || fullSession.pdfData.pages.length === 0)
+                ) {
+                    storageService.getExtractedPages(
+                        fullSession.userId,
+                        fullSession.id,
+                        fullSession.pdfData.extractedTextStoragePath
+                    ).then(pages => {
+                        setPdfData(prev => prev ? { ...prev, pages } : prev);
+                    }).catch(err => console.error("Failed to lazy-load extracted pages:", err));
+                }
             }
         } catch (error) {
             console.error("Failed to restore session", error);
@@ -568,6 +630,14 @@ export const useSession = (user: User | null) => {
 
             // Process the first file as the primary document (for backward compatibility / active view)
             const mainFile = files[0];
+
+            // Reject PDFs larger than 100 MB
+            const MAX_PDF_SIZE = 100 * 1024 * 1024;
+            if (mainFile.size > MAX_PDF_SIZE) {
+                alert(`"${mainFile.name}" is too large (${(mainFile.size / (1024 * 1024)).toFixed(1)} MB). The maximum supported PDF size is 100 MB.`);
+                return;
+            }
+
             const data = await extractTextFromPDF(mainFile);
 
             // If there are multiple files, process the rest and add them to the documents array
@@ -772,6 +842,7 @@ export const useSession = (user: User | null) => {
             enterBrainstormMode,
             downloadPDF,
             generateLearningPlan: handleGenerateLearningPlan,
+            createLearningPlan: handleCreateLearningPlan,
             recreateSummary: handleRecreateSummary,
             clearSession: () => {
                 setPdfData(null);
