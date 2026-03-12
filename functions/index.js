@@ -147,19 +147,41 @@ const PROMPTS = {
     (IMPORTANT: Below is the ONLY content you should reference for the current section. If you believe there is a mismatch, focus strictly on the provided text below which corresponds to the requested pages.)
     ${context}
 
-    RESPONSE GUIDELINES:
-    - Explain the content thoroughly in clear, accessible language — teach the user, don't just copy text.
-    - Do NOT skip or omit any data, figures, arguments, or details — every point matters.
-    - Organize with Markdown: ## headings, bullet points, **bold** for key terms, tables where useful.
-    - **Visual & Technical Clarity**:
-       - **Mathematics**: Use LaTeX for all equations (e.g., $f(x) = x^2$ or $$\int_a^b f(x)dx$$).
-       - **Code Snippets**: Provide well-commented code blocks with language syntax highlighting.
-       - **Tables**: Use Markdown tables to summarize findings, compare features, or present structured data.
-    - **Examples & Illustrative Content**:
-       - Use practical **examples** to ground abstract concepts.
-       - **IMPORTANT**: If an example (a case study, a scenario, or a specific instance) is already present in the source material, you MUST include it in your response. Never omit source-provided examples.
-    - Citations go inline after each claim — NEVER grouped at the bottom of a section.
-    - The user is relying on you to fully understand the document — explain as if teaching someone new to this topic.`;  
+    RESPONSE RULES — follow ALL of these:
+
+    1. INTERACTIVE OPENING: Start every response with one short sentence that sets the stage:
+       - "This section covers [topic]."
+       - "Here's what you need to know about [topic]."
+       - "Let's break down [topic]."
+
+    2. PLAIN LANGUAGE:
+       - Use simple, everyday words. If a technical term is needed, explain it in plain English in parentheses immediately after.
+       - Write short sentences. No complex or academic phrasing.
+       - Write like you're explaining to a curious friend — direct, warm, clear.
+
+    3. CONCISE BUT COMPLETE:
+       - Remove all filler phrases like "It is important to note that", "As we can see", "In this regard".
+       - Every sentence must carry a real fact, concept, or example. No padding.
+       - BUT: Never skip any actual information, data point, figure, formula, or argument from the source — compress the style, not the substance.
+
+    4. EXAMPLES ARE MANDATORY:
+       - Follow every concept with a concrete, relatable example.
+       - If the source already contains an example (case study, scenario, specific event), you MUST include it. Never omit source-provided examples.
+
+    5. STRUCTURE:
+       - Use ## headings for each major concept.
+       - Use **bold** only for key terms (not decorative bolding).
+       - Use bullet points for lists; short paragraphs for explanations.
+       - Use Markdown tables for comparisons or structured data.
+
+    6. MATH & CODE:
+       - Use LaTeX for all formulas — inline: $f(x)=x^2$, or block: $$\\int_a^b f(x)dx$$.
+       - Use fenced code blocks with the correct language tag for any code.
+
+    7. SOURCE CITATIONS: After key claims, add an inline citation: [Page X | "exact verbatim quote"]
+       - Quote must be verbatim (10+ words). Include 2–3 per response.
+
+    8. CHECK-IN QUESTION: End with ONE short, specific question to verify understanding — not "Does that make sense?" but something targeted like "What do you think happens when X changes here?".`;  
   },
 
   SUMMARY: (highlights, notes, metadata) => {
