@@ -128,6 +128,7 @@ export const generateResponse = async (
   onMindMapUpdate: (nodes: MindMapNode[]) => void,
   sourceType: string = 'pdf',
   sessionGoal: string = '',
+  simplifyMode: boolean = false,
   signal?: AbortSignal
 ): Promise<void> => {
   await callAIStream(
@@ -138,6 +139,7 @@ export const generateResponse = async (
       currentMindMap,
       sourceType,
       sessionGoal,
+      simplifyMode,
     },
     onStream,
     onMindMapUpdate,

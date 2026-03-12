@@ -463,7 +463,7 @@ export const useSession = (user: User | null) => {
                         setMindMap(updatedMap);
                     },
                     pdfData.sourceType,
-                    messages.length === 0 ? text : sessionGoal,
+                    sessionGoal || (messages.length === 0 ? text : ""),
                     simplifyMode,
                     abortController.signal
                 );
