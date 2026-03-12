@@ -136,6 +136,7 @@ const PROMPTS = {
     ${instructions}
 
     DOCUMENT CONTENT:
+    (IMPORTANT: Below is the ONLY content you should reference for the current section. If you believe there is a mismatch, focus strictly on the provided text below which corresponds to the requested pages.)
     ${context}
 
     RESPONSE GUIDELINES:
@@ -815,12 +816,12 @@ exports.aiCallStream = onRequest(
           }
 
           const contextText = contextPages
-            .map(p => `--- PAGE ${p.pageNumber} (Source: ${p.sourceId || 'doc'}) ---\n${p.text}`)
+            .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
             .join('\n\n');
 
           const instructions = inProgressNode
-            ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Address the user's specific question: "${lastUserMessage}"`
-            : `Answer the user's question based on the document content. Question: "${lastUserMessage}"`;
+            ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Focus strictly on these specific pages. Address the user's specific progress or question: "${lastUserMessage}"`
+            : `Answer the user's question based on the document content provided below. Question: "${lastUserMessage}"`;
 
           const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
 
