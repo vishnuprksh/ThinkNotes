@@ -81,6 +81,16 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
     const [noteInput, setNoteInput] = useState('');
     const [planGoalInput, setPlanGoalInput] = useState('');
 
+    // Trigger summary generation when entering summary tab if it doesn't exist
+    React.useEffect(() => {
+        if (activeTab === 'summary' && !summary && !isSummaryLoading && pdfData && pdfData.sourceType !== 'brainstorm') {
+            const hasContent = savedHighlights.length > 0 || notes.length > 0 || (pdfData.sourceType === 'note' && (state.editorContent?.length || 0) > 50);
+            if (hasContent && actions.recreateSummary) {
+                actions.recreateSummary();
+            }
+        }
+    }, [activeTab, summary, isSummaryLoading, pdfData, savedHighlights, notes, state.editorContent, actions]);
+
     // Ensure we don't stay on 'plan' tab if we enter brainstorm mode
     React.useEffect(() => {
         if (viewMode === 'brainstorm' && activeTab === 'plan') {
@@ -308,7 +318,24 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                     </button>
                                 </div>
                                 <div className="prose prose-sm max-w-none text-brand-teal font-medium">
-                                    {summary ? <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={MarkdownComponents}>{summary}</ReactMarkdown> : <p className="text-brand-grey italic">Generating summary...</p>}
+                                    {summary ? (
+                                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={MarkdownComponents}>
+                                            {summary}
+                                        </ReactMarkdown>
+                                    ) : (
+                                        <div className="flex flex-col items-center justify-center py-10 text-center">
+                                            {isSummaryLoading ? (
+                                                <>
+                                                    <div className="w-8 h-8 border-2 border-brand-primary border-t-transparent rounded-full animate-spin mb-4"></div>
+                                                    <p className="text-brand-grey italic">Summarizing session...</p>
+                                                </>
+                                            ) : (
+                                                <p className="text-brand-grey italic">
+                                                    {savedHighlights.length === 0 && notes.length === 0 ? "Add highlights or notes to generate a summary." : "Summary not yet generated."}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
