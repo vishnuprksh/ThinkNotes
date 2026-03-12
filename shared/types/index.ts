@@ -135,6 +135,10 @@ export interface MindMapNode {
   pageEnd?: number;
   children: MindMapNode[];
   status: 'locked' | 'unlocked' | 'in-progress' | 'completed';
+  pedagogicalMetaData?: {
+    keyAnalogy?: string;
+    prerequisiteConcepts?: string[];
+  };
 }
 
 export function getLearningPlanProgress(mindMap: MindMapNode[]) {

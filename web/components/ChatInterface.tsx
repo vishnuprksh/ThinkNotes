@@ -169,9 +169,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
 
     // --- Render Components ---
 
-    const MessageContent = React.memo(({ text }: { text: string }) => {
-        const transformedText = text
-            .replace(/\[Page\s+(\d+)(?:\s*\|\s*"([^"]*)")?\]/g, (match, p1, p2) => {
+    const MessageContent = React.memo(({ text, role }: { text: string, role: MessageRole }) => {
+        let transformedText = text
+            .replace(/\[Page\s+(\d+)(?:\s*\|\s*\"([^"]*)\")?\]/g, (match, p1, p2) => {
                 const snippet = p2 ? `:${encodeURIComponent(p2)}` : '';
                 return `[p.${p1}](#ref:page:${p1}${snippet})`;
             })
@@ -179,8 +179,24 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                 return `[${p1}](#ref:source:${encodeURIComponent(p1)})`;
             });
 
+        // Pedagogical styling for specific sections
+        if (role === MessageRole.MODEL) {
+            // Highlight "Think of it like..." as an analogy callout
+            transformedText = transformedText.replace(/(Think of it like:[^\\n]*)/gi, (match) => {
+                return `> 💡 **Analogy:** ${match.replace(/Think of it like:/gi, '').trim()}`;
+            });
+            // Highlight "In other words..."
+            transformedText = transformedText.replace(/(In other words:[^\\n]*)/gi, (match) => {
+                return `> 🗣️ **Simplified:** ${match.replace(/In other words:/gi, '').trim()}`;
+            });
+            // Highlight Examples
+            transformedText = transformedText.replace(/(Example:[^\\n]*)/gi, (match) => {
+                return `> 📝 **Example:** ${match.replace(/Example:/gi, '').trim()}`;
+            });
+        }
+
         return (
-            <div className="text-brand-teal text-sm leading-relaxed w-full">
+            <div className={`text-brand-teal text-sm leading-relaxed w-full ${role === MessageRole.MODEL ? 'prose prose-sm dark:prose-invert max-w-none' : ''}`}>
                 <ReactMarkdown
                     remarkPlugins={[remarkGfm, remarkMath]}
                     rehypePlugins={[rehypeKatex]}
@@ -196,12 +212,20 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
         <div className="flex flex-col flex-1 min-h-0 bg-transparent relative">
             {/* Header */}
             <div className="px-4 py-3 flex items-center justify-between bg-brand-surface z-10 rounded-tl-xl object-contain relative overflow-hidden">
-                <h3 className="text-xs font-bold text-brand-teal uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
-                    </svg>
-                    Chat Assistant
-                </h3>
+                <div className="flex flex-col">
+                    <h3 className="text-xs font-bold text-brand-teal uppercase tracking-widest flex items-center gap-2 drop-shadow-md">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                        </svg>
+                        Teacher Mode
+                    </h3>
+                    {mindMap.find(n => n.status === 'in-progress') && (
+                        <span className="text-[10px] text-brand-primary font-medium mt-0.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap overflow-ellipsis max-w-[200px]">
+                            <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse"></span>
+                            Current Topic: {mindMap.find(n => n.status === 'in-progress')?.title}
+                        </span>
+                    )}
+                </div>
                 <button onClick={onNewChat} className="p-1.5 text-brand-grey hover:text-brand-primary rounded-lg hover:bg-brand-lightGrey transition-all shadow-sm" title="New Chat">
                     <svg xmlns="http://www.w3.org/2000/svg" className="h-4.5 w-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
                 </button>
@@ -269,7 +293,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                             {msg.role === MessageRole.MODEL ? (
                                 <div className="w-full pl-0 pr-4 relative">
                                     <div className="absolute -left-2 top-0 bottom-0 w-1 bg-gradient-to-b from-brand-primary via-brand-secondary to-brand-accent rounded-full opacity-40"></div>
-                                    <MessageContent text={msg.text} />
+                                    <MessageContent text={msg.text} role={msg.role} />
                                 </div>
                             ) : (
                                 <div className="bg-brand-surface text-brand-teal px-5 py-3 rounded-3xl rounded-tr-md max-w-[90%] text-sm leading-relaxed border border-brand-lightGrey relative overflow-hidden group">

@@ -181,6 +181,7 @@ export const useSession = (user: User | null) => {
                 outline: targetData.outline || [],
                 chunkMap: targetData.metadata?.chunkMap || [],
                 sourceType: targetData.sourceType,
+                goal: sessionGoal,
             };
             const chunks = chunkPagesByCharacters(pages);
             // Accumulate nodes incrementally so the plan populates as each chunk completes
@@ -208,7 +209,7 @@ export const useSession = (user: User | null) => {
         } finally {
             setIsMindMapLoading(false);
         }
-    }, [pdfData, user, currentSessionId]);
+    }, [pdfData, user, currentSessionId, sessionGoal]);
 
     const handleInitializeSession = useCallback(async (data: PDFDocumentData, targetGroupId = 'general') => {
         setViewMode('single');
