@@ -187,7 +187,15 @@ export const useSession = (user: User | null) => {
             const accumulated: MindMapNode[] = [];
             for (const chunk of chunks) {
                 const chunkNodes: MindMapNode[] = await callAI('generateChunkedPlan', { chunk, metadata });
-                accumulated.push(...chunkNodes);
+                
+                // Safety validation: Ensure AI assigned page numbers are within chunk bounds
+                const validatedNodes = chunkNodes.map(node => ({
+                    ...node,
+                    pageNumber: Math.max(chunk.pageStart, Math.min(chunk.pageEnd, node.pageNumber)),
+                    pageEnd: node.pageEnd ? Math.max(chunk.pageStart, Math.min(chunk.pageEnd, node.pageEnd)) : undefined
+                }));
+
+                accumulated.push(...validatedNodes);
                 // Set first node in-progress, rest locked
                 setMindMap(accumulated.map((node, i) => ({
                     ...node,

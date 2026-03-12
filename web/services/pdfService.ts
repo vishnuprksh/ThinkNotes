@@ -174,13 +174,15 @@ export const chunkPagesByCharacters = (pages: PDFPageData[], maxChars = 100_000)
 
   for (const page of pages) {
     const pageText = page.text || '';
-    if (currentText.length > 0 && currentText.length + pageText.length > maxChars) {
+    const labeledPageText = `--- Page ${page.pageNumber} ---\n${pageText}`;
+    
+    if (currentText.length > 0 && currentText.length + labeledPageText.length > maxChars) {
       chunks.push({ index: chunks.length, text: currentText, pageStart: currentPageStart, pageEnd: currentPageEnd });
-      currentText = pageText;
+      currentText = labeledPageText;
       currentPageStart = page.pageNumber;
       currentPageEnd = page.pageNumber;
     } else {
-      currentText += (currentText.length > 0 ? '\n\n' : '') + pageText;
+      currentText += (currentText.length > 0 ? '\n\n' : '') + labeledPageText;
       currentPageEnd = page.pageNumber;
     }
   }
