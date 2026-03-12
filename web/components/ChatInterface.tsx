@@ -270,7 +270,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                     <div className="p-4 rounded-xl border border-brand-sky/30 bg-brand-sky/10 text-brand-sky dark:text-sky-400 text-sm font-medium flex flex-col items-center text-center">
                                         <p className="mb-3">✅ Sources loaded successfully.</p>
                                         <button
-                                            onClick={() => onGeneratePlan && onGeneratePlan("Provide a comprehensive overview of the material")}
+                                            onClick={() => actions.generateLearningPlan && actions.generateLearningPlan("Provide a comprehensive overview of the material")}
                                             className="px-5 py-2.5 bg-brand-sky hover:bg-brand-sky/90 text-white rounded-lg shadow-sm transition-colors font-bold text-xs tracking-wide w-full max-w-[200px]"
                                         >
                                             GENERATE LEARNING PLAN
