@@ -208,6 +208,7 @@ export const generateResponse = async (
   onMindMapUpdate: (nodes: MindMapNode[]) => void,
   sourceType: string = 'pdf',
   sessionGoal: string = "",
+  simplifyMode: boolean = false,
   signal?: AbortSignal
 ): Promise<void> => {
   const ai = getAIClient();
@@ -219,7 +220,8 @@ export const generateResponse = async (
   const findInProgress = (nodes: MindMapNode[]): MindMapNode | null => {
     for (const n of nodes) {
       if (n.status === 'in-progress') return n;
-      if (n.children?.length) { const c = findInProgress(n.children); if (c) return c; }
+      const c = findInProgress(n.children || []);
+      if (c) return c;
     }
     return null;
   };
@@ -227,19 +229,23 @@ export const generateResponse = async (
 
   // Determine relevant pages and instructions based on plan state
   let relevantPages: PDFPageData[];
-  let instructions: string;
+  let baseInstructions: string;
 
   if (inProgressNode) {
     const pageStart = inProgressNode.pageNumber;
     const pageEnd = inProgressNode.pageEnd || pageStart + 3;
     relevantPages = allPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
     if (relevantPages.length === 0) relevantPages = allPages.slice(0, 5);
-    instructions = `Explain the section "${inProgressNode.title}" (Pages ${pageStart}-${pageEnd}) in thorough detail. Cover every important concept, definition, data point, and finding. Include references to the exact text.`;
+    baseInstructions = `Explain the section "${inProgressNode.title}" (Pages ${pageStart}-${pageEnd}) in thorough detail. Cover every important concept, definition, data point, and finding. Include references to the exact text.`;
   } else {
     // No specific section - use first pages or keyword search
     relevantPages = allPages.slice(0, 10);
-    instructions = `Answer the user's question based on the document content. Include page references.`;
+    baseInstructions = `Answer the user's question based on the document content. Include page references.`;
   }
+
+  const instructions = simplifyMode 
+    ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY_TEENAGER}`
+    : baseInstructions;
 
   const contextText = relevantPages
     .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)

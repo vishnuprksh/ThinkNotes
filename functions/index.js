@@ -7,6 +7,14 @@ const { GoogleGenAI, Type } = require("@google/genai");
 const PROMPTS = {
   SESSION_TITLE: (context) => `Based on the following document content, suggest a concise, professional title (max 6 words). Output ONLY the title text.\n\nCONTENT:\n${context}`,
 
+  SIMPLIFY_TEENAGER: `Explain content in simple terms suitable for a 15-year-old.
+⚠️ CRITICAL REQUIREMENTS:
+- Include EVERY idea mentioned in the original
+- Do NOT cut out any concepts—I need the complete explanation
+- Keep the same logical flow from start to finish
+- Use the exact same examples from the text
+- Add clarifications in parentheses if needed, but never remove content`,
+
   MIND_MAP_GENERATION: (context, type = 'pdf', goal) => {
     const goalInstruction = goal ? `\nUSER GOAL: "${goal}"\nTailor the curriculum/plan specifically to achieve this goal.` : '';
 
@@ -796,8 +804,8 @@ exports.aiCallStream = onRequest(
       const send = (obj) => response.write(JSON.stringify(obj) + '\n');
 
       try {
-        if (action === 'generateResponse') {
-          const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '' } = params;
+        if (action === 'generateResponse' || action === 'chat') {
+          const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '', context, simplifyMode = false } = params;
           const ai = getAIClient();
           const lastUserMessage = messages[messages.length - 1].text;
 
@@ -806,24 +814,32 @@ exports.aiCallStream = onRequest(
           const inProgressNode = (currentMindMap || []).find(n => n.status === 'in-progress');
 
           let contextPages;
-          if (inProgressNode) {
-            const pageStart = inProgressNode.pageNumber || 1;
-            const pageEnd = inProgressNode.pageEnd || (pageStart + 4);
-            contextPages = fullPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
-            if (contextPages.length === 0) {
+          let contextText = context || "";
+
+          if (!contextText) {
+            if (inProgressNode) {
+              const pageStart = inProgressNode.pageNumber || 1;
+              const pageEnd = inProgressNode.pageEnd || (pageStart + 4);
+              contextPages = fullPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
+              if (contextPages.length === 0) {
+                contextPages = fullPages.slice(0, 10);
+              }
+            } else {
               contextPages = fullPages.slice(0, 10);
             }
-          } else {
-            contextPages = fullPages.slice(0, 10);
+
+            contextText = contextPages
+              .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
+              .join('\n\n');
           }
 
-          const contextText = contextPages
-            .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
-            .join('\n\n');
-
-          const instructions = inProgressNode
+          let baseInstructions = inProgressNode
             ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Focus strictly on these specific pages. Address the user's specific progress or question: "${lastUserMessage}"`
             : `Answer the user's question based on the document content provided below. Question: "${lastUserMessage}"`;
+
+          const instructions = simplifyMode 
+            ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY_TEENAGER}`
+            : baseInstructions;
 
           const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
 

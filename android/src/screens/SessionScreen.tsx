@@ -117,6 +117,7 @@ export default function SessionScreen({ route, navigation }: Props) {
           })),
           context,
           sessionGoal: session.sessionGoal || '',
+          simplifyMode: text === "Explain for 15yo",
         },
         (fullText) => {
           setSession((prev) => {
@@ -227,6 +228,28 @@ export default function SessionScreen({ route, navigation }: Props) {
               </View>
             }
           />
+
+          {/* Suggestion Chips */}
+          {!isStreaming && (
+            <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
+              <TouchableOpacity
+                onPress={() => handleSend("Explain for 15yo")}
+                style={{
+                  alignSelf: 'flex-start',
+                  backgroundColor: colors.primary + '20',
+                  borderColor: colors.primary + '40',
+                  borderWidth: 1,
+                  borderRadius: 20,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                }}
+              >
+                <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600' }}>
+                  ✨ Explain for 15yo
+                </Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Input */}
           <View style={styles.inputContainer}>

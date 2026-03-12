@@ -400,7 +400,7 @@ export const useSession = (user: User | null) => {
         }
     }, [pdfData, currentSessionId, user, sessionTitle, messages, savedHighlights, notes, summary, editorContent, mindMap, currentGroupId]);
 
-    const handleSendMessage = useCallback(async (text: string, mindMapOverride?: MindMapNode[]) => {
+    const handleSendMessage = useCallback(async (text: string, mindMapOverride?: MindMapNode[], simplifyMode: boolean = false) => {
         const abortController = new AbortController();
         setCurrentAbortController(abortController);
         const newUserMsg: ChatMessage = { id: Date.now().toString(), role: MessageRole.USER, text: text };
@@ -464,6 +464,7 @@ export const useSession = (user: User | null) => {
                     },
                     pdfData.sourceType,
                     messages.length === 0 ? text : sessionGoal,
+                    simplifyMode,
                     abortController.signal
                 );
             }
@@ -474,7 +475,7 @@ export const useSession = (user: User | null) => {
             setIsLoading(false);
             setCurrentAbortController(null);
         }
-    }, [messages, viewMode, allSessions, pdfData, editorContent, mindMap]);
+    }, [messages, viewMode, allSessions, pdfData, editorContent, mindMap, sessionGoal]);
 
     const handleCancelSendMessage = useCallback(() => {
         if (currentAbortController) {
