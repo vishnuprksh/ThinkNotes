@@ -151,6 +151,13 @@ const PROMPTS = {
     - Explain the content thoroughly in clear, accessible language — teach the user, don't just copy text.
     - Do NOT skip or omit any data, figures, arguments, or details — every point matters.
     - Organize with Markdown: ## headings, bullet points, **bold** for key terms, tables where useful.
+    - **Visual & Technical Clarity**:
+       - **Mathematics**: Use LaTeX for all equations (e.g., $f(x) = x^2$ or $$\int_a^b f(x)dx$$).
+       - **Code Snippets**: Provide well-commented code blocks with language syntax highlighting.
+       - **Tables**: Use Markdown tables to summarize findings, compare features, or present structured data.
+    - **Examples & Illustrative Content**:
+       - Use practical **examples** to ground abstract concepts.
+       - **IMPORTANT**: If an example (a case study, a scenario, or a specific instance) is already present in the source material, you MUST include it in your response. Never omit source-provided examples.
     - Citations go inline after each claim — NEVER grouped at the bottom of a section.
     - The user is relying on you to fully understand the document — explain as if teaching someone new to this topic.`;  
   },

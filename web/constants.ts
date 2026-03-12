@@ -157,9 +157,14 @@ export const PROMPTS = {
        - Quote MUST be verbatim (at least 10 words).
        - Include 2-3 references per response.
 
-    4. **STAY IN SCOPE**: Discuss ONLY the current section provided in the context. Do NOT jump to other topics in the document.
+    4. **RICH CONTENT**:
+       - **Mathematics**: Use LaTeX for ALL mathematical formulas or equations (e.g., $E=mc^2$ or $$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$).
+       - **Code**: Use Markdown code blocks with language identifiers for any algorithms, scripts, or technical snippets.
+       - **Data Handling**: Use Markdown tables to compare concepts, present data points, or organize complex information visually.
 
-    5. **NO JUMPING**: Maintain a smooth narrative flow. Transition clearly between ideas.`;
+    3. **STAY IN SCOPE**: Discuss ONLY the current section provided in the context. Do NOT jump to other topics in the document.
+
+    4. **NO JUMPING**: Maintain a smooth narrative flow. Transition clearly between ideas.`;
   },
 
   SUMMARY: (highlights: string, notes: string, metadata?: any) => {
