@@ -308,12 +308,12 @@ Return JSON: { "score": 0.0, "reasoning": "brief reason" }`,
   /**
    * Chunked learning plan generation.
    * Called once per 100k-char chunk of extracted PDF text.
-   * ~3000 chars of source = 1 section, so a full 100k chunk should yield ~33 sections.
+   * ~5000 chars of source = 1 section, so a full 100k chunk should yield ~20 sections.
    */
   CHUNKED_PLAN_GENERATION: (metadata, chunkText, chunkIndex, totalChunks, chunkPageStart, chunkPageEnd) => {
-    // Force a floor of 10 sections if the chunk is significant (~30k+ chars) to ensure density
-    const calculatedSections = Math.round(chunkText.length / 3000);
-    const expectedSections = chunkText.length > 30000 ? Math.max(calculatedSections, 10) : Math.max(1, calculatedSections);
+    // Force a floor of 6 sections if the chunk is significant (~30k+ chars) to ensure density
+    const calculatedSections = Math.round(chunkText.length / 5000);
+    const expectedSections = chunkText.length > 30000 ? Math.max(calculatedSections, 6) : Math.max(1, calculatedSections);
 
     const metaLines = [
       `Title: ${metadata.title || 'Unknown'}`,
@@ -335,7 +335,8 @@ This is a PARTIAL CHUNK of a larger document. Do NOT summarize the entire book; 
 TASK:
 - Divide the content below into sections for study.
 - You MUST provide AT LEAST ${expectedSections} nodes for this chunk to ensure high density.
-- Do NOT over-summarize. If the content is dense, keep more sections rather than fewer.
+- Do NOT over-summarize or skip large sections.
+- COVER THE ENTIRE RANGE from page ${chunkPageStart} to page ${chunkPageEnd} WITHOUT GAPS. If you jump more than 5-10 pages between nodes, you are skipping too much.
 - Every section MUST reference a specific page range within [${chunkPageStart}–${chunkPageEnd}].
 - Sections must be ordered by page number and cover the full chunk with no gaps.
 - Keep descriptions under 15 words.
