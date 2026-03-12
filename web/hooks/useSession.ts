@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, MindMapNode, SessionGroup, DocumentAsset, SessionStatus } from "../types";
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
@@ -506,6 +506,24 @@ export const useSession = (user: User | null) => {
         );
     }, [handleSendMessage, mindMap]);
 
+    const handleToggleMindMapNodeStatus = useCallback((node: MindMapNode) => {
+        setMindMap(prev => {
+            const updateTree = (nodes: MindMapNode[]): MindMapNode[] => {
+                return nodes.map(n => {
+                    if (n.id === node.id) {
+                        const newStatus = n.status === 'completed' ? 'unlocked' : 'completed';
+                        return { ...n, status: newStatus };
+                    }
+                    if (n.children && n.children.length > 0) {
+                        return { ...n, children: updateTree(n.children) };
+                    }
+                    return n;
+                });
+            };
+            return updateTree(prev);
+        });
+    }, []);
+
     const handleExpandMindMapNode = useCallback(async (node: MindMapNode) => {
         if (!pdfData) return;
         if (node.children && node.children.length > 0) return;
@@ -540,6 +558,9 @@ export const useSession = (user: User | null) => {
         if (!user || !currentSessionId || !pdfData) return;
 
         const saveTimeout = setTimeout(() => {
+            // Skip auto-save if AI is processing a mind map to prevent write exhaustion
+            if (isMindMapLoading) return;
+
             const sessionToSave: Session = {
                 id: currentSessionId,
                 userId: user.id,
@@ -844,6 +865,7 @@ export const useSession = (user: User | null) => {
             sendMessage: handleSendMessage,
             cancelSendMessage: handleCancelSendMessage,
             handleMindMapNodeClick,
+            handleToggleMindMapNodeStatus,
             handleExpandMindMapNode,
             importFile,
             importUrl,

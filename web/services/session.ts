@@ -81,10 +81,14 @@ export const sessionService = {
                     sessionToStore.mindMap = session.mindMap;
                 }
             } else {
-                // If it hasn't changed, make sure we don't accidentally save full mindMap to Firestore
+                // If it hasn't changed, we don't need to specify it at all.
+                // Using { merge: true } will preserve the existing mindMapUrl in Firestore.
+                // explicitly deleting mindMap if it was previously there but now in cache.
                 sessionToStore.mindMap = deleteField();
-                // mindMapUrl is kept intact due to merge: true
             }
+        } else if (session.mindMapUrl) {
+           // Ensure we don't accidentally overwrite mindMap if it's already in Storage
+           sessionToStore.mindMap = deleteField();
         }
 
         if (session.sessionGoal !== undefined) {

@@ -5,6 +5,7 @@ import { MindMapNode } from '../types';
 interface MindMapViewerProps {
     nodes: MindMapNode[];
     onNodeClick: (node: MindMapNode) => void;
+    onToggleStatus?: (node: MindMapNode) => void;
     onExpandNode?: (node: MindMapNode) => void;
     isLoading?: boolean;
 }
@@ -12,8 +13,9 @@ interface MindMapViewerProps {
 const NodeItem: React.FC<{
     node: MindMapNode,
     depth: number,
-    onNodeClick: (node: MindMapNode) => void
-}> = ({ node, depth, onNodeClick }) => {
+    onNodeClick: (node: MindMapNode) => void,
+    onToggleStatus?: (node: MindMapNode) => void
+}> = ({ node, depth, onNodeClick, onToggleStatus }) => {
 
     // Status color mapping
     const getStatusColor = (status: string) => {
@@ -63,6 +65,17 @@ const NodeItem: React.FC<{
                 <div className="flex justify-between items-start">
                     <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
+                            {onToggleStatus && (
+                                <input
+                                    type="checkbox"
+                                    checked={node.status === 'completed'}
+                                    onChange={(e) => {
+                                        e.stopPropagation();
+                                        onToggleStatus(node);
+                                    }}
+                                    className="w-4 h-4 rounded border-brand-teal/30 text-brand-teal focus:ring-brand-teal cursor-pointer"
+                                />
+                            )}
                             <h3 className="font-bold text-sm text-brand-teal">
                                 {node.title}
                             </h3>
@@ -102,6 +115,7 @@ const NodeItem: React.FC<{
                             node={child}
                             depth={depth + 1}
                             onNodeClick={onNodeClick}
+                            onToggleStatus={onToggleStatus}
                         />
                     ))}
                 </div>
@@ -113,6 +127,7 @@ const NodeItem: React.FC<{
 export const MindMapViewer: React.FC<MindMapViewerProps> = ({
     nodes,
     onNodeClick,
+    onToggleStatus,
     isLoading
 }) => {
 
@@ -155,6 +170,7 @@ export const MindMapViewer: React.FC<MindMapViewerProps> = ({
                             node={node}
                             depth={0}
                             onNodeClick={onNodeClick}
+                            onToggleStatus={onToggleStatus}
                         />
                     ))}
                 </div>

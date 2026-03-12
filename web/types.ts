@@ -158,10 +158,14 @@ export interface MindMapNode {
  * Calculates learning plan progress based on MindMapNode tree statuses.
  */
 export function getLearningPlanProgress(mindMap: MindMapNode[]) {
+    if (!mindMap || !Array.isArray(mindMap)) {
+        return { total: 0, completed: 0, percent: 0, isFinished: false };
+    }
     let total = 0;
     let completed = 0;
 
     const traverse = (nodes: MindMapNode[]) => {
+        if (!nodes || !Array.isArray(nodes)) return;
         for (const node of nodes) {
             total++;
             if (node.status === 'completed') {
