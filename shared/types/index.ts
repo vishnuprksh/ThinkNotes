@@ -190,6 +190,7 @@ export interface Session {
   summary: string;
   editorContent?: string;
   mindMap?: MindMapNode[];
+  mindMapUrl?: string; // New field for Firebase Storage URL
   status?: SessionStatus;
   sessionGoal?: string;
   thumbnailUrl?: string;

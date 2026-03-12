@@ -307,10 +307,13 @@ Return JSON: { "score": 0.0, "reasoning": "brief reason" }`,
   /**
    * Chunked learning plan generation.
    * Called once per 100k-char chunk of extracted PDF text.
-   * ~5000 chars of source = 1 section, so a full 100k chunk should yield ~20 sections.
+   * ~3000 chars of source = 1 section, so a full 100k chunk should yield ~33 sections.
    */
   CHUNKED_PLAN_GENERATION: (metadata, chunkText, chunkIndex, totalChunks, chunkPageStart, chunkPageEnd) => {
-    const expectedSections = Math.max(1, Math.round(chunkText.length / 5000));
+    // Force a floor of 10 sections if the chunk is significant (~30k+ chars) to ensure density
+    const calculatedSections = Math.round(chunkText.length / 3000);
+    const expectedSections = chunkText.length > 30000 ? Math.max(calculatedSections, 10) : Math.max(1, calculatedSections);
+
     const metaLines = [
       `Title: ${metadata.title || 'Unknown'}`,
       metadata.author ? `Author: ${metadata.author}` : null,
@@ -325,9 +328,12 @@ ${metaLines}
 
 CURRENT CHUNK: ${chunkIndex + 1} of ${totalChunks} | Pages ${chunkPageStart}–${chunkPageEnd}
 
+CRITICAL CONTEXT:
+This is a PARTIAL CHUNK of a larger document. Do NOT summarize the entire book; focus ONLY on the details within these specific pages. The resulting nodes will be appended to previous chunks. Do NOT write a closing or "Summary" section at the end of this chunk unless it is the very last chunk (${totalChunks}).
+
 TASK:
 - Divide the content below into sections for study.
-- Target approximately 5,000 characters of source content per section → expect around ${expectedSections} section(s) for this chunk.
+- You MUST provide AT LEAST ${expectedSections} nodes for this chunk to ensure high density.
 - Do NOT over-summarize. If the content is dense, keep more sections rather than fewer.
 - Every section MUST reference a specific page range within [${chunkPageStart}–${chunkPageEnd}].
 - Sections must be ordered by page number and cover the full chunk with no gaps.
@@ -336,7 +342,8 @@ TASK:
 CONTENT (${chunkText.length} chars, pages ${chunkPageStart}–${chunkPageEnd}):
 ${chunkText}
 
-Return JSON: { "nodes": [ { "id": "c${chunkIndex}-s0", "title": string, "description": string (max 15 words), "pageNumber": number, "pageEnd": number } ] }`;
+Return JSON: { "nodes": [ { "id": "c${chunkIndex}-s0", "title": string, "description": string (max 15 words), "pageNumber": number, "pageEnd": number } ] }
+Note: Ensure the 'id' follows the 'c${chunkIndex}-s' prefix pattern followed by a unique sequence number.`;
   }
 };
 

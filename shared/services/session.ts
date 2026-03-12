@@ -1,7 +1,11 @@
-import { collection, doc, setDoc, getDoc, getDocs, query, orderBy, deleteDoc } from "firebase/firestore";
+import { collection, doc, setDoc, getDoc, getDocs, query, orderBy, deleteDoc, deleteField } from "firebase/firestore";
 import { ref, getBytes } from "firebase/storage";
 import { getFirebaseDb, getFirebaseAuth, getFirebaseStorage } from "./firebase";
 import { Session } from "../types";
+import { storageService } from "./storage";
+
+// Cache to prevent redundant mindmap uploads
+const mindMapCache: Record<string, string> = {};
 
 /** Recursively remove keys whose value is `undefined` (Firestore rejects them). */
 const stripUndefined = (obj: any): any => {
@@ -36,10 +40,12 @@ export const sessionService = {
             pageNumber: p.pageNumber,
             text: p.text
           })),
+          chunks: [],
           thumbnailData: null,
           fileData: null,
           documents: session.pdfData.documents.map(d => ({
             ...d,
+            chunks: [],
             thumbnailData: null,
             fileData: null
           }))
@@ -64,7 +70,20 @@ export const sessionService = {
       };
 
       if (session.mindMap) {
-        sessionToStore.mindMap = session.mindMap;
+        const mindMapString = JSON.stringify(session.mindMap);
+        if (mindMapCache[session.id] !== mindMapString) {
+          try {
+            const mindMapUrl = await storageService.uploadMindMap(session.userId, session.id, session.mindMap);
+            mindMapCache[session.id] = mindMapString;
+            sessionToStore.mindMapUrl = mindMapUrl;
+            sessionToStore.mindMap = deleteField(); // Remove from Firestore to save space
+          } catch (err) {
+            console.error("Failed to upload mind map, saving to Firestore instead:", err);
+            sessionToStore.mindMap = session.mindMap;
+          }
+        } else {
+          sessionToStore.mindMap = deleteField();
+        }
       }
 
       if (session.sessionGoal !== undefined) {
@@ -104,6 +123,7 @@ export const sessionService = {
             ...(data.pdfData || {}),
             fileData: null,
             pages: data.pdfData?.pages || [],
+            chunks: data.pdfData?.chunks || [],
             documents: data.pdfData?.documents || [],
           },
           messages: data.messages || [],
@@ -113,6 +133,9 @@ export const sessionService = {
         } as Session;
       });
 
+      // We do not await getting the mind maps for every session here for performance reasons.
+      // If mindMap is needed, it should be fetched specifically or on-demand.
+      
       return sessions;
     } catch (e) {
       console.error("Error fetching sessions:", e);
