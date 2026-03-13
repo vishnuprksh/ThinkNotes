@@ -119,6 +119,20 @@ export const PDFPage = React.memo(({
         }
     };
 
+    const handleCopyText = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (selectionMenu) {
+            navigator.clipboard.writeText(selectionMenu.text)
+                .then(() => {
+                    setSelectionMenu(null);
+                    window.getSelection()?.removeAllRanges();
+                })
+                .catch(err => {
+                    console.error('Failed to copy text: ', err);
+                });
+        }
+    };
+
     useEffect(() => {
         if (!isVisible || !pdfDocument || !canvasRef.current) return;
         
@@ -319,7 +333,7 @@ export const PDFPage = React.memo(({
             
             <div 
                 ref={textLayerRef} 
-                className="absolute inset-0 z-0 pdf-text-layer selection:bg-brand-sky/20 selection:text-transparent print:hidden"
+                className="absolute inset-0 z-0 pdf-text-layer selection:bg-brand-sky/20 print:hidden"
             />
             
             <div className="absolute inset-0 pointer-events-none z-10">
@@ -353,18 +367,31 @@ export const PDFPage = React.memo(({
             {selectionMenu && (
                 <div 
                     className="absolute z-50 transform -translate-x-1/2 -translate-y-full animate-in zoom-in-95 fade-in duration-100"
-                    style={{ left: selectionMenu.x, top: selectionMenu.y - 10 }}
+                    style={{ left: selectionMenu.x, top: selectionMenu.y - 12 }}
                 >
                     <div className="flex flex-col items-center">
-                        <button
-                            onClick={handleManualHighlight}
-                            className="bg-brand-teal text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shadow-xl hover:bg-brand-primary transition-all flex items-center gap-1.5 border border-white/20 whitespace-nowrap active:scale-95"
-                        >
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
-                            </svg>
-                            HIGHLIGHT
-                        </button>
+                        <div className="flex bg-brand-teal rounded-lg shadow-xl border border-white/20 overflow-hidden">
+                            <button
+                                onClick={handleCopyText}
+                                className="text-white text-[11px] font-bold px-3 py-1.5 hover:bg-white/10 transition-all flex items-center gap-1.5 border-r border-white/10 whitespace-nowrap active:scale-95"
+                                title="Copy Text"
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                                </svg>
+                                COPY
+                            </button>
+                            <button
+                                onClick={handleManualHighlight}
+                                className="text-white text-[11px] font-bold px-3 py-1.5 hover:bg-white/10 transition-all flex items-center gap-1.5 whitespace-nowrap active:scale-95"
+                                title="Highlight Selection"
+                            >
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                                </svg>
+                                HIGHLIGHT
+                            </button>
+                        </div>
                         <div className="w-2.5 h-2.5 bg-brand-teal rotate-45 -mt-1.5 shadow-sm border-r border-b border-white/10"></div>
                     </div>
                 </div>
