@@ -347,10 +347,14 @@ Return JSON: { "score": 0.0, "reasoning": "brief reason" }`,
    * Called once per 100k-char chunk of extracted PDF text.
    * ~5000 chars of source = 1 section, so a full 100k chunk should yield ~20 sections.
    */
-  CHUNKED_PLAN_GENERATION: (metadata, chunkText, chunkIndex, totalChunks, chunkPageStart, chunkPageEnd) => {
+  CHUNKED_PLAN_GENERATION: (metadata, chunkText, chunkIndex, totalChunks, chunkPageStart, chunkPageEnd, previousTitles = []) => {
     // Force a floor of 6 sections if the chunk is significant (~30k+ chars) to ensure density
     const calculatedSections = Math.round(chunkText.length / 5000);
     const expectedSections = chunkText.length > 30000 ? Math.max(calculatedSections, 6) : Math.max(1, calculatedSections);
+
+    const prevSectionsBlock = previousTitles.length > 0 
+      ? `\nPREVIOUS SECTIONS (Context for numbering consistency):\n${previousTitles.map((t, i) => `${i+1}. ${t}`).join('\n')}\n`
+      : "";
 
     const metaLines = [
       `Title: ${metadata.title || 'Unknown'}`,
@@ -363,7 +367,7 @@ Return JSON: { "score": 0.0, "reasoning": "brief reason" }`,
 
 DOCUMENT METADATA:
 ${metaLines}
-
+${prevSectionsBlock}
 CURRENT CHUNK: ${chunkIndex + 1} of ${totalChunks} | Pages ${chunkPageStart}–${chunkPageEnd}
 
 CRITICAL CONTEXT:
@@ -373,6 +377,7 @@ TASK:
 - Divide the content below into sections for study.
 - Use the '--- Page [N] ---' markers in the text to accurately assign 'pageNumber' and 'pageEnd' to each section.
 - If the document contains its own numbering system (e.g. "1.1 Introduction"), ALWAYS include that exact numbering in the "title" of each node.
+- Use the PREVIOUS SECTIONS above to ensure your numbering continues the sequence logically. If the previous section was "2.4 Conclusion", your first section here should likely be "2.5 ..." or "3.0 ...".
 - You MUST provide AT LEAST ${expectedSections} nodes for this chunk to ensure high density.
 - Do NOT over-summarize or skip large sections.
 - COVER THE ENTIRE RANGE from page ${chunkPageStart} to page ${chunkPageEnd} WITHOUT GAPS. If you jump more than 5-10 pages between nodes, you are skipping too much.
@@ -673,7 +678,7 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
  * Generates a partial learning plan (MindMapNode array) for a single text chunk.
  * Each chunk is up to 100,000 chars; targeting ~5000 chars per section → ~20 nodes.
  */
-const generateChunkedPlan = async (chunk, metadata) => {
+const generateChunkedPlan = async (chunk, metadata, previousTitles) => {
   const ai = getAIClient();
 
   try {
@@ -685,7 +690,8 @@ const generateChunkedPlan = async (chunk, metadata) => {
         chunk.index,
         chunk.totalChunks,
         chunk.pageStart,
-        chunk.pageEnd
+        chunk.pageEnd,
+        previousTitles
       ),
       config: {
         responseMimeType: "application/json",
@@ -796,7 +802,7 @@ exports.aiCall = onRequest(
           result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal);
           break;
         case 'generateChunkedPlan':
-          result = await generateChunkedPlan(params.chunk, params.metadata);
+          result = await generateChunkedPlan(params.chunk, params.metadata, params.previousTitles);
           break;
         default:
           response.status(400).send(`Unknown action: ${action}`);

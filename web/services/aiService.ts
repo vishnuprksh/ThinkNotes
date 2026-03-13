@@ -86,7 +86,13 @@ export const generateChunkedLearningPlan = async (
   const allNodes: MindMapNode[] = [];
 
   for (const chunk of chunks) {
-    const nodes: MindMapNode[] = await callAI('generateChunkedPlan', { chunk, metadata });
+    // Pass only the titles of recent nodes to avoid hitting context limits but provide numbering flow
+    const previousTitles = allNodes.slice(-30).map(n => n.title);
+    const nodes: MindMapNode[] = await callAI('generateChunkedPlan', { 
+      chunk, 
+      metadata,
+      previousTitles 
+    });
     allNodes.push(...nodes);
   }
 
