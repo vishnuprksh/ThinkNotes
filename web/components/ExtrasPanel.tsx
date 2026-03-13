@@ -258,7 +258,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                     <div className="h-full overflow-y-auto px-4 py-6 scroll-smooth bg-transparent">
                         <div className="w-full space-y-6">
                             {savedHighlights.length === 0 ? <div className="text-center py-10 text-brand-grey text-sm">No highlights yet.</div> :
-                                savedHighlights.map((highlight, idx) => (
+                                [...savedHighlights].sort((a,b) => a.page - b.page).map((highlight, idx) => (
                                     <div key={idx} className="group relative bg-brand-surface/80 backdrop-blur-sm border border-brand-lightGrey rounded-xl p-4 hover:border-brand-primary/40 focus-within:border-brand-primary/40 transition-all cursor-pointer shadow-inner">
                                         <div className="flex justify-between items-start gap-4">
                                             <p className="text-brand-teal text-sm leading-relaxed border-l-2 border-brand-accent pl-3">"{highlight.text}"</p>

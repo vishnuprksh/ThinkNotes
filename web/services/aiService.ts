@@ -1,5 +1,6 @@
 import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session, PDFDocumentData, TextChunk, DocumentMetadata } from "../types";
 import { APP_CONFIG } from "../config";
+import { truncateMessageHistory } from "../../shared/services/aiService";
 
 export const callAI = async (action: string, params: any): Promise<any> => {
   const response = await fetch(APP_CONFIG.AI_SERVICE_URL, {
@@ -129,12 +130,14 @@ export const generateResponse = async (
   sourceType: string = 'pdf',
   sessionGoal: string = '',
   simplifyMode: boolean = false,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  maxHistory: number = 7
 ): Promise<void> => {
+  const truncatedMessages = truncateMessageHistory(messages, maxHistory);
   await callAIStream(
     'generateResponse',
     {
-      messages: messages.map(m => ({ role: m.role, text: m.text })),
+      messages: truncatedMessages.map(m => ({ role: m.role, text: m.text })),
       allPages,
       currentMindMap,
       sourceType,
@@ -177,12 +180,14 @@ export const generateBrainstormResponse = async (
   allSessions: Session[],
   relevantIds: string[],
   onStream: (text: string) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  maxHistory: number = 7
 ): Promise<void> => {
+  const truncatedMessages = truncateMessageHistory(messages, maxHistory);
   await callAIStream(
     'generateBrainstormResponse',
     {
-      messages: messages.map(m => ({ role: m.role, text: m.text })),
+      messages: truncatedMessages.map(m => ({ role: m.role, text: m.text })),
       allSessions: allSessions.map(s => ({ id: s.id, title: s.title, summary: s.summary, notes: s.notes })),
       relevantIds
     },

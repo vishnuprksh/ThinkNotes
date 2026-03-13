@@ -200,8 +200,12 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     const targetPage = pageNum || session.currentPage;
     actions.setSavedHighlights(prev => {
       const exists = prev.some(h => h.page === targetPage && h.text === text);
-      if (exists) return prev.filter(h => !(h.page === targetPage && h.text === text));
-      return [...prev, { page: targetPage, text }];
+      const next = exists 
+        ? prev.filter(h => !(h.page === targetPage && h.text === text))
+        : [...prev, { page: targetPage, text }];
+      
+      // Sort by page number alphabetically as a fallback but primarily numeric
+      return [...next].sort((a, b) => a.page - b.page);
     });
   }, [session.currentPage, actions.setSavedHighlights]);
 

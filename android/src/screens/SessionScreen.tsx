@@ -16,6 +16,7 @@ import {
   authService,
   sessionService,
   callAIStream,
+  truncateMessageHistory,
   Session,
   ChatMessage,
   MessageRole,
@@ -108,10 +109,13 @@ export default function SessionScreen({ route, navigation }: Props) {
         .join('\n')
         .substring(0, 15000);
 
+      const allMessages = [...session.messages, userMessage];
+      const truncatedMessages = truncateMessageHistory(allMessages, 7);
+
       await callAIStream(
         'chat',
         {
-          messages: [...session.messages, userMessage].map((m) => ({
+          messages: truncatedMessages.map((m) => ({
             role: m.role,
             text: m.text,
           })),

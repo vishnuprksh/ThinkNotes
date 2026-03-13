@@ -13,4 +13,4 @@ export { authService } from './services/auth';
 export { sessionService } from './services/session';
 export { groupService } from './services/group';
 export { storageService } from './services/storage';
-export { callAI, callAIStream, generateMindMap, generateSessionTitle, expandMindMapNode, identifyRelevantSessions, filterRelevantFiles } from './services/aiService';
+export { callAI, callAIStream, truncateMessageHistory, generateMindMap, generateSessionTitle, expandMindMapNode, identifyRelevantSessions, filterRelevantFiles } from './services/aiService';

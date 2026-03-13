@@ -372,6 +372,7 @@ This is a PARTIAL CHUNK of a larger document. Do NOT summarize the entire book; 
 TASK:
 - Divide the content below into sections for study.
 - Use the '--- Page [N] ---' markers in the text to accurately assign 'pageNumber' and 'pageEnd' to each section.
+- If the document contains its own numbering system (e.g. "1.1 Introduction"), ALWAYS include that exact numbering in the "title" of each node.
 - You MUST provide AT LEAST ${expectedSections} nodes for this chunk to ensure high density.
 - Do NOT over-summarize or skip large sections.
 - COVER THE ENTIRE RANGE from page ${chunkPageStart} to page ${chunkPageEnd} WITHOUT GAPS. If you jump more than 5-10 pages between nodes, you are skipping too much.

@@ -69,7 +69,7 @@ const DocumentViewer = memo(({ session }: Props) => {
           <Text style={styles.sectionTitle}>
             ✨ Highlights ({session.highlights.length})
           </Text>
-          {session.highlights.map((h, i) => (
+          {[...session.highlights].sort((a, b) => a.page - b.page).map((h, i) => (
             <View key={i} style={styles.highlightCard}>
               <Text style={styles.highlightPage}>Page {h.page}</Text>
               <Text style={styles.highlightText} selectable>

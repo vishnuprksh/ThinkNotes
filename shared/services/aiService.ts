@@ -1,4 +1,16 @@
-import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, Session } from "../types";
+import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, Session, MessageRole } from "../types";
+
+export const truncateMessageHistory = (messages: ChatMessage[], maxHistory: number = 7): ChatMessage[] => {
+  if (messages.length <= maxHistory) return messages;
+  
+  const systemMessages = messages.filter(m => m.role === MessageRole.SYSTEM);
+  const remainingMessages = messages.filter(m => m.role !== MessageRole.SYSTEM);
+  
+  const truncatedRemaining = remainingMessages.slice(-maxHistory);
+  
+  return [...systemMessages, ...truncatedRemaining];
+};
+
 import { getAppConfig } from "../config";
 
 export const callAI = async (action: string, params: any): Promise<any> => {
