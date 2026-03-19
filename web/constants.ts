@@ -187,25 +187,26 @@ export const PROMPTS = {
       if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
       if (metadata.documents && metadata.documents.length > 0) metaContext += `FILES INCLUDED: ${JSON.stringify(metadata.documents)}\n`;
     }
-    return `You are an expert Tech Journalist and Insight Storyteller.
+    return `You are a world-class non-fiction writer and technical journalist, known for writing long-form, insightful articles in the style of Medium.
 
 TASK:
-Create a well-written, comprehensive summary of the provided research material in the style of a high-quality Medium article.
+Synthesize the provided research material (metadata, highlights, and notes) into a beautifully written, comprehensive, yet concise article. 
 
-CORE REQUIREMENTS:
-1. NARRATIVE FLOW: Do NOT use disconnected bullet points. Write in engaging, professional prose that tells a story about the document's content.
-2. COMPELLING STRUCTURE:
-   - Start with a clear, engaging # TITLE that captures the essence of the materials.
-   - Begin with an INTRODUCTION that hooks the reader and explains why this information is significant.
-   - Use ## THEMATIC HEADINGS to organize the body paragraphs chronologically or by major concepts.
-   - End with a SYNTHESIS/CONCLUSION that ties everything together and highlights the "big picture" impact.
-3. COMPREHENSIVE BUT ACCESSIBLE: Every core theme, essential data point, and user-defined note must be included, but woven seamlessly into the narrative. Use bolding (**word**) for key terms responsibly.
-4. RICH MARKDOWN SYNTAX: Use Markdown for all formatting. No long, unformatted blocks of text. Ensure clarity and readability.
+STYLE GUIDELINES (MEDIUM-STYLE NARRATIVE):
+1. COMPELLING TITLE: Start with a clear, engaging H1 title (# Title) that captures the essence of the synthesis.
+2. NARRATIVE FLOW: Write in smooth, professional prose. Avoid dry, academic language. Use a conversational yet authoritative tone.
+3. STRUCTURE:
+   - INTRODUCTION: A brief, hook-driven opening paragraph that sets the context.
+   - THEMATIC SECTIONS: Use H2 (##) for major themes. Each section should feel like a cohesive part of a story, not just a list of facts.
+   - INSIGHTFUL ANALYSIS: Don't just list highlights—synthesize them with the user's notes and metadata to uncover deeper patterns or "big picture" takeaways.
+   - CONCLUSION: A thoughtful closing paragraph that summarizes the "so what?" of the research.
+4. READABILITY: Use short paragraphs (3-5 sentences). Use **bolding** for key concepts and *italics* for emphasis. Use bullet points selectively for lists of items, but prefer narrative explanations.
+5. EXAMPLES & DATA: Weave specific data points or examples from the source material naturally into the prose.
 
-${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS FROM PAGES:
+${metaContext ? `METADATA:\n${metaContext}\n` : ''}SOURCE HIGHLIGHTS:
 ${highlights}
 
-USER NOTES & THOUGHTS:
+USER-PROVIDED NOTES & CONTEXT:
 ${notes}`;
   },
 
