@@ -47,6 +47,7 @@ export const useSession = (user: User | null) => {
     const [isScreenshotMode, setIsScreenshotMode] = useState(false);
     const [viewMode, setViewMode] = useState<'single' | 'brainstorm'>('single');
     const [isLoading, setIsLoading] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
     const [isSummaryLoading, setIsSummaryLoading] = useState(false);
     const [isMindMapLoading, setIsMindMapLoading] = useState(false);
@@ -603,7 +604,7 @@ export const useSession = (user: User | null) => {
 
         const saveTimeout = setTimeout(() => {
             // Skip auto-save if AI is processing a mind map to prevent write exhaustion
-            if (isMindMapLoading) return;
+            if (isMindMapLoading || isSaving) return;
 
             const sessionToSave: Session = {
                 id: currentSessionId,
@@ -625,19 +626,24 @@ export const useSession = (user: User | null) => {
 
             const comparableState = JSON.stringify({ ...sessionToSave, updatedAt: 0 });
             if (lastSavedState.current !== comparableState) {
+                setIsSaving(true);
                 sessionService.saveSession(sessionToSave)
                     .then(() => {
                         lastSavedState.current = comparableState;
+                        setIsSaving(false);
                     })
-                    .catch(err => console.error("Auto-save failed:", err));
+                    .catch(err => {
+                        console.error("Auto-save failed:", err);
+                        setIsSaving(false);
+                    });
             }
         }, 2000);
 
         return () => clearTimeout(saveTimeout);
-    }, [messages, savedHighlights, notes, summary, user, currentSessionId, pdfData, sessionTitle, editorContent, viewMode, mindMap, currentGroupId, sessionGoal]);
+    }, [messages, savedHighlights, notes, summary, user, currentSessionId, pdfData, sessionTitle, editorContent, viewMode, mindMap, currentGroupId, sessionGoal, isSaving]);
 
     const handleRecreateSummary = async () => {
-        if (!pdfData) return;
+        if (!pdfData || isSummaryLoading) return;
         
         // Clear current summary to show activity
         setSummary("");
