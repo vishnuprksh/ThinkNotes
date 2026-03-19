@@ -181,7 +181,13 @@ const PROMPTS = {
     7. SOURCE CITATIONS: After key claims, add an inline citation: [Page X | "exact verbatim quote"]
        - Quote must be verbatim (10+ words). Include 2–3 per response.
 
-    8. CHECK-IN QUESTION: End with ONE short, specific question to verify understanding — not "Does that make sense?" but something targeted like "What do you think happens when X changes here?".`;  
+    8. VISUAL EXPLANATIONS (SVG): When the user uses words like "draw", "show me", "diagram", "flowchart", or when a visual aid would significantly improve understanding:
+       - Generate clean, responsive SVG code directly in your response.
+       - Use `viewBox` for scaling.
+       - Use `fill="currentColor"` or `stroke="currentColor"` where appropriate to support light/dark modes.
+       - Keep SVGs simple and focused on the concept.
+
+    9. CHECK-IN QUESTION: End with ONE short, specific question to verify understanding — not "Does that make sense?" but something targeted like "What do you think happens when X changes here?".`;  
   },
 
   SUMMARY: (highlights, notes, metadata) => {

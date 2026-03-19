@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
 import rehypeKatex from 'rehype-katex';
+import rehypeRaw from 'rehype-raw';
 
 interface ChatInterfaceProps {
     onNewChat: () => void;
@@ -72,6 +73,14 @@ const MarkdownComponents = {
     table: ({ node, ...props }: any) => <div className="overflow-x-auto my-4 rounded border border-brand-lightGrey"><table {...props} className="min-w-full divide-y divide-brand-lightGrey dark:divide-zinc-800" /></div>,
     th: ({ node, ...props }: any) => <th {...props} className="px-2 py-1.5 text-left text-xs font-bold text-brand-grey uppercase bg-brand-bg" />,
     td: ({ node, ...props }: any) => <td {...props} className="px-2 py-1.5 text-sm text-brand-teal border-t border-brand-lightGrey" />,
+    svg: ({ node, ...props }: any) => (
+        <div className="my-4 flex justify-center w-full overflow-hidden rounded-xl bg-white/5 p-4 border border-white/10 shadow-sm">
+            <svg 
+                {...props} 
+                style={{ maxWidth: '100%', height: 'auto', display: 'block' }} 
+            />
+        </div>
+    ),
 };
 
 // Extend Window interface for global helpers
@@ -199,7 +208,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
             <div className={`text-brand-teal text-sm leading-relaxed w-full ${role === MessageRole.MODEL ? 'prose prose-sm dark:prose-invert max-w-none' : ''}`}>
                 <ReactMarkdown
                     remarkPlugins={[remarkGfm, remarkMath]}
-                    rehypePlugins={[rehypeKatex]}
+                    rehypePlugins={[rehypeKatex, rehypeRaw]}
                     components={MarkdownComponents}
                 >
                     {transformedText}
