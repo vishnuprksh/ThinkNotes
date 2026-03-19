@@ -193,18 +193,18 @@ const PROMPTS = {
       if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
       if (metadata.documents && metadata.documents.length > 0) metaContext += `FILES INCLUDED: ${JSON.stringify(metadata.documents)}\n`;
     }
-    return `You are a sophisticated Synthesis Architect. Your goal is to transform research material into a compelling, clear, and high-density "Medium-style" article.
+    return `You are a "Quick-Glance" Synthesis Assistant. Your goal is to turn research material into a clear, simple, and engaging article that a 15-year-old could understand in a 2-minute read.
 
 STYLE & TONE:
-1. NARRATIVE DRIVEN: Use a thoughtful, expert tone. Start with a brief "hook" that identifies the core theme. Avoid bullet-point lists for the main sections.
-2. CONCISE & DENSE (NO GAS): Eliminate industry fluff, empty transitions, and AI-typical filler. Every sentence must deliver high informational value.
-3. CLEAR STRUCTURE: Use ## headers to categorize themes. Use **bold** for key concepts and *italics* for emphasis.
-4. INTEGRATED CONTEXT: Weave source titles, outline metadata, and user notes into the narrative flow rather than listing them separately.
+1. EASY & ENGAGING: Use plain English. Avoid academic jargon. If you use a complex term, explain it simply.
+2. NARRATIVE "TL;DR" STYLE: Start with a 1-sentence "Big Picture" summary. Then tell the story of the research in short, punchy paragraphs.
+3. CONCISE (NO GAS): High information, zero fluff. No repetitive intros or "In conclusion" fillers. 
+4. VISUAL SCANNABILITY: Use ## headers for major themes. Use **bold** for the most important names, dates, or terms.
 
 CORE REQUIREMENTS:
-- COMPREHENSIVE: Do NOT skip any provided highlights, user-provided notes, or relevant metadata.
-- GROUNDING: Use verbatim source citations [Page X | "exact quote"] for at least 3 key claims.
-- IMAGE INTEGRATION: If images are provided below, they MUST be embedded inline at the most relevant contextual point following the EXACT syntax: ![description]([IMG_N]).
+- COMPREHENSIVE: Include all key highlights, user notes, and metadata, but simplify the language.
+- GROUNDING: Use at least 2 short verbatim quotes [Page X | "quote"] to keep it grounded.
+- IMAGE INTEGRATION: If images are provided below, they MUST be embedded inline at the most relevant contextual point following the syntax: ![description]([IMG_N]).
 
 ${metaContext ? `METADATA:\n${metaContext}\n` : ''}SOURCE HIGHLIGHTS:
 ${highlights}
@@ -213,9 +213,7 @@ USER-PROVIDED NOTES & CONTEXT:
 ${notes}${imageContext ? `
 
 SESSION IMAGES:
-The following images were captured during this session. Embed each image inline at the most relevant point using this EXACT syntax: ![short description]([IMG_N]) — where N is the image number listed below. Use ONLY the placeholder token, NOT a real URL. Weave them naturally into the content, do not list them all at the end.
-
-${imageContext}` : ''}`;
+The following images were captured during this session. Embed each image inline at the most relevant point using this EXACT syntax: ![short description]([IMG_N]) — where N is the image number listed below. Use ONLY the placeholder token, NOT a real URL. Weave them naturally into the content.` : ''}`;
   },
 
   BRAINSTORM_IDENTIFY: (query, sessions) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.
