@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
+import { useSessionContext } from '../../contexts/SessionContext';
 
 interface HighlightRect {
   style: React.CSSProperties;
@@ -41,6 +42,8 @@ export const PDFPage = React.memo(({
     registerPageRef,
     onVisible
 }: PDFPageProps) => {
+    const { state, actions } = useSessionContext();
+    const { isScreenshotMode } = state;
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const containerRef = useRef<HTMLDivElement>(null);
     const textLayerRef = useRef<HTMLDivElement>(null);
@@ -49,12 +52,126 @@ export const PDFPage = React.memo(({
     const [isRendered, setIsRendered] = useState(false);
     const [selectionMenu, setSelectionMenu] = useState<{x: number, y: number, text: string} | null>(null);
 
+    // Screenshot state
+    const [isDrawing, setIsDrawing] = useState(false);
+    const [screenshotDescription, setScreenshotDescription] = useState('');
+    const [showDescriptionModal, setShowDescriptionModal] = useState(false);
+    const [capturedImageData, setCapturedImageData] = useState<string | null>(null);
+    const [startPos, setStartPos] = useState({ x: 0, y: 0 });
+    const [currentPos, setCurrentPos] = useState({ x: 0, y: 0 });
+    const screenshotCanvasRef = useRef<HTMLCanvasElement>(null);
+
     const renderTaskRef = useRef<any>(null);
     const lastRenderedTextLayer = useRef<{ scale: number; content: any } | null>(null);
 
     useEffect(() => {
         registerPageRef(pageNumber, containerRef.current);
     }, [pageNumber, registerPageRef]);
+
+    useEffect(() => {
+        if (isScreenshotMode && screenshotCanvasRef.current && containerRef.current) {
+            const canvas = screenshotCanvasRef.current;
+            const container = containerRef.current;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+    }, [isScreenshotMode, scale]);
+
+    const handleScreenshotMouseDown = (e: React.MouseEvent) => {
+        if (!isScreenshotMode || !containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        setStartPos({ x, y });
+        setCurrentPos({ x, y });
+        setIsDrawing(true);
+    };
+
+    const handleScreenshotMouseMove = (e: React.MouseEvent) => {
+        if (!isDrawing || !containerRef.current) return;
+        const rect = containerRef.current.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        setCurrentPos({ x, y });
+
+        const canvas = screenshotCanvasRef.current;
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = '#818cf8';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(startPos.x, startPos.y, x - startPos.x, y - startPos.y);
+                ctx.fillStyle = 'rgba(129, 140, 248, 0.1)';
+                ctx.fillRect(startPos.x, startPos.y, x - startPos.x, y - startPos.y);
+            }
+        }
+    };
+
+    const handleScreenshotMouseUp = () => {
+        if (!isDrawing || !canvasRef.current || !containerRef.current) return;
+        setIsDrawing(false);
+
+        const x = Math.min(startPos.x, currentPos.x);
+        const y = Math.min(startPos.y, currentPos.y);
+        const width = Math.abs(currentPos.x - startPos.x);
+        const height = Math.abs(currentPos.y - startPos.y);
+
+        if (width < 10 || height < 10) {
+            const canvas = screenshotCanvasRef.current;
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+            return;
+        }
+
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = width;
+        tempCanvas.height = height;
+        const tempCtx = tempCanvas.getContext('2d');
+
+        if (tempCtx && canvasRef.current) {
+            // Draw from the PDF canvas
+            // The canvas might be at a different resolution than clientWidth/Height due to devicePixelRatio
+            const ratio = canvasRef.current.width / containerRef.current.clientWidth;
+            tempCtx.drawImage(
+                canvasRef.current,
+                x * ratio, y * ratio, width * ratio, height * ratio,
+                0, 0, width, height
+            );
+            setCapturedImageData(tempCanvas.toDataURL('image/png'));
+            setShowDescriptionModal(true);
+        }
+    };
+
+    const saveScreenshot = async () => {
+        if (capturedImageData) {
+            await actions.handleAddSessionImage(capturedImageData, screenshotDescription, pageNumber);
+            setShowDescriptionModal(false);
+            setCapturedImageData(null);
+            setScreenshotDescription('');
+            actions.setIsScreenshotMode(false);
+            
+            const canvas = screenshotCanvasRef.current;
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+    };
+
+    const cancelScreenshot = () => {
+        setShowDescriptionModal(false);
+        setCapturedImageData(null);
+        setScreenshotDescription('');
+        const canvas = screenshotCanvasRef.current;
+        if (canvas) {
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    };
 
     useEffect(() => {
         const loadObserver = new IntersectionObserver(
@@ -331,12 +448,68 @@ export const PDFPage = React.memo(({
         >
             <canvas ref={canvasRef} className="block pointer-events-none" />
             
+            {/* Screenshot layer */}
+            {isScreenshotMode && (
+                <canvas 
+                    ref={screenshotCanvasRef} 
+                    className="absolute inset-0 z-30 cursor-crosshair"
+                    onMouseDown={handleScreenshotMouseDown}
+                    onMouseMove={handleScreenshotMouseMove}
+                    onMouseUp={handleScreenshotMouseUp}
+                />
+            )}
+
+            {/* Description Modal */}
+            {showDescriptionModal && capturedImageData && (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+                    <div className="bg-brand-surface rounded-2xl shadow-2xl border border-brand-lightGrey w-full max-w-lg overflow-hidden flex flex-col transform animate-in zoom-in-95 duration-200">
+                        <div className="p-4 border-b border-brand-lightGrey flex justify-between items-center bg-brand-bg/50">
+                            <h3 className="font-bold text-brand-teal">Save Screenshot</h3>
+                            <button onClick={cancelScreenshot} className="text-brand-grey hover:text-brand-coral transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
+                                </svg>
+                            </button>
+                        </div>
+                        <div className="p-6 space-y-4 flex-1">
+                            <div className="aspect-video w-full rounded-lg border border-brand-lightGrey bg-brand-bg relative overflow-hidden flex items-center justify-center shadow-inner">
+                                <img src={capturedImageData} alt="Captured" className="max-w-full max-h-full object-contain" />
+                            </div>
+                            <div className="space-y-2">
+                                <label className="text-xs font-bold uppercase tracking-wider text-brand-grey">Description</label>
+                                <textarea 
+                                    className="w-full h-24 p-4 text-sm bg-brand-bg border border-brand-lightGrey rounded-xl focus:ring-2 focus:ring-brand-primary outline-none resize-none text-brand-teal placeholder:text-brand-grey/50 transition-all shadow-inner"
+                                    placeholder="Briefly describe what this screenshot shows..."
+                                    value={screenshotDescription}
+                                    onChange={(e) => setScreenshotDescription(e.target.value)}
+                                    autoFocus
+                                />
+                            </div>
+                        </div>
+                        <div className="p-4 bg-brand-bg/80 border-t border-brand-lightGrey flex gap-3 justify-end">
+                            <button 
+                                onClick={cancelScreenshot}
+                                className="px-5 py-2 text-sm font-semibold text-brand-grey hover:text-brand-teal hover:bg-brand-lightGrey rounded-lg transition-all"
+                            >
+                                Cancel
+                            </button>
+                            <button 
+                                onClick={saveScreenshot}
+                                className="px-6 py-2 text-sm font-bold text-white bg-brand-primary hover:bg-brand-primary/90 rounded-lg shadow-sm transition-all transform hover:scale-[1.02] active:scale-[0.98]"
+                            >
+                                Save to Images
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            
             <div 
                 ref={textLayerRef} 
-                className="absolute inset-0 z-0 pdf-text-layer selection:bg-brand-sky/20 print:hidden"
+                className={`absolute inset-0 z-0 pdf-text-layer selection:bg-brand-sky/20 print:hidden ${isScreenshotMode ? 'pointer-events-none' : 'pointer-events-auto'}`}
             />
             
-            <div className="absolute inset-0 pointer-events-none z-10">
+            <div className={`absolute inset-0 pointer-events-none ${isScreenshotMode ? 'z-0' : 'z-10'}`}>
                 {highlights.map((h, i) => (
                     <div 
                         key={i} 

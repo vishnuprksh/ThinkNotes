@@ -25,7 +25,9 @@ export const PDFViewer: React.FC<PDFViewerProps> = React.memo(({
   onToggleHighlight,
   outline = []
 }) => {
-  const { actions } = useSessionContext();
+  const { state, actions } = useSessionContext();
+  const { isScreenshotMode } = state;
+  const { setIsScreenshotMode } = actions;
   const [scale, setScale] = useState(1.2);
   const [pdfDocument, setPdfDocument] = useState<any>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -201,6 +203,19 @@ export const PDFViewer: React.FC<PDFViewerProps> = React.memo(({
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+          </button>
+
+          <div className="w-px h-4 bg-brand-lightGrey mx-1"></div>
+
+          <button 
+            onClick={() => actions.setIsScreenshotMode(!state.isScreenshotMode)}
+            className={`p-2 sm:p-1.5 rounded-md transition-colors ${state.isScreenshotMode ? 'bg-brand-primary text-white shadow-sm' : 'hover:bg-brand-lightGrey text-brand-grey'}`}
+            title="Take Screenshot"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
           </button>
           

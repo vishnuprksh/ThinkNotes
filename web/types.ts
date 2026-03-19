@@ -144,6 +144,14 @@ export interface SessionNote {
   createdAt: number;
 }
 
+export interface SessionImage {
+  id: string;
+  imageUrl: string;
+  description: string;
+  pageNumber?: number;
+  timestamp: number;
+}
+
 export interface MindMapNode {
   id: string;
   title: string;
@@ -211,6 +219,7 @@ export interface Session {
   messages: ChatMessage[];
   highlights: Array<{ page: number, text: string }>;
   notes: SessionNote[];
+  images?: SessionImage[];
   summary: string;
   editorContent?: string;
   mindMap?: MindMapNode[];

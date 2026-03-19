@@ -1,4 +1,4 @@
-import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session, PDFDocumentData, TextChunk, DocumentMetadata } from "../types";
+import { PDFPageData, MindMapNode, DocumentAsset, ChatMessage, MessageRole, SessionNote, Session, PDFDocumentData, TextChunk, DocumentMetadata, SessionImage } from "../types";
 import { APP_CONFIG } from "../config";
 import { truncateMessageHistory } from "../../shared/services/aiService";
 
@@ -161,6 +161,7 @@ export const generateSummary = async (
   highlights: Array<{ page: number; text: string }>,
   notes: SessionNote[],
   editorContent?: string,
+  images?: SessionImage[],
   onUpdate?: (text: string) => void,
   signal?: AbortSignal,
   groupDescription?: string
@@ -169,6 +170,7 @@ export const generateSummary = async (
     file: pdfData.fileName, 
     highlightCount: highlights.length, 
     noteCount: notes.length,
+    imageCount: images?.length || 0,
     hasEditorContent: !!editorContent 
   });
 
@@ -183,7 +185,13 @@ export const generateSummary = async (
   let totalLength = 0;
   await callAIStream(
     'generateSummary',
-    { highlights, notes: notes.map(n => ({ text: n.text })), editorContent, metadata },
+    { 
+      highlights, 
+      notes: notes.map(n => ({ text: n.text })), 
+      images: images?.map(i => ({ description: i.description, page: i.pageNumber })),
+      editorContent, 
+      metadata 
+    },
     (text) => {
       totalLength = text.length;
       if (onUpdate) onUpdate(text);

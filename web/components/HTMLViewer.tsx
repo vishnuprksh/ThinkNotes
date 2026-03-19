@@ -1,5 +1,6 @@
 
 import React, { useRef, useEffect, useState } from 'react';
+import { useSessionContext } from '../contexts/SessionContext';
 import { PDFDocumentData, PDFOutlineItem } from '../types';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -25,6 +26,7 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
     onToggleHighlight,
     outline
 }) => {
+    const { state, actions } = useSessionContext();
     const containerRef = useRef<HTMLDivElement>(null);
     const [selectionMenu, setSelectionMenu] = useState<{x: number, y: number, text: string} | null>(null);
     const [showOutline, setShowOutline] = useState(false);
@@ -224,20 +226,35 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
 
     return (
         <div className="flex-1 flex flex-col h-full bg-brand-pdfBg dark:bg-slate-950 relative">
-             {/* Toolbar for HTML Viewer to match PDF style slightly for Outline toggle */}
-             {(outline && outline.length > 0) && (
-                <div className="flex items-center px-4 py-2 bg-brand-surface border-b border-brand-lightGrey shadow-sm z-10 shrink-0">
+             {/* Toolbar for HTML Viewer */}
+             <div className="flex items-center justify-between px-4 py-2 bg-brand-surface dark:bg-slate-900 border-b border-brand-lightGrey dark:border-slate-800 shadow-sm z-10 shrink-0">
+                <div className="flex items-center gap-2">
+                    {outline && outline.length > 0 && (
+                        <button 
+                            onClick={() => setShowOutline(!showOutline)}
+                            className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${showOutline ? 'bg-brand-teal text-white' : 'bg-brand-bg text-brand-teal hover:bg-brand-lightGrey dark:bg-slate-800'}`}
+                        >
+                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
+                            </svg>
+                            Table of Contents
+                        </button>
+                    )}
+                </div>
+                
+                <div className="flex items-center gap-2">
                     <button 
-                        onClick={() => setShowOutline(!showOutline)}
-                        className={`flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${showOutline ? 'bg-brand-teal text-white' : 'bg-brand-bg text-brand-teal hover:bg-brand-lightGrey'}`}
+                        onClick={() => actions.setIsScreenshotMode(!state.isScreenshotMode)}
+                        className={`p-2 sm:p-1.5 rounded-md transition-colors ${state.isScreenshotMode ? 'bg-brand-primary text-white shadow-sm' : 'hover:bg-brand-lightGrey dark:hover:bg-slate-800 text-brand-grey'}`}
+                        title="Take Screenshot"
                     >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                             <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
-                        Table of Contents
                     </button>
                 </div>
-             )}
+             </div>
 
             <div className="flex-1 flex overflow-hidden relative">
                  {/* Outline Sidebar */}

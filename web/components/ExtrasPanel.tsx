@@ -70,14 +70,14 @@ const MarkdownComponents = {
     td: ({ node, ...props }: any) => <td {...props} className="px-2 py-1.5 text-sm text-brand-teal border-t border-brand-lightGrey" />,
 };
 
-export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) => {
+const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) => {
     const { state, actions } = useSessionContext();
     const {
-        savedHighlights, notes, summary, isSummaryLoading,
+        savedHighlights, notes, sessionImages, summary, isSummaryLoading,
         viewMode, mindMap, isMindMapLoading, pdfData, sessionGoal
     } = state;
 
-    const [activeTab, setActiveTab] = useState<'plan' | 'highlights' | 'notes' | 'summary'>('plan');
+    const [activeTab, setActiveTab] = useState<'plan' | 'highlights' | 'notes' | 'images' | 'summary'>('plan');
     const [noteInput, setNoteInput] = useState('');
     const [planGoalInput, setPlanGoalInput] = useState('');
 
@@ -173,7 +173,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             <div className="px-4 pt-3 pb-0 bg-brand-surface z-10 sticky top-0 rounded-tr-xl">
                 <div className="w-full flex items-center justify-between">
                     <div className="flex gap-4 text-xs font-semibold overflow-x-auto no-scrollbar">
-                        {['plan', 'highlights', 'notes', 'summary']
+                        {['plan', 'highlights', 'notes', 'images', 'summary']
                             .filter(tab => !(viewMode === 'brainstorm' && tab === 'plan'))
                             .map((tab) => (
                                 <button
@@ -185,6 +185,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                     {tab === 'plan' && mindMap.length > 0 && <span className="w-1.5 h-1.5 rounded-full bg-brand-primary"></span>}
                                     {tab === 'highlights' && savedHighlights.length > 0 && <span className="bg-brand-lightGrey text-brand-teal text-xs px-1.5 rounded-full">{savedHighlights.length}</span>}
                                     {tab === 'notes' && notes.length > 0 && <span className="bg-brand-lightGrey text-brand-teal text-xs px-1.5 rounded-full">{notes.length}</span>}
+                                    {tab === 'images' && sessionImages && sessionImages.length > 0 && <span className="bg-brand-lightGrey text-brand-teal text-xs px-1.5 rounded-full">{sessionImages.length}</span>}
                                 </button>
                             ))}
                     </div>
@@ -291,6 +292,69 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                                 <textarea value={noteInput} onChange={(e) => setNoteInput(e.target.value)} placeholder="Add a note..." className="flex-1 bg-brand-bg text-brand-teal border border-brand-lightGrey dark:border-brand-lightGrey rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-brand-primary focus:border-brand-primary resize-none h-16 shadow-inner" />
                                 <button type="submit" disabled={!noteInput.trim()} className="bg-brand-primary text-white px-5 rounded-xl self-end disabled:opacity-30 hover:bg-brand-primary/90 h-16 transition-colors text-xs font-bold tracking-wider shadow-[0_0_12px_rgba(129,140,248,0.3)]">ADD</button>
                             </form>
+                        </div>
+                    </div>
+                )}
+
+                {/* IMAGES TAB */}
+                {activeTab === 'images' && (
+                    <div className="h-full overflow-y-auto px-4 py-6 scroll-smooth bg-transparent">
+                        <div className="grid grid-cols-1 gap-6">
+                            {(sessionImages && sessionImages.length > 0) ? (
+                                sessionImages.map((image) => (
+                                    <div key={image.id} className="group relative bg-brand-surface/80 backdrop-blur-sm border border-brand-lightGrey rounded-2xl p-4 hover:border-brand-primary/40 transition-all shadow-inner overflow-hidden">
+                                        <div className="aspect-video w-full rounded-xl overflow-hidden border border-brand-lightGrey bg-brand-bg relative mb-4 shadow-sm group-hover:shadow-md transition-shadow">
+                                            <img 
+                                                src={image.imageUrl} 
+                                                alt={image.description || "Session screenshot"} 
+                                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                            />
+                                            {image.pageNumber && (
+                                                <div className="absolute top-3 right-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-1 rounded-full border border-white/10 shadow-sm">
+                                                    PAGE {image.pageNumber}
+                                                </div>
+                                            )}
+                                            <button 
+                                                onClick={() => actions.setSessionImages(prev => prev.filter(img => img.id !== image.id))}
+                                                className="absolute top-3 left-3 bg-red-500/90 hover:bg-red-600 text-white w-6 h-6 flex items-center justify-center rounded-full text-xs opacity-0 group-hover:opacity-100 transition-all shadow-lg transform -translate-x-2 group-hover:translate-x-0"
+                                            >
+                                                ×
+                                            </button>
+                                        </div>
+                                        <div className="px-1">
+                                            <p className="text-brand-teal text-sm leading-relaxed font-medium">
+                                                {image.description || <span className="text-brand-grey italic italic-sm">No description provided</span>}
+                                            </p>
+                                            <div className="mt-3 pt-3 border-t border-brand-lightGrey/50 flex justify-between items-center">
+                                                <span className="text-[10px] text-brand-grey font-mono uppercase tracking-widest">
+                                                    {new Date(image.timestamp).toLocaleDateString()} {new Date(image.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                </span>
+                                                {image.pageNumber && (
+                                                    <button 
+                                                        onClick={() => onReferenceClick?.(image.pageNumber!)}
+                                                        className="text-[10px] font-bold text-brand-primary hover:text-brand-secondary transition-colors uppercase tracking-wider flex items-center gap-1"
+                                                    >
+                                                        Go to Source
+                                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                                            <path fillRule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
+                                                        </svg>
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))
+                            ) : (
+                                <div className="flex flex-col items-center justify-center py-20 text-center px-6">
+                                    <div className="w-16 h-16 bg-brand-lightGrey/30 rounded-full flex items-center justify-center text-brand-grey mb-4 border border-brand-lightGrey/50 shadow-inner">
+                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                        </svg>
+                                    </div>
+                                    <span className="text-sm font-bold text-brand-teal mb-1">No captured images</span>
+                                    <p className="text-xs text-brand-grey max-w-[200px] leading-relaxed">Use the camera tool in the viewer to save diagrams and screenshots.</p>
+                                </div>
+                            )}
                         </div>
                     </div>
                 )}

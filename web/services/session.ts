@@ -64,6 +64,13 @@ export const sessionService = {
                 text: n.text,
                 createdAt: n.createdAt
             })),
+            images: (session.images || []).map(img => ({
+                id: img.id,
+                imageUrl: img.imageUrl,
+                description: img.description || "",
+                pageNumber: img.pageNumber || null,
+                timestamp: img.timestamp
+            })),
             summary: session.summary || "",
             editorContent: session.editorContent || ""
         };

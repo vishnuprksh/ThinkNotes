@@ -73,6 +73,18 @@ export const storageService = {
       }
   },
 
+  uploadSessionImage: async (userId: string, sessionId: string, base64Data: string, imageId: string): Promise<string> => {
+      try {
+        const storageRef = ref(storage, `users/${userId}/sessions/${sessionId}/images/${imageId}.png`);
+        const base64String = base64Data.split(',')[1] || base64Data;
+        await uploadString(storageRef, base64String, 'base64', { contentType: 'image/png' });
+        return await getDownloadURL(storageRef);
+      } catch (error) {
+        console.error("Error uploading session image:", error);
+        throw error;
+      }
+  },
+
   deleteSessionFile: async (userId: string, sessionId: string): Promise<void> => {
       const fileRef = ref(storage, `users/${userId}/sessions/${sessionId}/document.pdf`);
       await deleteObject(fileRef).catch(() => {

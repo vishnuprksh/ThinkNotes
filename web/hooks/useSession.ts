@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, MindMapNode, SessionGroup, DocumentAsset, SessionStatus } from "../types";
+import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, MindMapNode, SessionGroup, DocumentAsset, SessionStatus, SessionImage } from "../types";
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
 import { storageService } from '../services/storage';
@@ -34,6 +34,7 @@ export const useSession = (user: User | null) => {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [savedHighlights, setSavedHighlights] = useState<Array<{ page: number, text: string }>>([]);
     const [notes, setNotes] = useState<SessionNote[]>([]);
+    const [sessionImages, setSessionImages] = useState<SessionImage[]>([]);
     const [summary, setSummary] = useState<string>("");
     const [sessionTitle, setSessionTitle] = useState<string>("");
     const [currentGroupId, setCurrentGroupId] = useState<string>('general');
@@ -43,6 +44,7 @@ export const useSession = (user: User | null) => {
     const [sessionGoal, setSessionGoal] = useState<string>("");
 
     const [currentPage, setCurrentPage] = useState<number>(1);
+    const [isScreenshotMode, setIsScreenshotMode] = useState(false);
     const [viewMode, setViewMode] = useState<'single' | 'brainstorm'>('single');
     const [isLoading, setIsLoading] = useState(false);
     const [isImporting, setIsImporting] = useState(false);
@@ -111,11 +113,12 @@ export const useSession = (user: User | null) => {
 
         let previousSessionState: any = null;
         if (currentSessionId === sessionId) {
-            previousSessionState = { pdfData, messages, savedHighlights, notes, summary, mindMap, sessionTitle, editorContent, currentSessionId, viewMode, currentGroupId };
+            previousSessionState = { pdfData, messages, savedHighlights, notes, sessionImages, summary, mindMap, sessionTitle, editorContent, currentSessionId, viewMode, currentGroupId };
             setPdfData(null);
             setMessages([]);
             setSavedHighlights([]);
             setNotes([]);
+            setSessionImages([]);
             setSummary("");
             setMindMap([]);
             setSessionTitle("");
@@ -136,6 +139,7 @@ export const useSession = (user: User | null) => {
                 setMessages(previousSessionState.messages);
                 setSavedHighlights(previousSessionState.savedHighlights);
                 setNotes(previousSessionState.notes);
+                setSessionImages(previousSessionState.sessionImages);
                 setSummary(previousSessionState.summary);
                 setMindMap(previousSessionState.mindMap);
                 setSessionTitle(previousSessionState.sessionTitle);
@@ -246,6 +250,7 @@ export const useSession = (user: User | null) => {
         setPdfData(null);
         setSavedHighlights([]);
         setNotes([]);
+        setSessionImages([]);
         setSummary("");
         setMindMap([]);
         setSessionTitle(data.fileName);
@@ -333,6 +338,7 @@ export const useSession = (user: User | null) => {
                 setMessages(fullSession.messages);
                 setSavedHighlights(fullSession.highlights);
                 setNotes(fullSession.notes || []);
+                setSessionImages(fullSession.images || []);
                 setSummary(fullSession.summary);
                 setSessionTitle(fullSession.title);
                 setEditorContent(fullSession.editorContent || "");
@@ -391,6 +397,7 @@ export const useSession = (user: User | null) => {
                     messages: messages,
                     highlights: savedHighlights,
                     notes: notes,
+                    images: sessionImages,
                     summary: summary,
                     editorContent: editorContent,
                     mindMap: mindMap,
@@ -608,6 +615,7 @@ export const useSession = (user: User | null) => {
                 messages: messages,
                 highlights: savedHighlights,
                 notes: notes,
+                images: sessionImages,
                 summary: summary,
                 editorContent: editorContent,
                 mindMap: mindMap,
@@ -633,7 +641,7 @@ export const useSession = (user: User | null) => {
         setIsSummaryLoading(true);
         try {
             const group = sessionGroups.find(g => g.id === currentGroupId);
-            await generateSummary(pdfData, savedHighlights, notes, editorContent, setSummary, undefined, group?.description);
+            await generateSummary(pdfData, savedHighlights, notes, editorContent, sessionImages, setSummary, undefined, group?.description);
         } catch (e) {
             console.error(e);
         } finally {
@@ -826,17 +834,39 @@ export const useSession = (user: User | null) => {
         }
     };
 
+    const handleAddSessionImage = useCallback(async (base64Data: string, description: string, pageNumber?: number) => {
+        if (!user || !currentSessionId) return;
+        try {
+            const imageId = `${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+            const imageUrl = await storageService.uploadSessionImage(user.id, currentSessionId, base64Data, imageId);
+
+            const newImage: SessionImage = {
+                id: imageId,
+                imageUrl,
+                description,
+                pageNumber,
+                timestamp: Date.now()
+            };
+
+            setSessionImages(prev => [newImage, ...prev]);
+        } catch (error) {
+            console.error("Error adding session image:", error);
+        }
+    }, [user, currentSessionId]);
+
     return {
         state: {
             pdfData,
             messages,
             savedHighlights,
             notes,
+            sessionImages,
             summary,
             sessionTitle,
             editorContent,
             mindMap,
             currentPage,
+            isScreenshotMode,
             viewMode,
             isLoading,
             isImporting,
@@ -855,16 +885,19 @@ export const useSession = (user: User | null) => {
             setMessages,
             setSavedHighlights,
             setNotes,
+            setSessionImages,
             setSummary,
             setSessionTitle,
             setEditorContent,
             setMindMap,
             setCurrentPage,
+            setIsScreenshotMode,
             setViewMode,
             setBrainstormFocusedId,
             setEditingNote: setIsEditingNote,
             initializeSession: handleInitializeSession,
             restoreSession: handleRestoreSession,
+            handleAddSessionImage,
             startNewChat: handleStartNewChat,
             sendMessage: handleSendMessage,
             cancelSendMessage: handleCancelSendMessage,
