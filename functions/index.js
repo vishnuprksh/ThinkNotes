@@ -184,7 +184,7 @@ const PROMPTS = {
     8. CHECK-IN QUESTION: End with ONE short, specific question to verify understanding — not "Does that make sense?" but something targeted like "What do you think happens when X changes here?".`;  
   },
 
-  SUMMARY: (highlights, notes, metadata) => {
+  SUMMARY: (highlights, notes, metadata, imageContext) => {
     let metaContext = '';
     if (metadata) {
       if (metadata.title) metaContext += `SOURCE TITLE: ${metadata.title}\n`;
@@ -193,22 +193,29 @@ const PROMPTS = {
       if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
       if (metadata.documents && metadata.documents.length > 0) metaContext += `FILES INCLUDED: ${JSON.stringify(metadata.documents)}\n`;
     }
-    return `You are a high-level Research Synthesis Assistant. 
+    return `You are a sophisticated Synthesis Architect. Your goal is to transform research material into a compelling, clear, and high-density "Medium-style" article.
 
-TASK:
-Create a concise but data-dense summary of the provided research material using all available context (metadata, highlights, and notes).
+STYLE & TONE:
+1. NARRATIVE DRIVEN: Use a thoughtful, expert tone. Start with a brief "hook" that identifies the core theme. Avoid bullet-point lists for the main sections.
+2. CONCISE & DENSE (NO GAS): Eliminate industry fluff, empty transitions, and AI-typical filler. Every sentence must deliver high informational value.
+3. CLEAR STRUCTURE: Use ## headers to categorize themes. Use **bold** for key concepts and *italics* for emphasis.
+4. INTEGRATED CONTEXT: Weave source titles, outline metadata, and user notes into the narrative flow rather than listing them separately.
 
 CORE REQUIREMENTS:
-1. CONCISE & DENSE: Synthesize information efficiently. Do NOT skip any important data points, core themes, or user-defined notes, but eliminate any fluff, filler, or common knowledge explanations. Every sentence must provide high informational value.
-2. MANDATORY BULLET POINTS: Information MUST be presented primarily through well-organized bullet points (\`-\`). Use nested bullets for added detail only when necessary.
-3. RICH MARKDOWN SYNTAX: Use \`##\` for categorization, \`**bold**\` for key terminology, and \`*italics*\` for emphasis. Do NOT write in long prose paragraphs.
-4. DATA SYNTHESIS: Integrate the source title, structural bookmarks/outline, and specific user highlights/notes seamlessly into the bullet points.
+- COMPREHENSIVE: Do NOT skip any provided highlights, user-provided notes, or relevant metadata.
+- GROUNDING: Use verbatim source citations [Page X | "exact quote"] for at least 3 key claims.
+- IMAGE INTEGRATION: If images are provided below, they MUST be embedded inline at the most relevant contextual point following the EXACT syntax: ![description]([IMG_N]).
 
-${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS FROM PAGES:
+${metaContext ? `METADATA:\n${metaContext}\n` : ''}SOURCE HIGHLIGHTS:
 ${highlights}
 
-USER NOTES & THOUGHTS:
-${notes}`;
+USER-PROVIDED NOTES & CONTEXT:
+${notes}${imageContext ? `
+
+SESSION IMAGES:
+The following images were captured during this session. Embed each image inline at the most relevant point using this EXACT syntax: ![short description]([IMG_N]) — where N is the image number listed below. Use ONLY the placeholder token, NOT a real URL. Weave them naturally into the content, do not list them all at the end.
+
+${imageContext}` : ''}`;
   },
 
   BRAINSTORM_IDENTIFY: (query, sessions) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.
