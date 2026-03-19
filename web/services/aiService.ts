@@ -174,6 +174,17 @@ export const generateSummary = async (
     hasEditorContent: !!editorContent 
   });
 
+  const hasContent = highlights.length > 0 || 
+                     notes.length > 0 || 
+                     (images && images.length > 0) || 
+                     (editorContent && editorContent.length > 50);
+
+  if (!hasContent) {
+    console.warn('[aiService] No meaningful content found for summary generation.');
+    if (onUpdate) onUpdate("Add some highlights, notes, or editor content to generate a summary!");
+    return;
+  }
+
   const metadata = {
     title: pdfData.fileName,
     sourceType: pdfData.sourceType,
@@ -183,22 +194,27 @@ export const generateSummary = async (
   };
   
   let totalLength = 0;
-  await callAIStream(
-    'generateSummary',
-    { 
-      highlights, 
-      notes: notes.map(n => ({ text: n.text })), 
-      images: images?.map(i => ({ description: i.description, page: i.pageNumber })),
-      editorContent, 
-      metadata 
-    },
-    (text) => {
-      totalLength = text.length;
-      if (onUpdate) onUpdate(text);
-    },
-    undefined,
-    signal
-  );
+  try {
+    await callAIStream(
+      'generateSummary',
+      { 
+        highlights, 
+        notes: notes.map(n => ({ text: n.text })), 
+        images: images?.map(i => ({ description: i.description, page: i.pageNumber })),
+        editorContent, 
+        metadata 
+      },
+      (text) => {
+        totalLength = text.length;
+        if (onUpdate) onUpdate(text);
+      },
+      undefined,
+      signal
+    );
+  } catch (error) {
+    console.error('[aiService] generateSummary error:', error);
+    throw error; // Let the caller (useSession) handle the UI update
+  }
 
   console.log('[aiService] generateSummary completed.', { totalLength });
 };

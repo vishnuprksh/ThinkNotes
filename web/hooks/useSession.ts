@@ -638,12 +638,28 @@ export const useSession = (user: User | null) => {
 
     const handleRecreateSummary = async () => {
         if (!pdfData) return;
+        
+        // Clear current summary to show activity
+        setSummary("");
         setIsSummaryLoading(true);
+        
         try {
             const group = sessionGroups.find(g => g.id === currentGroupId);
-            await generateSummary(pdfData, savedHighlights, notes, editorContent, sessionImages, setSummary, undefined, group?.description);
+            await generateSummary(
+                pdfData, 
+                savedHighlights, 
+                notes, 
+                editorContent || "", 
+                sessionImages, 
+                setSummary, 
+                undefined, 
+                group?.description
+            );
         } catch (e) {
-            console.error(e);
+            console.error("Summary update failed:", e);
+            alert("Failed to update summary. Please check your connection and try again.");
+            // Restore previous state if it was empty? Or just leave it cleared?
+            // Since it was a manual refresh, clearing is fine.
         } finally {
             setIsSummaryLoading(false);
         }
