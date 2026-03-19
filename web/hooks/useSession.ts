@@ -8,6 +8,26 @@ import { generateResponse, generateSummary, identifyRelevantSessions, generateBr
 import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF, downloadOriginalPDF, chunkPagesByCharacters } from '../services/pdfService';
 import { scrapeUrl, scrapeYoutubeVideo } from '../services/urlService';
 
+const paginateEditorContent = (html: string): { pages: Array<{ pageNumber: number, text: string }>, totalPages: number } => {
+    const tempDiv = document.createElement("div");
+    tempDiv.innerHTML = html || "";
+    const textContent = tempDiv.textContent || tempDiv.innerText || "";
+    
+    const charsPerPage = 3500;
+    const totalLength = textContent.length;
+    const totalPages = Math.max(1, Math.ceil(totalLength / charsPerPage));
+    const pages = [];
+    
+    for (let i = 0; i < totalPages; i++) {
+        pages.push({
+            pageNumber: i + 1,
+            text: textContent.substring(i * charsPerPage, (i + 1) * charsPerPage)
+        });
+    }
+    
+    return { pages, totalPages };
+};
+
 export const useSession = (user: User | null) => {
     const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
     const [pdfData, setPdfData] = useState<PDFDocumentData | null>(null);
@@ -32,6 +52,7 @@ export const useSession = (user: User | null) => {
     const [sessionGroups, setSessionGroups] = useState<SessionGroup[]>([]);
     const [currentAbortController, setCurrentAbortController] = useState<AbortController | null>(null);
     const [brainstormFocusedId, setBrainstormFocusedId] = useState<string | null>(null);
+    const [isEditingNote, setIsEditingNote] = useState(false);
 
     useEffect(() => {
         if (user) {
@@ -141,13 +162,21 @@ export const useSession = (user: User | null) => {
     };
 
     const handleGenerateLearningPlan = useCallback(async (goal: string, dataOverride?: PDFDocumentData) => {
-        const targetData = dataOverride || pdfData;
+        let targetData = dataOverride || pdfData;
         if (!targetData) return;
+        
+        let pagesToAnalyze = targetData.pages;
+        if (targetData.sourceType === 'note') {
+            const { pages } = paginateEditorContent(editorContent);
+            pagesToAnalyze = pages;
+            targetData = { ...targetData, pages: pagesToAnalyze, totalPages: pages.length };
+        }
+        
         setIsMindMapLoading(true);
         setSessionGoal(goal);
         try {
             const nodes = await generateMindMap(
-                targetData.pages,
+                pagesToAnalyze,
                 targetData.sourceType,
                 goal
             );
@@ -157,7 +186,7 @@ export const useSession = (user: User | null) => {
         } finally {
             setIsMindMapLoading(false);
         }
-    }, [pdfData]);
+    }, [pdfData, editorContent]);
 
     const handleCreateLearningPlan = useCallback(async () => {
         let targetData = pdfData;
@@ -446,10 +475,8 @@ export const useSession = (user: User | null) => {
             } else if (pdfData) {
                 let pagesToAnalyze = pdfData.pages;
                 if (pdfData.sourceType === 'note') {
-                    const tempDiv = document.createElement("div");
-                    tempDiv.innerHTML = editorContent || "No content yet.";
-                    const textContent = tempDiv.textContent || tempDiv.innerText || "";
-                    pagesToAnalyze = [{ pageNumber: 1, text: textContent }];
+                    const { pages } = paginateEditorContent(editorContent);
+                    pagesToAnalyze = pages;
                 }
 
                 await generateResponse(
@@ -707,6 +734,7 @@ export const useSession = (user: User | null) => {
             documents: []
         };
         handleInitializeSession(data, targetGroupId);
+        setIsEditingNote(true);
     };
 
     const enterBrainstormMode = async (targetGroupId: string | 'all_shared' = 'all_shared') => {
@@ -816,6 +844,7 @@ export const useSession = (user: User | null) => {
             isMindMapLoading,
             allSessions,
             brainstormFocusedId,
+            isEditingNote,
             sessionGroups,
             currentGroupId,
             sessionStatus,
@@ -833,6 +862,7 @@ export const useSession = (user: User | null) => {
             setCurrentPage,
             setViewMode,
             setBrainstormFocusedId,
+            setEditingNote: setIsEditingNote,
             initializeSession: handleInitializeSession,
             restoreSession: handleRestoreSession,
             startNewChat: handleStartNewChat,

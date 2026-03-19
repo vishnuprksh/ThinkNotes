@@ -20,6 +20,7 @@ export const EditorToolbar = ({ onAction, onImageUpload }: { onAction: (cmd: str
             <button onClick={() => onAction('insertOrderedList')} className="p-1.5 hover:bg-brand-lightGrey rounded transition-colors text-brand-teal" title="Numbered List"><Icons.Number/></button>
             <button onClick={() => onAction('formatBlock', 'BLOCKQUOTE')} className="p-1.5 hover:bg-brand-lightGrey rounded transition-colors text-brand-teal" title="Quote"><Icons.Quote/></button>
             <button onClick={() => onAction('formatBlock', 'PRE')} className="p-1.5 hover:bg-brand-lightGrey rounded transition-colors text-brand-teal" title="Code Block"><Icons.Code/></button>
+            <button onClick={() => onAction('insertHorizontalRule')} className="p-1.5 hover:bg-brand-lightGrey rounded transition-colors text-brand-teal" title="Page Break"><Icons.Divider/></button>
             
             <div className="w-px h-4 bg-brand-lightGrey mx-1"></div>
             

@@ -43,15 +43,35 @@ export const WorkspaceRenderer: React.FC<WorkspaceRendererProps> = ({
     switch (session.pdfData.sourceType) {
         case 'note':
             return (
-                <NoteEditor
-                    content={session.editorContent || ''}
-                    onChange={actions.setEditorContent}
-                    title={session.sessionTitle}
-                    onTitleChange={actions.setSessionTitle}
-                    activeHighlight={activeHighlight?.text}
-                    savedHighlights={session.savedHighlights}
-                    onToggleHighlight={onToggleHighlight}
-                />
+                <div className="flex flex-col h-full bg-brand-bg relative">
+                    <div className="flex items-center justify-between px-4 py-2 bg-brand-surface border-b border-brand-lightGrey shadow-sm z-10">
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-brand-teal uppercase tracking-widest hidden sm:inline-block">Note Preview</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <button
+                                onClick={() => actions.setEditingNote(true)}
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-white bg-brand-primary hover:bg-brand-primary/90 rounded-lg transition-all shadow-sm"
+                            >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                                EDIT NOTE
+                            </button>
+                        </div>
+                    </div>
+                    <div className="flex-1 overflow-hidden">
+                        <NoteEditor
+                            content={session.editorContent || ''}
+                            title={session.sessionTitle}
+                            onTitleChange={actions.setSessionTitle}
+                            readOnly={true}
+                            activeHighlight={activeHighlight}
+                            savedHighlights={session.savedHighlights}
+                            onToggleHighlight={onToggleHighlight}
+                        />
+                    </div>
+                </div>
             );
 
         case 'pdf':

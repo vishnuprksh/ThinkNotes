@@ -5,12 +5,14 @@ import { EditorToolbar } from './editor/EditorToolbar';
 
 interface NoteEditorProps {
     content: string;
-    onChange: (content: string) => void;
+    onChange?: (content: string) => void;
     title: string;
-    onTitleChange: (title: string) => void;
-    activeHighlight?: string;
+    onTitleChange?: (title: string) => void;
+    activeHighlight?: { page: number, text: string };
     savedHighlights: Array<{ page: number, text: string }>;
     onToggleHighlight: (text: string, page: number) => void;
+    onDone?: () => void;
+    readOnly?: boolean;
 }
 
 export const NoteEditor: React.FC<NoteEditorProps> = ({
@@ -19,7 +21,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     title,
     onTitleChange,
     activeHighlight,
-    onToggleHighlight
+    onToggleHighlight,
+    onDone,
+    readOnly = false
 }) => {
     const editorRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -29,10 +33,12 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     const [lastSelectionRange, setLastSelectionRange] = useState<Range | null>(null);
 
     useEffect(() => {
-        if (editorRef.current && content && !editorRef.current.innerHTML) {
-            editorRef.current.innerHTML = content;
+        if (editorRef.current && content) {
+            if (readOnly || !editorRef.current.innerHTML) {
+                editorRef.current.innerHTML = content;
+            }
         }
-    }, []);
+    }, [content, readOnly]);
 
     const handleInput = (e: React.FormEvent<HTMLDivElement>) => {
         if (!editorRef.current) return;
@@ -57,7 +63,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                 { pattern: /^-\s$/, command: 'insertUnorderedList', value: null },
                 { pattern: /^\*\s$/, command: 'insertUnorderedList', value: null },
                 { pattern: /^1\.\s$/, command: 'insertOrderedList', value: null },
-                { pattern: /^```\s$/, command: 'formatBlock', value: 'PRE' },
+                { pattern: /^```\s$/, command: 'formatBlock', value: 'PRE' }
             ];
 
             for (const rule of blockRules) {
@@ -157,6 +163,35 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         }
 
         onChange(editorRef.current.innerHTML);
+
+        // Auto-insert page break every 50 lines
+        const divs = editorRef.current.querySelectorAll('div, p');
+        const hrCount = editorRef.current.querySelectorAll('hr').length;
+        const totalLines = divs.length + hrCount;
+        
+        if (totalLines > 0 && totalLines % 50 === 0) {
+            const lastNode = divs[divs.length - 1];
+            if (lastNode && lastNode.textContent?.trim() !== '') {
+                // Ensure we don't insert multiple times for the same 50th line
+                const nextSibling = lastNode.nextSibling;
+                if (!nextSibling || (nextSibling.nodeName !== 'HR')) {
+                    const hr = document.createElement('hr');
+                    lastNode.after(hr);
+                    const p = document.createElement('p');
+                    p.innerHTML = '<br>';
+                    hr.after(p);
+                    
+                    // Move cursor to the new paragraph
+                    const newRange = document.createRange();
+                    newRange.setStart(p, 0);
+                    newRange.collapse(true);
+                    selection.removeAllRanges();
+                    selection.addRange(newRange);
+                    
+                    onChange(editorRef.current.innerHTML);
+                }
+            }
+        }
     };
 
     const handleMouseUp = () => {
@@ -244,8 +279,50 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
     };
 
     useEffect(() => {
-        if (activeHighlight && editorRef.current) {
-            // Placeholder for scrolling logic
+        if (!editorRef.current) return;
+
+        // Clear previous temporary highlights
+        const previousHighlights = editorRef.current.querySelectorAll('[data-active-highlight]');
+        previousHighlights.forEach(el => {
+            const parent = el.parentNode;
+            if (parent) {
+                const text = el.textContent || '';
+                const textNode = document.createTextNode(text);
+                parent.replaceChild(textNode, el);
+                parent.normalize();
+            }
+        });
+
+        if (activeHighlight?.text && editorRef.current) {
+            const searchText = activeHighlight.text.toLowerCase();
+            
+            // Function to find text in nodes recursively
+            const findAndHighlight = (root: Node): boolean => {
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+                let node: Text | null;
+                
+                while (node = walker.nextNode() as Text) {
+                    const content = node.textContent?.toLowerCase() || '';
+                    const index = content.indexOf(searchText);
+                    
+                    if (index !== -1) {
+                        const range = document.createRange();
+                        range.setStart(node, index);
+                        range.setEnd(node, index + activeHighlight.text.length);
+                        
+                        const span = document.createElement('span');
+                        span.setAttribute('data-active-highlight', 'true');
+                        span.className = 'bg-brand-sky/40 border-b-2 border-brand-teal rounded-sm px-0.5 animate-pulse';
+                        
+                        range.surroundContents(span);
+                        span.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return true;
+                    }
+                }
+                return false;
+            };
+
+            findAndHighlight(editorRef.current);
         }
     }, [activeHighlight]);
 
@@ -255,30 +332,42 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
             <div className="flex-1 overflow-y-auto overflow-x-hidden scroll-smooth relative px-4 md:px-0">
                 <div className="max-w-3xl mx-auto min-h-screen bg-brand-surface shadow-md my-4 md:my-8 rounded-xl border border-brand-lightGrey pb-32">
-                    <div className="px-6 md:px-12 pt-12 pb-6">
+                    <div className="px-6 md:px-12 pt-12 pb-6 flex items-center justify-between">
                         <input
                             type="text"
                             value={title}
-                            onChange={(e) => onTitleChange(e.target.value)}
+                            onChange={(e) => onTitleChange?.(e.target.value)}
                             placeholder="Untitled"
-                            className="w-full text-4xl font-bold text-brand-teal bg-transparent border-none focus:outline-none placeholder-gray-300 dark:placeholder-zinc-700"
+                            className="flex-1 text-4xl font-bold text-brand-teal bg-transparent border-none focus:outline-none placeholder-gray-300 dark:placeholder-zinc-700"
+                            readOnly={readOnly}
+                            autoFocus={!readOnly}
                         />
+                        {onDone && !readOnly && (
+                            <button
+                                onClick={onDone}
+                                className="ml-4 px-6 py-2 bg-brand-teal text-white rounded-lg font-semibold hover:bg-brand-teal/90 transition-colors shadow-sm"
+                            >
+                                Done
+                            </button>
+                        )}
                     </div>
 
-                    <EditorToolbar
-                        onAction={exec}
-                        onImageUpload={() => fileInputRef.current?.click()}
-                    />
+                    {!readOnly && (
+                        <EditorToolbar
+                            onAction={exec}
+                            onImageUpload={() => fileInputRef.current?.click()}
+                        />
+                    )}
 
                     <div
                         ref={editorRef}
-                        contentEditable
-                        onInput={handleInput}
-                        onMouseUp={handleMouseUp}
+                        contentEditable={!readOnly}
+                        onInput={readOnly ? undefined : handleInput}
+                        onMouseUp={readOnly ? undefined : handleMouseUp}
                         onKeyDown={(e) => {
                             if (e.key === 'Enter') { }
                         }}
-                        className="
+                        className={`
                         px-6 md:px-12 outline-none text-base text-brand-teal leading-relaxed min-h-[50vh]
                         empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400 dark:empty:before:text-zinc-600
                         [&_h1]:text-4xl [&_h1]:font-bold [&_h1]:mt-8 [&_h1]:mb-4 [&_h1]:text-brand-teal [&_h1]:dark:text-brand-teal [&_h1]:tracking-tight
@@ -289,8 +378,9 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                         [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-4 [&_ol]:space-y-1
                         [&_blockquote]:border-l-4 [&_blockquote]:border-brand-primary/50 [&_blockquote]:dark:border-brand-secondary/50 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-gray-600 [&_blockquote]:dark:text-zinc-400 [&_blockquote]:my-4 [&_blockquote]:bg-brand-bg [&_blockquote]:dark:bg-zinc-950 [&_blockquote]:py-1 [&_blockquote]:pr-2
                         [&_pre]:bg-brand-teal/5 [&_pre]:dark:bg-zinc-950 [&_pre]:p-4 [&_pre]:rounded-lg [&_pre]:font-mono [&_pre]:text-sm [&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:border [&_pre]:border-brand-lightGrey [&_pre]:dark:border-zinc-800
-                    "
-                        data-placeholder="Type '/' for commands or markdown (#, -)..."
+                        [&_hr]:appearance-none [&_hr]:block [&_hr]:border-0 [&_hr]:border-y [&_hr]:border-brand-lightGrey [&_hr]:bg-brand-bg [&_hr]:h-8 md:[&_hr]:h-12 [&_hr]:-mx-6 md:[&_hr]:-mx-12 [&_hr]:my-12 [&_hr]:shadow-inner [&_hr]:cursor-default
+                    `}
+                        data-placeholder={readOnly ? "" : "Type '/' for commands or markdown (#, -)..."}
                     />
                 </div>
             </div>

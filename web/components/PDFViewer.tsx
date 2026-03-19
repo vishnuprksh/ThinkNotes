@@ -15,7 +15,7 @@ interface PDFViewerProps {
   outline?: PDFOutlineItem[];
 }
 
-export const PDFViewer = React.memo(({ 
+export const PDFViewer: React.FC<PDFViewerProps> = React.memo(({ 
   fileData, 
   currentPage, 
   onPageChange,

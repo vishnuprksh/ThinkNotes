@@ -219,6 +219,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                         </svg>
                         Teacher Mode
                     </h3>
+                    {state.pdfData?.sourceType === 'note' && (
+                        <span className="text-[10px] text-brand-primary font-bold mt-1 uppercase tracking-tighter">
+                            Note Mode
+                        </span>
+                    )}
                     {mindMap.find(n => n.status === 'in-progress') && (
                         <span className="text-[10px] text-brand-primary font-medium mt-0.5 flex items-center gap-1.5 overflow-hidden whitespace-nowrap overflow-ellipsis max-w-[200px]">
                             <span className="w-1.5 h-1.5 rounded-full bg-brand-primary animate-pulse"></span>

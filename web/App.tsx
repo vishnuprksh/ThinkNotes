@@ -10,6 +10,7 @@ import { GroupSelectionModal } from './components/GroupSelectionModal';
 import { Sidebar } from './components/Sidebar';
 import { ExtrasPanel } from './components/ExtrasPanel';
 import { GroupSettingsModal } from './components/GroupSettingsModal';
+import { NoteEditor } from './components/NoteEditor';
 
 import { authService } from './services/auth';
 import { User } from './types';
@@ -237,6 +238,22 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
             <div className="mt-6 w-48 h-1.5 bg-brand-lightGrey rounded-full overflow-hidden">
               <div className="h-full bg-gradient-to-r from-brand-primary to-brand-secondary w-full animate-shimmer bg-[length:200%_100%]"></div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {session.isEditingNote && (
+        <div className="fixed inset-0 z-[150] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4 md:px-20 py-10 animate-fade-in">
+          <div className="bg-brand-surface w-full h-full max-w-6xl rounded-3xl shadow-2xl border border-brand-lightGrey/50 overflow-hidden flex flex-col animate-slide-up">
+            <NoteEditor
+              content={session.editorContent || ''}
+              onChange={actions.setEditorContent}
+              title={session.sessionTitle}
+              onTitleChange={actions.setSessionTitle}
+              savedHighlights={session.savedHighlights}
+              onToggleHighlight={handleToggleHighlight}
+              onDone={() => actions.setEditingNote(false)}
+            />
           </div>
         </div>
       )}
