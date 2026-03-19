@@ -190,7 +190,7 @@ const PROMPTS = {
     9. CHECK-IN QUESTION: End with ONE short, specific question to verify understanding — not "Does that make sense?" but something targeted like "What do you think happens when X changes here?".`;  
   },
 
-  SUMMARY: (highlights, notes, metadata) => {
+  SUMMARY: (highlights, notes, metadata, imageContext) => {
     let metaContext = '';
     if (metadata) {
       if (metadata.title) metaContext += `SOURCE TITLE: ${metadata.title}\n`;
@@ -219,7 +219,12 @@ ${metaContext ? `METADATA:\n${metaContext}\n` : ''}SOURCE HIGHLIGHTS:
 ${highlights}
 
 USER-PROVIDED NOTES & CONTEXT:
-${notes}`;
+${notes}${imageContext ? `
+
+SESSION IMAGES:
+The following images were captured during this session. Embed each image inline at the most relevant point using this EXACT syntax: ![short description]([IMG_N]) — where N is the image number listed below. Use ONLY the placeholder token, NOT a real URL. Weave them naturally into the content, do not list them all at the end.
+
+${imageContext}` : ''}`;  
   },
 
   BRAINSTORM_IDENTIFY: (query, sessions) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.
@@ -937,15 +942,19 @@ exports.aiCallStream = onRequest(
           }
 
         } else if (action === 'generateSummary') {
-          const { highlights, notes, metadata, editorContent = "" } = params;
+          const { highlights, notes, images, metadata, editorContent = "" } = params;
           const ai = getAIClient();
           const highlightContext = (highlights || []).map(h => `[Page ${h.page}] ${h.text}`).join('\n');
           const noteContext = (notes || []).map(n => n.text).join('\n');
           const fullNoteContext = [noteContext, editorContent].filter(Boolean).join('\n\n--- Main Note Content ---\n');
 
+          const imageContext = (images || []).length > 0
+            ? (images).map((img, i) => `[IMG_${i + 1}]${img.page ? ` (Page ${img.page})` : ''}: ${img.description}`).join('\n\n')
+            : '';
+
           const streamResponse = await ai.models.generateContentStream({
             model: MODEL_CONFIGS.FLASH,
-            contents: [{ role: 'user', parts: [{ text: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata) }] }],
+            contents: [{ role: 'user', parts: [{ text: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata, imageContext) }] }],
             config: {
               temperature: 0.7,
               topP: 0.9,

@@ -648,6 +648,7 @@ export const useSession = (user: User | null) => {
         // Clear current summary to show activity
         setSummary("");
         setIsSummaryLoading(true);
+        let resultText = "";
         
         try {
             const group = sessionGroups.find(g => g.id === currentGroupId);
@@ -657,15 +658,25 @@ export const useSession = (user: User | null) => {
                 notes, 
                 editorContent || "", 
                 sessionImages, 
-                setSummary, 
+                (text) => {
+                    resultText = text;
+                    // Replace [IMG_N] placeholders with real markdown image syntax in real-time
+                    const processed = (sessionImages || []).reduce((t, img, i) => {
+                        return t.replaceAll(`[IMG_${i + 1}]`, img.imageUrl);
+                    }, text);
+                    setSummary(processed);
+                }, 
                 undefined, 
                 group?.description
             );
+
+            // If summary is still empty after generation, set a fallback message to prevent loops
+            if (!resultText || resultText.trim() === "") {
+                setSummary("The content was insufficient for summary generation. Please add more highlights or notes.");
+            }
         } catch (e) {
             console.error("Summary update failed:", e);
-            alert("Failed to update summary. Please check your connection and try again.");
-            // Restore previous state if it was empty? Or just leave it cleared?
-            // Since it was a manual refresh, clearing is fine.
+            setSummary("Could not generate summary at this time. Please try again later.");
         } finally {
             setIsSummaryLoading(false);
         }
