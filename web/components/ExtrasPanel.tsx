@@ -70,7 +70,7 @@ const MarkdownComponents = {
     td: ({ node, ...props }: any) => <td {...props} className="px-2 py-1.5 text-sm text-brand-teal border-t border-brand-lightGrey" />,
 };
 
-const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) => {
+export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) => {
     const { state, actions } = useSessionContext();
     const {
         savedHighlights, notes, sessionImages, summary, isSummaryLoading,
