@@ -181,16 +181,10 @@ const PROMPTS = {
     7. SOURCE CITATIONS: After key claims, add an inline citation: [Page X | "exact verbatim quote"]
        - Quote must be verbatim (10+ words). Include 2–3 per response.
 
-    8. VISUAL EXPLANATIONS (SVG): When the user uses words like "draw", "show me", "diagram", "flowchart", or when a visual aid would significantly improve understanding:
-       - Generate clean, responsive SVG code directly in your response.
-       - Use viewBox for scaling.
-       - Use fill="currentColor" or stroke="currentColor" where appropriate to support light/dark modes.
-       - Keep SVGs simple and focused on the concept.
-
-    9. CHECK-IN QUESTION: End with ONE short, specific question to verify understanding — not "Does that make sense?" but something targeted like "What do you think happens when X changes here?".`;  
+    8. CHECK-IN QUESTION: End with ONE short, specific question to verify understanding — not "Does that make sense?" but something targeted like "What do you think happens when X changes here?".`;  
   },
 
-  SUMMARY: (highlights, notes, metadata, imageContext) => {
+  SUMMARY: (highlights, notes, metadata) => {
     let metaContext = '';
     if (metadata) {
       if (metadata.title) metaContext += `SOURCE TITLE: ${metadata.title}\n`;
@@ -199,32 +193,22 @@ const PROMPTS = {
       if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
       if (metadata.documents && metadata.documents.length > 0) metaContext += `FILES INCLUDED: ${JSON.stringify(metadata.documents)}\n`;
     }
-    return `You are a world-class non-fiction writer and technical journalist, known for writing long-form, insightful articles in the style of Medium.
+    return `You are a high-level Research Synthesis Assistant. 
 
 TASK:
-Synthesize the provided research material (metadata, highlights, and notes) into a beautifully written, comprehensive, yet concise article. 
+Create a concise but data-dense summary of the provided research material using all available context (metadata, highlights, and notes).
 
-STYLE GUIDELINES (MEDIUM-STYLE NARRATIVE):
-1. COMPELLING TITLE: Start with a clear, engaging H1 title (# Title) that captures the essence of the synthesis.
-2. NARRATIVE FLOW: Write in smooth, professional prose. Avoid dry, academic language. Use a conversational yet authoritative tone.
-3. STRUCTURE:
-   - INTRODUCTION: A brief, hook-driven opening paragraph that sets the context.
-   - THEMATIC SECTIONS: Use H2 (##) for major themes. Each section should feel like a cohesive part of a story, not just a list of facts.
-   - INSIGHTFUL ANALYSIS: Don't just list highlights—synthesize them with the user's notes and metadata to uncover deeper patterns or "big picture" takeaways.
-   - CONCLUSION: A thoughtful closing paragraph that summarizes the "so what?" of the research.
-4. READABILITY: Use short paragraphs (3-5 sentences). Use **bolding** for key concepts and *italics* for emphasis. Use bullet points selectively for lists of items, but prefer narrative explanations.
-5. EXAMPLES & DATA: Weave specific data points or examples from the source material naturally into the prose.
+CORE REQUIREMENTS:
+1. CONCISE & DENSE: Synthesize information efficiently. Do NOT skip any important data points, core themes, or user-defined notes, but eliminate any fluff, filler, or common knowledge explanations. Every sentence must provide high informational value.
+2. MANDATORY BULLET POINTS: Information MUST be presented primarily through well-organized bullet points (\`-\`). Use nested bullets for added detail only when necessary.
+3. RICH MARKDOWN SYNTAX: Use \`##\` for categorization, \`**bold**\` for key terminology, and \`*italics*\` for emphasis. Do NOT write in long prose paragraphs.
+4. DATA SYNTHESIS: Integrate the source title, structural bookmarks/outline, and specific user highlights/notes seamlessly into the bullet points.
 
-${metaContext ? `METADATA:\n${metaContext}\n` : ''}SOURCE HIGHLIGHTS:
+${metaContext ? `METADATA:\n${metaContext}\n` : ''}HIGHLIGHTS FROM PAGES:
 ${highlights}
 
-USER-PROVIDED NOTES & CONTEXT:
-${notes}${imageContext ? `
-
-SESSION IMAGES:
-The following images were captured during this session. Embed each image inline at the most relevant point using this EXACT syntax: ![short description]([IMG_N]) — where N is the image number listed below. Use ONLY the placeholder token, NOT a real URL. Weave them naturally into the content, do not list them all at the end.
-
-${imageContext}` : ''}`;  
+USER NOTES & THOUGHTS:
+${notes}`;
   },
 
   BRAINSTORM_IDENTIFY: (query, sessions) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.
@@ -871,40 +855,22 @@ exports.aiCallStream = onRequest(
           if (!contextText) {
             if (inProgressNode) {
               const pageStart = inProgressNode.pageNumber || 1;
-              const pageEnd = inProgressNode.pageEnd || pageStart;
-              
-              // Include a 1-page buffer before and after for continuity
-              const bufferStart = Math.max(1, pageStart - 1);
-              const bufferEnd = pageEnd + 1;
-
-              contextPages = fullPages.filter(p => p.pageNumber >= bufferStart && p.pageNumber <= bufferEnd);
-              
+              const pageEnd = inProgressNode.pageEnd || (pageStart + 4);
+              contextPages = fullPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
               if (contextPages.length === 0) {
                 contextPages = fullPages.slice(0, 10);
-                contextText = contextPages
-                  .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
-                  .join('\n\n');
-              } else {
-                contextText = contextPages
-                  .map(p => {
-                    const isActual = p.pageNumber >= pageStart && p.pageNumber <= pageEnd;
-                    const label = isActual ? `ACTUAL SECTION: PAGE ${p.pageNumber}` : `ADJACENT CONTEXT (FOR CONTINUITY): PAGE ${p.pageNumber}`;
-                    return `[${label}]\n${p.text}`;
-                  })
-                  .join('\n\n');
               }
             } else {
               contextPages = fullPages.slice(0, 10);
-              contextText = contextPages
-                .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
-                .join('\n\n');
             }
+
+            contextText = contextPages
+              .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
+              .join('\n\n');
           }
 
           let baseInstructions = inProgressNode
-            ? `Explain the section "${inProgressNode.title}" (Actual Pages: ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. 
-               IMPORTANT: You have been provided with adjacent pages for continuity (labeled as ADJACENT CONTEXT). Use them to understand the flow, but focus your detailed explanation ONLY on the content within the "ACTUAL SECTION" pages. 
-               Address the user's specific progress or question: "${lastUserMessage}"`
+            ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Focus strictly on these specific pages. Address the user's specific progress or question: "${lastUserMessage}"`
             : `Answer the user's question based on the document content provided below. Question: "${lastUserMessage}"`;
 
           const instructions = simplifyMode 
@@ -942,27 +908,15 @@ exports.aiCallStream = onRequest(
           }
 
         } else if (action === 'generateSummary') {
-          const { highlights, notes, images, metadata, editorContent = "" } = params;
+          const { highlights, notes, metadata, editorContent = "" } = params;
           const ai = getAIClient();
           const highlightContext = (highlights || []).map(h => `[Page ${h.page}] ${h.text}`).join('\n');
           const noteContext = (notes || []).map(n => n.text).join('\n');
           const fullNoteContext = [noteContext, editorContent].filter(Boolean).join('\n\n--- Main Note Content ---\n');
 
-          const imageContext = (images || []).length > 0
-            ? (images).map((img, i) => `[IMG_${i + 1}]${img.page ? ` (Page ${img.page})` : ''}: ${img.description}`).join('\n\n')
-            : '';
-
           const streamResponse = await ai.models.generateContentStream({
             model: MODEL_CONFIGS.FLASH,
-            contents: [{ role: 'user', parts: [{ text: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata, imageContext) }] }],
-            config: {
-              temperature: 0.7,
-              topP: 0.9,
-              maxOutputTokens: 2048,
-              thinkingConfig: {
-                thinkingLevel: "OFF",
-              },
-            },
+            contents: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata),
           });
           for await (const chunk of streamResponse) {
             const delta = chunk.text || "";
