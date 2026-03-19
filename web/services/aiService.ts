@@ -165,6 +165,13 @@ export const generateSummary = async (
   signal?: AbortSignal,
   groupDescription?: string
 ): Promise<void> => {
+  console.log('[aiService] Starting generateSummary...', { 
+    file: pdfData.fileName, 
+    highlightCount: highlights.length, 
+    noteCount: notes.length,
+    hasEditorContent: !!editorContent 
+  });
+
   const metadata = {
     title: pdfData.fileName,
     sourceType: pdfData.sourceType,
@@ -172,13 +179,20 @@ export const generateSummary = async (
     documents: pdfData.documents?.map(d => ({ name: d.name, type: d.type })) || [],
     ...(groupDescription && { groupDescription })
   };
+  
+  let totalLength = 0;
   await callAIStream(
     'generateSummary',
     { highlights, notes: notes.map(n => ({ text: n.text })), editorContent, metadata },
-    onUpdate || (() => { }),
+    (text) => {
+      totalLength = text.length;
+      if (onUpdate) onUpdate(text);
+    },
     undefined,
     signal
   );
+
+  console.log('[aiService] generateSummary completed.', { totalLength });
 };
 
 export const generateBrainstormResponse = async (

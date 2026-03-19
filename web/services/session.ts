@@ -96,7 +96,13 @@ export const sessionService = {
         }
 
         // Strip any remaining undefined values – Firestore rejects them
-        await setDoc(sessionRef, stripUndefined(sessionToStore), { merge: true });
+        const cleanedData = stripUndefined(sessionToStore);
+        console.log(`[sessionService] Saving session ${session.id} to Firestore...`, { 
+            summaryLength: cleanedData.summary?.length || 0,
+            noteCount: cleanedData.notes?.length || 0 
+        });
+        await setDoc(sessionRef, cleanedData, { merge: true });
+        console.log(`[sessionService] Session ${session.id} saved successfully.`);
     } catch (e: any) {
         if (e.code !== 'permission-denied') {
             console.error("Firestore save failed:", e);
