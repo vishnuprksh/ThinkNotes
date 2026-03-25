@@ -115,7 +115,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
         if (!currentNode) {
             // No in-progress node, start with first node
             if (mindMap.length > 0) {
-                actions.handleMindMapNodeClick(mindMap[0]);
+                actions.handleExecuteMindMapNode(mindMap[0]);
             }
             return;
         }
@@ -125,7 +125,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             // Navigate through children first
             const nextChild = currentNode.children.find(c => c.status !== 'completed');
             if (nextChild) {
-                actions.handleMindMapNodeClick(nextChild);
+                actions.handleExecuteMindMapNode(nextChild);
                 return;
             }
             // All children completed, fall through to mark parent completed
@@ -168,7 +168,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             if (nextChild) {
                 // More children to process
                 actions.setMindMap(updatedMindMap);
-                actions.handleMindMapNodeClick(nextChild);
+                actions.handleExecuteMindMapNode(nextChild);
             } else {
                 // All children completed, mark parent as completed
                 const finalMindMap = updatedMindMap.map(n =>
@@ -185,7 +185,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                     : null;
 
                 if (nextParent) {
-                    actions.handleMindMapNodeClick(nextParent);
+                    actions.handleExecuteMindMapNode(nextParent);
                 } else {
                     // No more nodes, request summary
                     actions.sendMessage("give a concise summary of the whole material", finalMindMap);
@@ -201,7 +201,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             const nextNode = mindMap[currentNodeIndex + 1] || null;
             
             if (nextNode) {
-                actions.handleMindMapNodeClick(nextNode);
+                actions.handleExecuteMindMapNode(nextNode);
             } else {
                 actions.setMindMap(updatedMindMap);
                 actions.sendMessage("give a concise summary of the whole material", updatedMindMap);
