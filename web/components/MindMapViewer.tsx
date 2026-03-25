@@ -39,6 +39,11 @@ const NodeItem: React.FC<{
                 <div className="flex justify-between items-start">
                     <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
+                            {node.numberLabel && (
+                                <span className="text-[10px] font-mono bg-brand-teal/10 text-brand-teal px-1.5 py-0.5 rounded border border-brand-teal/20">
+                                    {node.numberLabel}
+                                </span>
+                            )}
                             {onToggleStatus && (
                                 <button
                                     onClick={(e) => {

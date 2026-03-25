@@ -166,7 +166,7 @@ export const extractTextFromPDF = async (file: File): Promise<PDFDocumentData> =
  * Pages are never split mid-page; boundaries fall at page edges.
  * Each chunk tracks the page range it covers so the AI can reference source pages.
  */
-export const chunkPagesByCharacters = (pages: PDFPageData[], maxChars = 100_000): TextChunk[] => {
+export const chunkPagesByCharacters = (pages: PDFPageData[], maxChars = 50_000): TextChunk[] => {
   const chunks: Omit<TextChunk, 'totalChunks'>[] = [];
   let currentText = '';
   let currentPageStart = pages[0]?.pageNumber ?? 1;

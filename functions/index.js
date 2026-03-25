@@ -288,6 +288,96 @@ CRITICAL: The plan is for sequential reading — cover every page, skip nothing.
 Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
+  PLAN_BUILDER_ROUGH: (metadata, firstChunk, sourceType, goal) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    const firstChunkText = firstChunk
+      ? firstChunk.text.substring(0, 25000)
+      : '(no first chunk available)';
+
+    return `You are a Document Reading Plan Architect building a ROUGH plan.${goalLine}
+
+Use the document metadata, bookmarks/outline, and the FIRST chunk only. The first chunk is expected to contain the index, table of contents, or opening structure.
+
+METADATA:
+- Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
+- Total Pages: ${metadata.totalPages}
+- Source Type: ${sourceType}
+- Bookmarks/Outline: ${metadata.outline && metadata.outline.length > 0 ? JSON.stringify(metadata.outline.slice(0, 30)) : '(none)'}
+
+FIRST CHUNK:
+Pages ${firstChunk ? `${firstChunk.pageStart}–${firstChunk.pageEnd}` : '(unknown)'}
+${firstChunkText}
+
+RULES:
+1. Build only a rough skeleton plan for the full document.
+2. Prioritize headings and page clues from the outline, metadata, and first chunk.
+3. Aim for section spans of about 2–3 pages when the document structure allows it.
+4. Keep descriptions under 15 words.
+5. Use hierarchy when obvious: set depth to 1 for main sections and 2 for sub sections.
+6. Include number labels if the document already exposes them; otherwise leave numbering to the final synthesis step.
+7. Set status to "locked" for all nodes.
+
+Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth"?: number, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+  },
+
+  CHUNK_INSIGHT_EXTRACT: (metadata, chunk, sourceType, goal) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    return `You are extracting section evidence from a single document chunk.${goalLine}
+
+DOCUMENT:
+- Title: ${metadata.title}
+- Total Pages: ${metadata.totalPages}
+- Source Type: ${sourceType}
+
+CHUNK:
+- Pages: ${chunk.pageStart}–${chunk.pageEnd}
+- Chunk ID: ${chunk.id}
+
+CONTENT:
+${chunk.text.substring(0, 50000)}
+
+TASK:
+1. Identify the key headings and subheadings that appear in this chunk.
+2. Return the headings in the same order they appear in the text.
+3. Keep descriptions extremely short: under 15 characters.
+4. If this chunk looks like a TOC, index, chapter opener, or section list, capture those headings directly.
+5. Do not invent headings that are not supported by the chunk.
+6. Return 1 to 8 items only.
+
+Return JSON: { "sections": [ { "title": string, "description": string, "level"?: number } ] }`;
+  },
+
+  PLAN_BUILDER_FINAL: (metadata, roughPlan, chunkInsights, sourceType, goal) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    return `You are synthesizing the FINAL learning plan for a document.${goalLine}
+
+Use BOTH inputs below: the rough plan and the collected chunk insights. Do not lose any useful topic from either source.
+
+DOCUMENT METADATA:
+- Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
+- Total Pages: ${metadata.totalPages}
+- Source Type: ${sourceType}
+
+ROUGH PLAN:
+${JSON.stringify(roughPlan.slice(0, 30), null, 2)}
+
+COLLECTED CHUNK INSIGHTS:
+${JSON.stringify(chunkInsights, null, 2)}
+
+RULES:
+1. Produce one complete plan that covers every page from 1 to ${metadata.totalPages} with no gaps.
+2. Merge the rough plan and chunk insights so nothing important from either source is missed.
+3. Organize the plan into main and sub sections with proper numbering.
+4. If the document already has numbering, preserve it. If not, create it.
+5. Prefer sections that cover about 2–3 pages when the structure allows it.
+6. Keep descriptions under 15 words.
+7. Set depth to 1 for main sections and 2 for sub sections.
+8. Set status to "locked" for all nodes.
+9. Return the final plan only, not intermediate reasoning.
+
+Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth"?: number, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+  },
+
   /**
    * Conversation agent loop — Step 1: select which chunk IDs are relevant to a query.
    */
@@ -501,13 +591,15 @@ const NODE_SCHEMA = {
   type: Type.OBJECT,
   properties: {
     id: { type: Type.STRING },
+    numberLabel: { type: Type.STRING },
+    depth: { type: Type.NUMBER },
     title: { type: Type.STRING },
     description: { type: Type.STRING },
     pageNumber: { type: Type.NUMBER },
     pageEnd: { type: Type.NUMBER },
     status: { type: Type.STRING },
   },
-  required: ["id", "title", "description", "pageNumber", "status"],
+  required: ["id", "title", "description", "pageNumber", "pageEnd", "status"],
 };
 
 const PLAN_SCHEMA = {
@@ -516,66 +608,150 @@ const PLAN_SCHEMA = {
   required: ["nodes"],
 };
 
+const CHUNK_INSIGHT_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    sections: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          title: { type: Type.STRING },
+          description: { type: Type.STRING },
+          level: { type: Type.NUMBER },
+        },
+        required: ["title", "description"],
+      },
+    },
+  },
+  required: ["sections"],
+};
+
+const normalizePlanNodes = (nodes) => {
+  let mainCounter = 0;
+  let subCounter = 0;
+
+  return (nodes || []).map((node) => {
+    const depth = Number.isFinite(node.depth) && node.depth > 1 ? 2 : 1;
+
+    if (depth === 1) {
+      mainCounter += 1;
+      subCounter = 0;
+    } else {
+      if (mainCounter === 0) {
+        mainCounter = 1;
+      }
+      subCounter += 1;
+    }
+
+    const numberLabel = typeof node.numberLabel === 'string' && node.numberLabel.trim().length > 0
+      ? node.numberLabel.trim()
+      : depth === 1
+        ? `${mainCounter}`
+        : `${mainCounter}.${subCounter}`;
+
+    return {
+      ...node,
+      numberLabel,
+      depth,
+      children: [],
+      status: node.status || 'locked',
+    };
+  });
+};
+
 /**
  * Build Plan Agent Loop
  * ──────────────────────
- * 1. Creates a rough plan from metadata alone (no content loaded).
- * 2. Iterates over up to 8 evenly-sampled chunks, refining the plan each time.
- * 3. Returns the finalised MindMapNode array.
+ * 1. Creates a rough plan from metadata + the first chunk.
+ * 2. Extracts headings/section clues from every chunk in order.
+ * 3. Synthesizes the final hierarchical learning plan from both sources.
  */
 const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
   const ai = getAIClient();
-  let currentNodes = [];
+  const orderedChunks = Array.isArray(chunks)
+    ? [...chunks].map((chunk, index) => ({
+        id: chunk.id || `chunk-${index}`,
+        index: Number.isFinite(chunk.index) ? chunk.index : index,
+        pageStart: Number.isFinite(chunk.pageStart) ? chunk.pageStart : (Number.isFinite(chunk.pageNumber) ? chunk.pageNumber : index + 1),
+        pageEnd: Number.isFinite(chunk.pageEnd) ? chunk.pageEnd : (Number.isFinite(chunk.pageNumber) ? chunk.pageNumber : index + 1),
+        text: typeof chunk.text === 'string' ? chunk.text : '',
+        sourceId: chunk.sourceId || metadata.title || 'Document',
+      })).sort((a, b) => {
+        if (a.pageStart !== b.pageStart) return a.pageStart - b.pageStart;
+        if (a.pageEnd !== b.pageEnd) return a.pageEnd - b.pageEnd;
+        return (a.index || 0) - (b.index || 0);
+      })
+    : [];
 
-  // Step 1 — initial plan from metadata
+  const firstChunk = orderedChunks[0];
+  let roughPlan = [];
+
+  // Step 1 — rough plan from metadata + first chunk
   try {
     const initResp = await retryWithBackoff(() => ai.models.generateContent({
       model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.PLAN_BUILDER_INIT(metadata, sourceType, goal),
+      contents: PROMPTS.PLAN_BUILDER_ROUGH(metadata, firstChunk, sourceType, goal),
       config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
     }));
     const parsed = extractJSON(initResp.text || "{}");
-    currentNodes = parsed?.nodes || [];
-    console.log(`buildPlan: initial plan has ${currentNodes.length} nodes`);
+    roughPlan = parsed?.nodes || [];
+    console.log(`buildPlan: rough plan has ${roughPlan.length} nodes`);
   } catch (e) {
-    console.error("buildPlan: initial step failed:", e);
+    console.error("buildPlan: rough-plan step failed:", e);
   }
 
-  // Step 2 — refine with sampled chunks (max 20, evenly distributed, run in parallel batches of 3)
-  if (chunks && chunks.length > 0) {
-    const maxSamples = Math.min(chunks.length, 20);
-    const step = Math.ceil(chunks.length / maxSamples);
-    const sampledChunks = chunks.filter((_, i) => i % step === 0).slice(0, maxSamples);
+  // Step 2 — inspect every chunk in order and collect section evidence.
+  const collectedInsights = [];
+  for (const chunk of orderedChunks) {
+    try {
+      const resp = await retryWithBackoff(() => ai.models.generateContent({
+        model: MODEL_CONFIGS.FLASH,
+        contents: PROMPTS.CHUNK_INSIGHT_EXTRACT(metadata, chunk, sourceType, goal),
+        config: { responseMimeType: "application/json", responseSchema: CHUNK_INSIGHT_SCHEMA },
+      }));
 
-    const BATCH_SIZE = 3;
-    for (let i = 0; i < sampledChunks.length; i += BATCH_SIZE) {
-      const batch = sampledChunks.slice(i, i + BATCH_SIZE);
-      const results = await Promise.allSettled(
-        batch.map(chunk =>
-          retryWithBackoff(() => ai.models.generateContent({
-            model: MODEL_CONFIGS.FLASH,
-            contents: PROMPTS.PLAN_BUILDER_REFINE(currentNodes, chunk, metadata.totalPages, goal),
-            config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
-          }))
-        )
-      );
-      for (let j = 0; j < results.length; j++) {
-        const res = results[j];
-        const chunk = batch[j];
-        if (res.status === 'fulfilled') {
-          const parsed = extractJSON(res.value.text || "{}");
-          if (parsed?.nodes && parsed.nodes.length > 0) {
-            currentNodes = parsed.nodes;
-            console.log(`buildPlan: refined to ${currentNodes.length} nodes after chunk pages ${chunk.pageStart}–${chunk.pageEnd}`);
-          }
-        } else {
-          console.error(`buildPlan: refine step failed for chunk ${chunk.id}:`, res.reason);
-        }
+      const parsed = extractJSON(resp.text || "{}");
+      const sections = Array.isArray(parsed?.sections) ? parsed.sections : [];
+      if (sections.length > 0) {
+        collectedInsights.push({
+          chunkId: chunk.id || `chunk-${chunk.index}`,
+          pageStart: chunk.pageStart,
+          pageEnd: chunk.pageEnd,
+          sections: sections.slice(0, 8).map(section => ({
+            title: section.title,
+            description: section.description,
+            level: Number.isFinite(section.level) ? section.level : 1,
+          })),
+        });
       }
+      console.log(`buildPlan: collected ${sections.length} insights from chunk pages ${chunk.pageStart}–${chunk.pageEnd}`);
+    } catch (e) {
+      console.error(`buildPlan: chunk insight step failed for chunk ${chunk.id}:`, e);
     }
   }
 
-  return currentNodes.map(n => ({ ...n, children: [], status: n.status || 'locked' }));
+  // Step 3 — synthesize the final plan from the rough plan plus all chunk evidence.
+  let finalNodes = roughPlan;
+  try {
+    const finalResp = await retryWithBackoff(() => ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.PLAN_BUILDER_FINAL(metadata, roughPlan, collectedInsights, sourceType, goal),
+      config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
+    }));
+
+    const parsed = extractJSON(finalResp.text || "{}");
+    finalNodes = parsed?.nodes || roughPlan;
+    console.log(`buildPlan: synthesized final plan with ${finalNodes.length} nodes from ${collectedInsights.length} chunk insight groups`);
+  } catch (e) {
+    console.error("buildPlan: final synthesis step failed:", e);
+  }
+
+  if (!finalNodes || finalNodes.length === 0) {
+    finalNodes = roughPlan;
+  }
+
+  return normalizePlanNodes(finalNodes);
 };
 
 /**
@@ -638,13 +814,23 @@ exports.aiCall = onRequest(
           // Unified: redirecing generateMindMap to the iterative buildPlan flow
           // while preserving backward compatibility for any older clients if they exist.
           // Note: Better to handle this in frontend, but here as safety.
+          const rawPages = params.pages || [];
+          const normalizedChunks = rawPages.map((page, index) => ({
+            id: page.id || `page-${page.pageNumber || index + 1}`,
+            index,
+            pageStart: page.pageNumber || index + 1,
+            pageEnd: page.pageNumber || index + 1,
+            text: page.text || '',
+            sourceId: page.sourceId || params.metadata?.title || 'Document',
+          }));
           const metadata = {
               title: params.metadata?.title || "Untitled Document",
               totalPages: params.pages?.length || params.metadata?.totalPages || 1,
+            outline: params.metadata?.outline || [],
               sourceType: params.sourceType || 'pdf',
               goal: params.goal
           };
-          result = await buildPlan(metadata, params.pages || [], params.sourceType, params.goal);
+          result = await buildPlan(metadata, normalizedChunks, params.sourceType, params.goal);
           break;
         case 'generateSessionTitle':
           result = await generateSessionTitle(params.pages);

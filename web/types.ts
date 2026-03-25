@@ -154,6 +154,8 @@ export interface SessionImage {
 
 export interface MindMapNode {
   id: string;
+  numberLabel?: string;
+  depth?: number;
   title: string;
   description: string;
   pageNumber: number;
