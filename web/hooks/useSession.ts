@@ -318,10 +318,11 @@ export const useSession = (user: User | null) => {
 
             const chunks = chunkPagesByCharacters(sectionPages);
             const children: MindMapNode[] = await callAI('expandPlanSection', {
-                metadata,
+                parentSection: currentNode,
                 chunks,
-                sectionTitle: currentNode.title,
-                sectionDescription: currentNode.description,
+                metadata,
+                sourceType: pdfData.sourceType,
+                goal: sessionGoal,
             });
 
             // Update mindMap with the new sub-nodes
@@ -351,55 +352,6 @@ export const useSession = (user: User | null) => {
 
         } catch (e) {
             console.error("Expand section failed", e);
-        } finally {
-            setIsMindMapLoading(false);
-        }
-    }, [pdfData, mindMap, user, currentSessionId, sessionGoal, editorContent]);
-
-            // Chunk only the section-specific pages
-            const chunks = chunkPagesByCharacters(sectionPages);
-
-            const metadata = {
-                title: pdfData.metadata?.title || pdfData.fileName,
-                author: pdfData.metadata?.author,
-                subject: pdfData.metadata?.subject,
-                keywords: pdfData.metadata?.keywords,
-                totalPages: pdfData.totalPages,
-                outline: pdfData.outline || [],
-                chunkMap: pdfData.metadata?.chunkMap || [],
-                sourceType: pdfData.sourceType,
-                goal: sessionGoal,
-            };
-
-            // Call backend to expand the section
-            const expandedChildren: MindMapNode[] = await callAI('expandPlanSection', {
-                parentSection: currentNode,
-                chunks,
-                metadata,
-                sourceType: pdfData.sourceType,
-                goal: sessionGoal
-            });
-
-            if (!expandedChildren || expandedChildren.length === 0) {
-                throw new Error("No sub-sections returned from expansion");
-            }
-
-            // Update mindMap with expanded children
-            const updatedMindMap = mindMap.map((node, idx) =>
-                idx === currentNodeIndex
-                    ? {
-                        ...node,
-                        children: expandedChildren.map((child, i) => ({
-                            ...child,
-                            status: i === 0 ? 'in-progress' : 'locked'
-                        }))
-                      }
-                    : node
-            );
-
-            setMindMap(updatedMindMap);
-        } catch (e) {
-            console.error("Section expansion failed:", e);
         } finally {
             setIsMindMapLoading(false);
         }
