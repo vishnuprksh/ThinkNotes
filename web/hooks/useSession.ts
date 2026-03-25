@@ -630,7 +630,10 @@ export const useSession = (user: User | null) => {
             ...n,
             selected: n.id === node.id
         })));
-    }, []);
+        if (node.pageNumber) {
+            setCurrentPage(node.pageNumber);
+        }
+    }, [setCurrentPage]);
 
     const handleExecuteMindMapNode = useCallback((node: MindMapNode) => {
         const updatedMindMap = mindMap.map(n => {

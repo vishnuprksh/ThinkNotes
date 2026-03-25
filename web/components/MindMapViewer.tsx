@@ -7,6 +7,7 @@ interface MindMapViewerProps {
     onNodeClick: (node: MindMapNode) => void;
     onNodeDoubleClick?: (node: MindMapNode) => void;
     onToggleStatus?: (node: MindMapNode) => void;
+    onExpand?: (node: MindMapNode) => void;
     isLoading?: boolean;
 }
 
@@ -14,8 +15,9 @@ const NodeItem: React.FC<{
     node: MindMapNode,
     onNodeClick: (node: MindMapNode) => void,
     onNodeDoubleClick?: (node: MindMapNode) => void,
-    onToggleStatus?: (node: MindMapNode) => void
-}> = ({ node, onNodeClick, onNodeDoubleClick, onToggleStatus }) => {
+    onToggleStatus?: (node: MindMapNode) => void,
+    onExpand?: (node: MindMapNode) => void
+}> = ({ node, onNodeClick, onNodeDoubleClick, onToggleStatus, onExpand }) => {
 
     // Status color mapping
     const getStatusColor = (node: MindMapNode) => {
@@ -104,6 +106,22 @@ const NodeItem: React.FC<{
                                 {node.children!.length} sub-sections
                             </span>
                         )}
+                        {!hasChildren && onExpand && (
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    onNodeClick(node);
+                                    onExpand(node);
+                                }}
+                                className="mt-1 text-[10px] font-bold text-brand-primary hover:text-brand-secondary transition-colors uppercase tracking-wider flex items-center gap-1 bg-brand-primary/10 px-2 py-1 rounded-md border border-brand-primary/20"
+                                title="Expand Section"
+                            >
+                                Expand
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                                </svg>
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
@@ -118,6 +136,7 @@ const NodeItem: React.FC<{
                             onNodeClick={onNodeClick}
                             onNodeDoubleClick={onNodeDoubleClick}
                             onToggleStatus={onToggleStatus}
+                            onExpand={onExpand}
                         />
                     ))}
                 </div>
@@ -131,6 +150,7 @@ export const MindMapViewer: React.FC<MindMapViewerProps> = ({
     onNodeClick,
     onNodeDoubleClick,
     onToggleStatus,
+    onExpand,
     isLoading
 }) => {
 
@@ -172,7 +192,9 @@ export const MindMapViewer: React.FC<MindMapViewerProps> = ({
                             key={node.id}
                             node={node}
                             onNodeClick={onNodeClick}
+                            onNodeDoubleClick={onNodeDoubleClick}
                             onToggleStatus={onToggleStatus}
+                            onExpand={onExpand}
                         />
                     ))}
                 </div>

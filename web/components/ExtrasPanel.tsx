@@ -282,6 +282,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                             onNodeClick={(node) => { actions.handleSelectMindMapNode(node); }}
                             onNodeDoubleClick={(node) => { actions.handleExecuteMindMapNode(node); }}
                             onToggleStatus={actions.handleToggleMindMapNodeStatus}
+                            onExpand={actions.handleExpandSectionInPlan}
                             isLoading={isMindMapLoading}
                         />
                     )
