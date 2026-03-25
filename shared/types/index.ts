@@ -133,7 +133,6 @@ export interface MindMapNode {
   description: string;
   pageNumber: number;
   pageEnd?: number;
-  children: MindMapNode[];
   status: 'locked' | 'unlocked' | 'in-progress' | 'completed';
   pedagogicalMetaData?: {
     keyAnalogy?: string;
@@ -142,22 +141,8 @@ export interface MindMapNode {
 }
 
 export function getLearningPlanProgress(mindMap: MindMapNode[]) {
-  let total = 0;
-  let completed = 0;
-
-  const traverse = (nodes: MindMapNode[]) => {
-    for (const node of nodes) {
-      total++;
-      if (node.status === 'completed') {
-        completed++;
-      }
-      if (node.children && node.children.length > 0) {
-        traverse(node.children);
-      }
-    }
-  };
-
-  traverse(mindMap);
+  const total = mindMap ? mindMap.length : 0;
+  const completed = mindMap ? mindMap.filter(node => node.status === 'completed').length : 0;
 
   const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
   return {

@@ -50,12 +50,6 @@ const PROMPTS = {
     ${context}`;
   },
 
-  MIND_MAP_EXPANSION: (topic, context) => `Deep dive into topic "${topic}". Break it down into 3-5 sub-concepts.
-  Return JSON with 'nodes' array.
-  
-  CONTEXT:
-  ${context}`,
-
   FILE_FILTER: (filesList, goal) => `
   You are an expert Research Assistant.
   USER GOAL: "${goal}"
@@ -458,51 +452,6 @@ const generateSessionTitle = async (pages) => {
 
 // Non-streaming AI functions
 
-const expandMindMapNode = async (nodeTitle, pages, pageNumberHint) => {
-  const ai = getAIClient();
-  const pageIndex = pages.findIndex(p => p.pageNumber === pageNumberHint);
-  const start = Math.max(0, pageIndex - 2);
-  const contextPages = pages.slice(start, start + 5);
-  const context = contextPages.map(p => `--- Page ${p.pageNumber} ---\n${p.text}`).join('\n\n');
-
-  try {
-    const response = await retryWithBackoff(() => ai.models.generateContent({
-      model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.MIND_MAP_EXPANSION(nodeTitle, context),
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            nodes: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  title: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  pageNumber: { type: Type.NUMBER },
-                  pageEnd: { type: Type.NUMBER },
-                },
-                required: ["id", "title", "description", "pageNumber"]
-              }
-            }
-          },
-          required: ["nodes"]
-        }
-      }
-    }));
-
-    const parsed = extractJSON(response.text || "{}");
-    const rawNodes = parsed?.nodes || (Array.isArray(parsed) ? parsed : []);
-    return rawNodes.map((n) => ({ ...n, children: [], status: 'unlocked' }));
-  } catch (error) {
-    console.error("expandMindMapNode error:", error);
-    return [];
-  }
-};
-
 const identifyRelevantSessions = async (queryText, sessions) => {
   const ai = getAIClient();
   const sessionList = sessions.map(s => ({
@@ -690,9 +639,6 @@ exports.aiCall = onRequest(
           break;
         case 'generateSessionTitle':
           result = await generateSessionTitle(params.pages);
-          break;
-        case 'expandMindMapNode':
-          result = await expandMindMapNode(params.nodeTitle, params.pages, params.pageNumberHint);
           break;
         case 'identifyRelevantSessions':
           result = await identifyRelevantSessions(params.queryText, params.sessions);

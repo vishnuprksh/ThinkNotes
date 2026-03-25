@@ -106,62 +106,19 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
         }
     };
 
-    const findCurrentNode = (nodes: MindMapNode[]): MindMapNode | null => {
-        for (const node of nodes) {
-            if (node.status === 'in-progress') return node;
-            if (node.children) {
-                const found = findCurrentNode(node.children);
-                if (found) return found;
-            }
-        }
-        return null;
-    };
-
-    const findNextNode = (nodes: MindMapNode[]): MindMapNode | null => {
-        const flatList: MindMapNode[] = [];
-        const traverse = (n: MindMapNode[]) => {
-            for (const node of n) {
-                flatList.push(node);
-                if (node.children) traverse(node.children);
-            }
-        };
-        traverse(nodes);
-        const currentIndex = flatList.findIndex(n => n.status === 'in-progress');
-        if (currentIndex === -1) return flatList.length > 0 ? flatList[0] : null;
-        if (currentIndex + 1 < flatList.length) return flatList[currentIndex + 1];
-        return null;
-    };
-
-    const handleExpand = () => {
-        if (!mindMap) return;
-        const currentNode = findCurrentNode(mindMap);
-        if (currentNode) {
-            actions.handleExpandMindMapNode(currentNode);
-            actions.sendMessage(`Expand on the section "${currentNode.title}" with more detailed sub-topics.`);
-        } else {
-            actions.sendMessage("Expand on the current topic.");
-        }
-    };
-
     const handleProceed = () => {
         if (!mindMap) return;
-        const nextNode = findNextNode(mindMap);
+        const currentIndex = mindMap.findIndex(n => n.status === 'in-progress');
+        const nextNode = currentIndex === -1 
+            ? (mindMap.length > 0 ? mindMap[0] : null)
+            : (currentIndex + 1 < mindMap.length ? mindMap[currentIndex + 1] : null);
+
         if (nextNode) {
             actions.handleMindMapNodeClick(nextNode);
         } else {
-            const updateToCompleted = (nodes: MindMapNode[]): MindMapNode[] => {
-                return nodes.map(n => {
-                    const children = n.children ? updateToCompleted(n.children) : [];
-                    if (n.status === 'in-progress') {
-                        return { ...n, status: 'completed', children };
-                    }
-                    if (n.children && n.children.length > 0) {
-                        return { ...n, children };
-                    }
-                    return n;
-                });
-            };
-            const updatedMindMap = updateToCompleted(mindMap);
+            const updatedMindMap = mindMap.map(n => 
+                n.status === 'in-progress' ? { ...n, status: 'completed' as const } : n
+            );
             actions.setMindMap(updatedMindMap);
             actions.sendMessage("give a consice summary of the whole material", updatedMindMap);
         }
@@ -248,7 +205,6 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                             nodes={mindMap}
                             onNodeClick={(node) => { actions.handleMindMapNodeClick(node); }}
                             onToggleStatus={actions.handleToggleMindMapNodeStatus}
-                            onExpandNode={actions.handleExpandMindMapNode}
                             isLoading={isMindMapLoading}
                         />
                     )
@@ -410,14 +366,9 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             {/* Action Buttons for Plan (if any nodes present) */}
             {activeTab === 'plan' && mindMap.length > 0 && (
                 <div className="p-4 border-t border-brand-lightGrey bg-brand-surface z-20 sticky bottom-0">
-                    <div className="grid grid-cols-2 gap-3">
-                        <button onClick={handleExpand} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-full border border-brand-lightGrey bg-brand-surface text-brand-primary text-xs font-bold tracking-wider hover:bg-brand-lightGrey/50 transition-colors shadow-sm">
-                            Expand Section
-                        </button>
-                        <button onClick={handleProceed} className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-full bg-brand-primary text-white text-xs font-bold tracking-wider hover:bg-brand-primary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform">
-                            Proceed Next
-                        </button>
-                    </div>
+                    <button onClick={handleProceed} className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-primary text-white text-xs font-bold tracking-wider hover:bg-brand-primary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform">
+                        {mindMap.some(n => n.status === 'in-progress') ? 'Proceed Next' : 'Start Reading'}
+                    </button>
                 </div>
             )}
         </div>

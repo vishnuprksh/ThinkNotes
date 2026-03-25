@@ -91,14 +91,6 @@ export const generateSessionTitle = async (pages: PDFPageData[]): Promise<string
   return await callAI('generateSessionTitle', { pages });
 };
 
-export const expandMindMapNode = async (
-  nodeTitle: string,
-  pages: PDFPageData[],
-  pageNumberHint: number
-): Promise<MindMapNode[]> => {
-  return await callAI('expandMindMapNode', { nodeTitle, pages, pageNumberHint });
-};
-
 export const identifyRelevantSessions = async (
   queryText: string,
   sessions: Session[]

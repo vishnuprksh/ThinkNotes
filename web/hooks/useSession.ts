@@ -228,8 +228,7 @@ export const useSession = (user: User | null) => {
             // Set first node in-progress, rest locked
             setMindMap(plan.map((node, i) => ({
                 ...node,
-                status: i === 0 ? 'in-progress' : 'locked',
-                children: node.children ?? [],
+                status: i === 0 ? 'in-progress' : 'locked'
             })));
         } catch (e) {
             console.error("Create learning plan failed", e);
@@ -516,26 +515,16 @@ export const useSession = (user: User | null) => {
 
 
     const handleMindMapNodeClick = useCallback((node: MindMapNode) => {
-        const updateTree = (nodes: MindMapNode[]): MindMapNode[] => {
-            return nodes.map(n => {
-                if (n.id === node.id) {
-                    return { ...n, status: 'in-progress' };
-                }
-                // Mark previously in-progress nodes as completed
-                if (n.status === 'in-progress') {
-                    return { ...n, status: 'completed', children: n.children ? updateTree(n.children) : [] };
-                }
-                if (n.children && n.children.length > 0) {
-                    return { ...n, children: updateTree(n.children) };
-                }
-                return n;
-            });
-        };
+        const updatedMindMap = mindMap.map(n => {
+            if (n.id === node.id) {
+                return { ...n, status: 'in-progress' };
+            }
+            if (n.status === 'in-progress') {
+                return { ...n, status: 'completed' };
+            }
+            return n;
+        });
 
-        // Compute the updated tree synchronously so the correct in-progress node
-        // is passed directly to the cloud function — avoids the React async state
-        // batch delay that would otherwise send a stale currentMindMap.
-        const updatedMindMap = updateTree(mindMap);
         setMindMap(updatedMindMap);
         if (node.pageNumber) setCurrentPage(node.pageNumber);
         handleSendMessage(
@@ -546,49 +535,15 @@ export const useSession = (user: User | null) => {
 
     const handleToggleMindMapNodeStatus = useCallback((node: MindMapNode) => {
         setMindMap(prev => {
-            const updateTree = (nodes: MindMapNode[]): MindMapNode[] => {
-                return nodes.map(n => {
-                    if (n.id === node.id) {
-                        const newStatus = n.status === 'completed' ? 'unlocked' : 'completed';
-                        return { ...n, status: newStatus };
-                    }
-                    if (n.children && n.children.length > 0) {
-                        return { ...n, children: updateTree(n.children) };
-                    }
-                    return n;
-                });
-            };
-            return updateTree(prev);
+            return prev.map(n => {
+                if (n.id === node.id) {
+                    const newStatus = n.status === 'completed' ? 'unlocked' : 'completed';
+                    return { ...n, status: newStatus };
+                }
+                return n;
+            });
         });
     }, []);
-
-    const handleExpandMindMapNode = useCallback(async (node: MindMapNode) => {
-        if (!pdfData) return;
-        if (node.children && node.children.length > 0) return;
-
-        setIsMindMapLoading(true);
-        try {
-            const subNodes = await expandMindMapNode(node.title, pdfData.pages, node.pageNumber);
-            setMindMap(prev => {
-                const updateTree = (nodes: MindMapNode[]): MindMapNode[] => {
-                    return nodes.map(n => {
-                        if (n.id === node.id) {
-                            return { ...n, children: subNodes };
-                        }
-                        if (n.children) {
-                            return { ...n, children: updateTree(n.children) };
-                        }
-                        return n;
-                    });
-                };
-                return updateTree(prev);
-            });
-        } catch (e) {
-            console.error("Expand node failed", e);
-        } finally {
-            setIsMindMapLoading(false);
-        }
-    }, [pdfData]);
 
     const lastSavedState = useRef<string | null>(null);
 
@@ -929,7 +884,6 @@ export const useSession = (user: User | null) => {
             cancelSendMessage: handleCancelSendMessage,
             handleMindMapNodeClick,
             handleToggleMindMapNodeStatus,
-            handleExpandMindMapNode,
             importFile,
             importUrl,
             handleSelectDocument,

@@ -6,16 +6,14 @@ interface MindMapViewerProps {
     nodes: MindMapNode[];
     onNodeClick: (node: MindMapNode) => void;
     onToggleStatus?: (node: MindMapNode) => void;
-    onExpandNode?: (node: MindMapNode) => void;
     isLoading?: boolean;
 }
 
 const NodeItem: React.FC<{
     node: MindMapNode,
-    depth: number,
     onNodeClick: (node: MindMapNode) => void,
     onToggleStatus?: (node: MindMapNode) => void
-}> = ({ node, depth, onNodeClick, onToggleStatus }) => {
+}> = ({ node, onNodeClick, onToggleStatus }) => {
 
     // Status color mapping
     const getStatusColor = (status: string) => {
@@ -31,35 +29,11 @@ const NodeItem: React.FC<{
 
     return (
         <div className="relative">
-            {/* Connection Line */}
-            {depth > 0 && (
-                <div
-                    className="absolute border-l-2 border-brand-lightGrey"
-                    style={{
-                        left: '-20px',
-                        top: '0',
-                        bottom: '50%',
-                        height: '100%'
-                    }}
-                />
-            )}
-            {depth > 0 && (
-                <div
-                    className="absolute border-t-2 border-brand-lightGrey"
-                    style={{
-                        left: '-20px',
-                        top: '50%',
-                        width: '20px'
-                    }}
-                />
-            )}
-
             <div
                 className={`
                     mb-4 p-4 rounded-lg border-l-4 shadow-sm transition-all cursor-pointer hover:shadow-md
                     ${getStatusColor(node.status)}
                 `}
-                style={{ marginLeft: depth > 0 ? '0' : '0' }}
                 onClick={() => onNodeClick(node)}
             >
                 <div className="flex justify-between items-start">
@@ -109,21 +83,6 @@ const NodeItem: React.FC<{
                     </div>
                 </div>
             </div>
-
-            {/* Recursive Children */}
-            {node.children && node.children.length > 0 && (
-                <div className="ml-8 border-l-2 border-brand-lightGrey pl-4">
-                    {node.children.map((child) => (
-                        <NodeItem
-                            key={child.id}
-                            node={child}
-                            depth={depth + 1}
-                            onNodeClick={onNodeClick}
-                            onToggleStatus={onToggleStatus}
-                        />
-                    ))}
-                </div>
-            )}
         </div>
     );
 };
@@ -172,7 +131,6 @@ export const MindMapViewer: React.FC<MindMapViewerProps> = ({
                         <NodeItem
                             key={node.id}
                             node={node}
-                            depth={0}
                             onNodeClick={onNodeClick}
                             onToggleStatus={onToggleStatus}
                         />
