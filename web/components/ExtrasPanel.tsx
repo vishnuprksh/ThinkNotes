@@ -154,8 +154,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             if (nextChild) {
                 // Mark current as completed
                 const updatedMindMap = actions.updateMindMapNode(currentNode.id, { status: 'completed' as const });
-                actions.setMindMap(updatedMindMap);
-                actions.handleExecuteMindMapNode(nextChild);
+                actions.handleExecuteMindMapNode(nextChild, updatedMindMap);
                 return;
             }
         }
@@ -165,31 +164,21 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
         let currentLevelNodes: MindMapNode[] = parentNode ? parentNode.children! : mindMap;
         let currentIndex = currentLevelNodes.findIndex(n => n.id === currentNode.id);
 
-        const markAsCompleted = (nodes: MindMapNode[], id: string): MindMapNode[] => {
-            return nodes.map(n => {
-                if (n.id === id) return { ...n, status: 'completed' as const };
-                if (n.children) return { ...n, children: markAsCompleted(n.children, id) };
-                return n;
-            });
-        };
-
-        let updatedMindMap = markAsCompleted(mindMap, currentNode.id);
+        let updatedMindMap = actions.updateMindMapNode(currentNode.id, { status: 'completed' as const });
 
         if (currentIndex < currentLevelNodes.length - 1) {
             // Next sibling exists
             const nextSibling = currentLevelNodes[currentIndex + 1];
-            actions.setMindMap(updatedMindMap);
-            actions.handleExecuteMindMapNode(nextSibling);
+            actions.handleExecuteMindMapNode(nextSibling, updatedMindMap);
         } else if (parentNode) {
             // No more siblings, but we are in a child array. 
             // Mark parent as completed and find parent's next sibling
-            updatedMindMap = markAsCompleted(updatedMindMap, parentNode.id);
+            updatedMindMap = actions.updateMindMapNode(parentNode.id, { status: 'completed' as const }, updatedMindMap);
             
             const rootIndexOfParent = mindMap.findIndex(n => n.id === parentNode.id);
             if (rootIndexOfParent !== -1 && rootIndexOfParent < mindMap.length - 1) {
                 const nextParentSibling = mindMap[rootIndexOfParent + 1];
-                actions.setMindMap(updatedMindMap);
-                actions.handleExecuteMindMapNode(nextParentSibling);
+                actions.handleExecuteMindMapNode(nextParentSibling, updatedMindMap);
             } else {
                 // All done
                 actions.setMindMap(updatedMindMap);

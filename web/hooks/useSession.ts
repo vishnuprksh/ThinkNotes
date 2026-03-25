@@ -665,19 +665,51 @@ export const useSession = (user: User | null) => {
         }
     }, [setCurrentPage]);
 
-    const handleExecuteMindMapNode = useCallback((node: MindMapNode) => {
-        const updatedMindMap = mindMap.map(n => {
-            if (n.id === node.id) {
-                return { ...n, status: 'in-progress', selected: true };
-            }
-            return { ...n, selected: false };
-        });
+    const updateMindMapNode = useCallback((nodeId: string, updates: Partial<MindMapNode>, currentMap?: MindMapNode[]) => {
+        const mapToUse = currentMap || mindMap;
+        const updateNode = (nodes: MindMapNode[]): MindMapNode[] => {
+            return nodes.map(n => {
+                if (n.id === nodeId) {
+                    return { ...n, ...updates };
+                }
+                if (n.children && n.children.length > 0) {
+                    return { ...n, children: updateNode(n.children) };
+                }
+                return n;
+            });
+        };
 
-        setMindMap(updatedMindMap);
+        const updated = updateNode(mapToUse);
+        if (!currentMap) {
+            setMindMap(updated);
+        }
+        return updated;
+    }, [mindMap]);
+
+    const handleExecuteMindMapNode = useCallback((node: MindMapNode, updatedMap?: MindMapNode[]) => {
+        const baseMap = updatedMap || mindMap;
+        const processNode = (nodes: MindMapNode[]): MindMapNode[] => {
+            return nodes.map(n => {
+                const isTarget = n.id === node.id;
+                const updated = {
+                    ...n,
+                    status: (isTarget ? 'in-progress' as const : n.status),
+                    selected: isTarget
+                };
+                if (n.children) {
+                    updated.children = processNode(n.children);
+                }
+                return updated;
+            });
+        };
+
+        const finalMap = processNode(baseMap);
+        setMindMap(finalMap);
+
         if (node.pageNumber) setCurrentPage(node.pageNumber);
         handleSendMessage(
             `Explain this section in detail: "${node.title}". Focus on pages ${node.pageNumber}${node.pageEnd ? `-${node.pageEnd}` : ''}.`,
-            updatedMindMap
+            finalMap
         );
     }, [handleSendMessage, mindMap, setCurrentPage]);
 
