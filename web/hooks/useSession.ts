@@ -625,15 +625,22 @@ export const useSession = (user: User | null) => {
 
 
 
-    const handleMindMapNodeClick = useCallback((node: MindMapNode) => {
+    const handleSelectMindMapNode = useCallback((node: MindMapNode) => {
+        setMindMap(prev => prev.map(n => ({
+            ...n,
+            selected: n.id === node.id
+        })));
+    }, []);
+
+    const handleExecuteMindMapNode = useCallback((node: MindMapNode) => {
         const updatedMindMap = mindMap.map(n => {
             if (n.id === node.id) {
-                return { ...n, status: 'in-progress' };
+                return { ...n, status: 'in-progress', selected: true };
             }
             if (n.status === 'in-progress') {
                 return { ...n, status: 'completed' };
             }
-            return n;
+            return { ...n, selected: false };
         });
 
         setMindMap(updatedMindMap);

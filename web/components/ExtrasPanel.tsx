@@ -279,7 +279,8 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                     ) : (
                         <MindMapViewer
                             nodes={mindMap}
-                            onNodeClick={(node) => { actions.handleMindMapNodeClick(node); }}
+                            onNodeClick={(node) => { actions.handleSelectMindMapNode(node); }}
+                            onNodeDoubleClick={(node) => { actions.handleExecuteMindMapNode(node); }}
                             onToggleStatus={actions.handleToggleMindMapNodeStatus}
                             isLoading={isMindMapLoading}
                         />

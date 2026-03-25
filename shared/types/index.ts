@@ -136,6 +136,7 @@ export interface MindMapNode {
   pageNumber: number;
   pageEnd?: number;
   status: 'locked' | 'unlocked' | 'in-progress' | 'completed';
+  selected?: boolean;
   pedagogicalMetaData?: {
     keyAnalogy?: string;
     prerequisiteConcepts?: string[];
