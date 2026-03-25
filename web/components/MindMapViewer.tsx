@@ -26,13 +26,20 @@ const NodeItem: React.FC<{
     };
 
     const isLocked = node.status === 'locked';
+    const depth = node.depth || 1;
 
     return (
-        <div className="relative">
+        <div 
+            className="relative"
+            style={{ 
+                marginLeft: depth > 1 ? `${(depth - 1) * 1.5}rem` : 0,
+            }}
+        >
             <div
                 className={`
                     mb-4 p-4 rounded-lg border-l-4 shadow-sm transition-all cursor-pointer hover:shadow-md
                     ${getStatusColor(node.status)}
+                    ${depth > 1 ? 'border-opacity-50 scale-[0.98] -mt-2' : ''}
                 `}
                 onClick={() => onNodeClick(node)}
             >

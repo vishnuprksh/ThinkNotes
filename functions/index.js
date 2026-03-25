@@ -294,7 +294,7 @@ Return JSON: { "nodes": [ { "id": string, "title": string, "description": string
       ? firstChunk.text.substring(0, 25000)
       : '(no first chunk available)';
 
-    return `You are a Document Reading Plan Architect building a ROUGH plan.${goalLine}
+    return `You are a Document Reading Plan Architect building a HIGH-LEVEL skeleton plan.${goalLine}
 
 Use the document metadata, bookmarks/outline, and the FIRST chunk only. The first chunk is expected to contain the index, table of contents, or opening structure.
 
@@ -309,15 +309,12 @@ Pages ${firstChunk ? `${firstChunk.pageStart}–${firstChunk.pageEnd}` : '(unkno
 ${firstChunkText}
 
 RULES:
-1. Build only a rough skeleton plan for the full document.
-2. Prioritize headings and page clues from the outline, metadata, and first chunk.
-3. Aim for section spans of about 2–3 pages when the document structure allows it.
-4. Keep descriptions under 15 words.
-5. Use hierarchy when obvious: set depth to 1 for main sections and 2 for sub sections.
-6. Include number labels if the document already exposes them; otherwise leave numbering to the final synthesis step.
-7. Set status to "locked" for all nodes.
-
-Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth"?: number, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+1. Build a HIGH-LEVEL skeleton plan for the full document. Focus on major chapters or parts.
+2. Prioritize exact headings and page ranges from the outline, metadata, and table of contents.
+3. Keep descriptions under 15 words.
+4. Use hierarchy: depth 1 for main chapters/parts, depth 2 for major sub-sections if they appear in the index.
+5. PRESERVE ORIGINAL DOCUMENT HEADINGS. Do not summarize or rename them.
+6. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth"?: number, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
   CHUNK_INSIGHT_EXTRACT: (metadata, chunk, sourceType, goal) => {
@@ -337,45 +334,40 @@ CONTENT:
 ${chunk.text.substring(0, 50000)}
 
 TASK:
-1. Identify the key headings and subheadings that appear in this chunk.
-2. Return the headings in the same order they appear in the text.
-3. Keep descriptions extremely short: under 15 characters.
-4. If this chunk looks like a TOC, index, chapter opener, or section list, capture those headings directly.
-5. Do not invent headings that are not supported by the chunk.
-6. Return 1 to 8 items only.
+1. Identify ALL key headings and subheadings that appear in this chunk.
+2. Return the headings in the EXACT order they appear.
+3. Keep descriptions extremely short and objective.
+4. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
+5. Target high granularity: Aim for a section every 1-2 pages (approx. 3000 characters).
+6. Return up to 20 items.
 
 Return JSON: { "sections": [ { "title": string, "description": string, "level"?: number } ] }`;
   },
 
   PLAN_BUILDER_FINAL: (metadata, roughPlan, chunkInsights, sourceType, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    return `You are synthesizing the FINAL learning plan for a document.${goalLine}
+    return `You are synthesizing the FINAL detailed learning plan for a document.${goalLine}
 
-Use BOTH inputs below: the rough plan and the collected chunk insights. Do not lose any useful topic from either source.
+Use BOTH inputs below: the high-level skeleton and the granular chunk insights.
 
 DOCUMENT METADATA:
 - Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
 - Total Pages: ${metadata.totalPages}
-- Source Type: ${sourceType}
 
-ROUGH PLAN:
+SKELETON PLAN:
 ${JSON.stringify(roughPlan.slice(0, 30), null, 2)}
 
-COLLECTED CHUNK INSIGHTS:
+GRANULAR CHUNK INSIGHTS:
 ${JSON.stringify(chunkInsights, null, 2)}
 
 RULES:
-1. Produce one complete plan that covers every page from 1 to ${metadata.totalPages} with no gaps.
-2. Merge the rough plan and chunk insights so nothing important from either source is missed.
-3. Organize the plan into main and sub sections with proper numbering.
-4. If the document already has numbering, preserve it. If not, create it.
-5. Prefer sections that cover about 2–3 pages when the structure allows it.
-6. Keep descriptions under 15 words.
-7. Set depth to 1 for main sections and 2 for sub sections.
-8. Set status to "locked" for all nodes.
-9. Return the final plan only, not intermediate reasoning.
-
-Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth"?: number, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+1. Build a detailed plan covering EVERY page from 1 to ${metadata.totalPages} with NO gaps.
+2. MERGE the skeleton and insights. Use the insights to populate the skeleton with high detail.
+3. TARGET GRANULARITY: 1–2 pages (~3000 chars) per section.
+4. ORGANIZED HIERARCHY: Use depth 1 for main sections and depth 2 for detailed sub-sections.
+5. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. 1.1, 2.1) or create it logically.
+6. PRESERVE ORIGINAL HEADINGS: Use the exact titles found in the document.
+7. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth"?: number, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
   /**
@@ -718,14 +710,14 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
           chunkId: chunk.id || `chunk-${chunk.index}`,
           pageStart: chunk.pageStart,
           pageEnd: chunk.pageEnd,
-          sections: sections.slice(0, 8).map(section => ({
+          sections: sections.slice(0, 20).map(section => ({
             title: section.title,
             description: section.description,
             level: Number.isFinite(section.level) ? section.level : 1,
           })),
         });
       }
-      console.log(`buildPlan: collected ${sections.length} insights from chunk pages ${chunk.pageStart}–${chunk.pageEnd}`);
+      console.log(`buildPlan: collected ${sections.slice(0, 20).length} insights from chunk pages ${chunk.pageStart}–${chunk.pageEnd}`);
     } catch (e) {
       console.error(`buildPlan: chunk insight step failed for chunk ${chunk.id}:`, e);
     }
