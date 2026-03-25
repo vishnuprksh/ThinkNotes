@@ -626,10 +626,22 @@ export const useSession = (user: User | null) => {
 
 
     const handleSelectMindMapNode = useCallback((node: MindMapNode) => {
-        setMindMap(prev => prev.map(n => ({
-            ...n,
-            selected: n.id === node.id
-        })));
+        const updateNode = (n: MindMapNode): MindMapNode => {
+            const isTarget = n.id === node.id;
+            const updatedNode = {
+                ...n,
+                selected: isTarget,
+                status: isTarget ? 'in-progress' : n.status
+            };
+
+            if (n.children && n.children.length > 0) {
+                updatedNode.children = n.children.map(updateNode);
+            }
+
+            return updatedNode;
+        };
+
+        setMindMap(prev => prev.map(updateNode));
         if (node.pageNumber) {
             setCurrentPage(node.pageNumber);
         }
