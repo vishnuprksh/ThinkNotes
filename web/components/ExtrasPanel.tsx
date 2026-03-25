@@ -108,21 +108,107 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
 
     const handleProceed = () => {
         if (!mindMap) return;
-        const currentIndex = mindMap.findIndex(n => n.status === 'in-progress');
-        const nextNode = currentIndex === -1 
-            ? (mindMap.length > 0 ? mindMap[0] : null)
-            : (currentIndex + 1 < mindMap.length ? mindMap[currentIndex + 1] : null);
+        
+        // Find the current in-progress node (could be parent or child)
+        let currentNode = mindMap.find(n => n.status === 'in-progress');
+        
+        if (!currentNode) {
+            // No in-progress node, start with first node
+            if (mindMap.length > 0) {
+                actions.handleMindMapNodeClick(mindMap[0]);
+            }
+            return;
+        }
 
-        if (nextNode) {
-            actions.handleMindMapNodeClick(nextNode);
-        } else {
-            const updatedMindMap = mindMap.map(n => 
-                n.status === 'in-progress' ? { ...n, status: 'completed' as const } : n
+        // Check if current in-progress node has expanded children
+        if (currentNode.children && currentNode.children.length > 0) {
+            // Navigate through children first
+            const nextChild = currentNode.children.find(c => c.status !== 'completed');
+            if (nextChild) {
+                actions.handleMindMapNodeClick(nextChild);
+                return;
+            }
+            // All children completed, fall through to mark parent completed
+        }
+
+        // Find the current node in the mindMap tree to determine next action
+        let parentNode: typeof currentNode | null = null;
+        let currentNodeIndex = mindMap.findIndex(n => n.id === currentNode.id);
+        
+        // Check if current node is a child (has a parent)
+        if (currentNodeIndex === -1) {
+            // Current node is a child, find its parent
+            for (const node of mindMap) {
+                if (node.children?.find(c => c.id === currentNode.id)) {
+                    parentNode = node;
+                    break;
+                }
+            }
+        }
+
+        if (parentNode) {
+            // Current node is a child
+            // Mark it as completed and find next child
+            const updatedParent = {
+                ...parentNode,
+                children: parentNode.children!.map(c =>
+                    c.id === currentNode.id 
+                        ? { ...c, status: 'completed' as const }
+                        : c
+                )
+            };
+
+            // Find next uncompleted child
+            const nextChild = updatedParent.children.find(c => c.status !== 'completed');
+            
+            const updatedMindMap = mindMap.map(n =>
+                n.id === parentNode!.id ? updatedParent : n
             );
-            actions.setMindMap(updatedMindMap);
-            actions.sendMessage("give a consice summary of the whole material", updatedMindMap);
+
+            if (nextChild) {
+                // More children to process
+                actions.setMindMap(updatedMindMap);
+                actions.handleMindMapNodeClick(nextChild);
+            } else {
+                // All children completed, mark parent as completed
+                const finalMindMap = updatedMindMap.map(n =>
+                    n.id === parentNode!.id
+                        ? { ...n, status: 'completed' as const }
+                        : n
+                );
+                actions.setMindMap(finalMindMap);
+
+                // Find next parent-level node
+                const parentIndexInRoot = mindMap.findIndex(n => n.id === parentNode!.id);
+                const nextParent = parentIndexInRoot + 1 < mindMap.length 
+                    ? mindMap[parentIndexInRoot + 1]
+                    : null;
+
+                if (nextParent) {
+                    actions.handleMindMapNodeClick(nextParent);
+                } else {
+                    // No more nodes, request summary
+                    actions.sendMessage("give a concise summary of the whole material", finalMindMap);
+                }
+            }
+        } else {
+            // Current node is a parent node at root level
+            // Mark it as completed and proceed to next
+            const updatedMindMap = mindMap.map(n => 
+                n.id === currentNode!.id ? { ...n, status: 'completed' as const } : n
+            );
+            
+            const nextNode = mindMap[currentNodeIndex + 1] || null;
+            
+            if (nextNode) {
+                actions.handleMindMapNodeClick(nextNode);
+            } else {
+                actions.setMindMap(updatedMindMap);
+                actions.sendMessage("give a concise summary of the whole material", updatedMindMap);
+            }
         }
     };
+
 
     return (
         <div className="flex flex-col h-full bg-transparent relative">
@@ -356,11 +442,33 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             {/* Action Buttons for Plan (if any nodes present) */}
             {activeTab === 'plan' && mindMap.length > 0 && (
                 <div className="p-4 border-t border-brand-lightGrey bg-brand-surface z-20 sticky bottom-0">
-                    <button onClick={handleProceed} className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-primary text-white text-xs font-bold tracking-wider hover:bg-brand-primary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform">
-                        {mindMap.some(n => n.status === 'in-progress') ? 'Proceed Next' : 'Start Reading'}
-                    </button>
+                    <div className="flex gap-3 items-center w-full">
+                        <button 
+                            onClick={handleProceed} 
+                            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-primary text-white text-xs font-bold tracking-wider hover:bg-brand-primary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform"
+                        >
+                            {mindMap.some(n => n.status === 'in-progress') ? 'Proceed Next' : 'Start Reading'}
+                        </button>
+                        
+                        {/* Expand Section button */}
+                        {(() => {
+                            const inProgressNode = mindMap.find(n => n.status === 'in-progress');
+                            const shouldShow = inProgressNode && (!inProgressNode.children || inProgressNode.children.length === 0);
+                            return shouldShow ? (
+                                <button
+                                    onClick={() => actions.expandSectionInPlan()}
+                                    disabled={isMindMapLoading}
+                                    className="px-4 py-3 bg-brand-secondary hover:bg-brand-secondary/90 text-white rounded-full shadow-sm transition-all font-bold text-xs tracking-wide disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey hover:-translate-y-0.5 transform whitespace-nowrap"
+                                    title="Break this section into sub-sections for detailed reading"
+                                >
+                                    Expand
+                                </button>
+                            ) : null;
+                        })()}
+                    </div>
                 </div>
             )}
         </div>
     );
 };
+

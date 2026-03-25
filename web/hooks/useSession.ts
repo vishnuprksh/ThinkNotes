@@ -228,6 +228,101 @@ export const useSession = (user: User | null) => {
         }
     }, [pdfData, user, currentSessionId, sessionGoal, editorContent]);
 
+    const handleExpandSectionInPlan = useCallback(async () => {
+        if (!pdfData || !mindMap || mindMap.length === 0) return;
+        
+        // Find the current in-progress node
+        const currentNodeIndex = mindMap.findIndex(n => n.status === 'in-progress');
+        if (currentNodeIndex === -1) {
+            console.warn("No in-progress section found");
+            return;
+        }
+        
+        const currentNode = mindMap[currentNodeIndex];
+        
+        // Skip if already expanded (has children)
+        if (currentNode.children && currentNode.children.length > 0) {
+            console.warn("Section already expanded");
+            return;
+        }
+
+        setIsMindMapLoading(true);
+        try {
+            let pages = pdfData.pages;
+            
+            // Handle note source type
+            if (pdfData.sourceType === 'note') {
+                const { pages: notePages } = paginateEditorContent(editorContent);
+                pages = notePages;
+            }
+
+            // Lazy-load pages from Storage if needed
+            if ((!pages || pages.length === 0) && pdfData.extractedTextStoragePath && user && currentSessionId) {
+                pages = await storageService.getExtractedPages(user.id, currentSessionId, pdfData.extractedTextStoragePath);
+            }
+
+            if (!pages || pages.length === 0) {
+                throw new Error("No page content available for section expansion");
+            }
+
+            // Filter pages to only those within the section's page range
+            const sectionPages = pages.filter(p => 
+                p.pageNumber >= currentNode.pageNumber && p.pageNumber <= (currentNode.pageEnd || currentNode.pageNumber)
+            );
+
+            if (sectionPages.length === 0) {
+                throw new Error("No pages found within section range");
+            }
+
+            // Chunk only the section-specific pages
+            const chunks = chunkPagesByCharacters(sectionPages);
+
+            const metadata = {
+                title: pdfData.metadata?.title || pdfData.fileName,
+                author: pdfData.metadata?.author,
+                subject: pdfData.metadata?.subject,
+                keywords: pdfData.metadata?.keywords,
+                totalPages: pdfData.totalPages,
+                outline: pdfData.outline || [],
+                chunkMap: pdfData.metadata?.chunkMap || [],
+                sourceType: pdfData.sourceType,
+                goal: sessionGoal,
+            };
+
+            // Call backend to expand the section
+            const expandedChildren: MindMapNode[] = await callAI('expandPlanSection', {
+                parentSection: currentNode,
+                chunks,
+                metadata,
+                sourceType: pdfData.sourceType,
+                goal: sessionGoal
+            });
+
+            if (!expandedChildren || expandedChildren.length === 0) {
+                throw new Error("No sub-sections returned from expansion");
+            }
+
+            // Update mindMap with expanded children
+            const updatedMindMap = mindMap.map((node, idx) =>
+                idx === currentNodeIndex
+                    ? {
+                        ...node,
+                        children: expandedChildren.map((child, i) => ({
+                            ...child,
+                            status: i === 0 ? 'in-progress' : 'locked'
+                        }))
+                      }
+                    : node
+            );
+
+            setMindMap(updatedMindMap);
+        } catch (e) {
+            console.error("Section expansion failed:", e);
+        } finally {
+            setIsMindMapLoading(false);
+        }
+    }, [pdfData, mindMap, user, currentSessionId, sessionGoal, editorContent]);
+
     const handleInitializeSession = useCallback(async (data: PDFDocumentData, targetGroupId = 'general') => {
         setViewMode('single');
         setMessages([]);
@@ -882,6 +977,7 @@ export const useSession = (user: User | null) => {
             enterBrainstormMode,
             downloadPDF,
             createLearningPlan: handleCreateLearningPlan,
+            expandSectionInPlan: handleExpandSectionInPlan,
             recreateSummary: handleRecreateSummary,
             clearSession: () => {
                 setPdfData(null);

@@ -371,6 +371,35 @@ RULES:
   },
 
   /**
+   * Section expansion loop: break down a single parent section into granular sub-sections.
+   */
+  PLAN_EXPANSION_REFINE: (parentSection, chunkInsights, totalPages, goal) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    return `You are breaking down a single section of a document into more granular sub-sections.${goalLine}
+
+PARENT SECTION TO EXPAND:
+- Title: ${parentSection.title}
+- Description: ${parentSection.description}
+- Page Range: ${parentSection.pageNumber}–${parentSection.pageEnd}
+
+GRANULAR CHUNK INSIGHTS FROM THIS SECTION:
+${JSON.stringify(chunkInsights, null, 2)}
+
+TASK:
+1. Analyze the chunk insights to identify distinct sub-topics or concepts within this section.
+2. Break the parent section into 3–6 granular sub-sections, each covering a distinct concept or topic.
+3. Each sub-section MUST fit entirely within the parent's page range (${parentSection.pageNumber}–${parentSection.pageEnd}).
+4. Page ranges of sub-sections must be contiguous and non-overlapping, covering the entire parent range.
+5. Target 1–2 pages per sub-section for fine-grained readability.
+6. Use clear, descriptive titles that reflect the specific sub-topic.
+7. Keep descriptions under 20 words each.
+
+CRITICAL: All sub-section page ranges MUST be within [${parentSection.pageNumber}, ${parentSection.pageEnd}]. Do NOT create ranges outside this boundary.
+
+Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number } ] }`;
+  },
+
+  /**
    * Conversation agent loop — Step 1: select which chunk IDs are relevant to a query.
    */
   CHUNK_SELECTOR: (metadata, query, chatHistory, mindMap, availableChunks) => {
@@ -747,6 +776,88 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
 };
 
 /**
+ * Expand Plan Section
+ * ───────────────────
+ * Takes a single parent section and breaks it down into 3–6 granular sub-sections.
+ * Only processes chunks that fall within the parent section's page range.
+ */
+const expandPlanSection = async (parentSection, chunks, metadata, sourceType = 'pdf', goal = '') => {
+  const ai = getAIClient();
+  
+  // Filter chunks to only those within the parent section's page range
+  const sectionChunks = chunks.filter(chunk => 
+    chunk.pageStart <= parentSection.pageEnd && chunk.pageEnd >= parentSection.pageNumber
+  );
+  
+  if (sectionChunks.length === 0) {
+    console.warn(`expandPlanSection: no chunks found for section pages ${parentSection.pageNumber}–${parentSection.pageEnd}`);
+    return [];
+  }
+
+  // Step 1 — extract granular insights from section-specific chunks
+  const sectionInsights = [];
+  for (const chunk of sectionChunks) {
+    try {
+      const resp = await retryWithBackoff(() => ai.models.generateContent({
+        model: MODEL_CONFIGS.FLASH,
+        contents: PROMPTS.CHUNK_INSIGHT_EXTRACT(metadata, chunk, sourceType, goal),
+        config: { responseMimeType: "application/json", responseSchema: CHUNK_INSIGHT_SCHEMA },
+      }));
+
+      const parsed = extractJSON(resp.text || "{}");
+      const sections = Array.isArray(parsed?.sections) ? parsed.sections : [];
+      if (sections.length > 0) {
+        sectionInsights.push({
+          chunkId: chunk.id || `chunk-${chunk.index}`,
+          pageStart: chunk.pageStart,
+          pageEnd: chunk.pageEnd,
+          sections: sections.slice(0, 20).map(section => ({
+            title: section.title,
+            description: section.description,
+            level: Number.isFinite(section.level) ? section.level : 1,
+          })),
+        });
+      }
+      console.log(`expandPlanSection: extracted ${sections.slice(0, 20).length} insights from chunk pages ${chunk.pageStart}–${chunk.pageEnd}`);
+    } catch (e) {
+      console.error(`expandPlanSection: chunk insight extraction failed for chunk ${chunk.id}:`, e);
+    }
+  }
+
+  // Step 2 — synthesize sub-sections using the PLAN_EXPANSION_REFINE prompt
+  let expandedNodes = [];
+  try {
+    const expansionResp = await retryWithBackoff(() => ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.PLAN_EXPANSION_REFINE(parentSection, sectionInsights, metadata.totalPages, goal),
+      config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
+    }));
+
+    const parsed = extractJSON(expansionResp.text || "{}");
+    expandedNodes = parsed?.nodes || [];
+    console.log(`expandPlanSection: synthesized ${expandedNodes.length} sub-sections for parent section "${parentSection.title}"`);
+  } catch (e) {
+    console.error("expandPlanSection: expansion synthesis failed:", e);
+  }
+
+  if (!expandedNodes || expandedNodes.length === 0) {
+    console.warn("expandPlanSection: no sub-sections returned, returning empty array");
+    return [];
+  }
+
+  // Normalize: ensure all nodes have depth 2 (sub-section level) and are marked unlocked/locked
+  const normalized = expandedNodes.map((node, idx) => ({
+    ...node,
+    depth: 2,
+    numberLabel: `${parentSection.numberLabel || '?'}.${idx + 1}`,
+    status: idx === 0 ? 'in-progress' : 'locked',
+    children: [],
+  }));
+
+  return normalized;
+};
+
+/**
  * Selects the most relevant chunk IDs for a given query using the CHUNK_SELECTOR prompt.
  * Falls back to the first two available chunks on error.
  */
@@ -835,6 +946,9 @@ exports.aiCall = onRequest(
           break;
         case 'buildPlan':
           result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal);
+          break;
+        case 'expandPlanSection':
+          result = await expandPlanSection(params.parentSection, params.chunks, params.metadata, params.sourceType, params.goal);
           break;
         default:
           response.status(400).send(`Unknown action: ${action}`);
