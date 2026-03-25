@@ -74,36 +74,6 @@ export const generateMindMap = async (
   return await callAI('generateMindMap', { pages, sourceType, goal });
 };
 
-/**
- * Generates a learning plan for a PDF by calling the AI once per 100k-char chunk sequentially.
- * Each chunk yields ~20 sections (targeting ~5000 chars/section), with page-range metadata.
- * Results are merged into a single ordered MindMapNode array.
- */
-export const generateChunkedLearningPlan = async (
-  chunks: TextChunk[],
-  metadata: DocumentMetadata
-): Promise<MindMapNode[]> => {
-  const allNodes: MindMapNode[] = [];
-
-  for (const chunk of chunks) {
-    // Pass only the titles of recent nodes to avoid hitting context limits but provide numbering flow
-    const previousTitles = allNodes.slice(-30).map(n => n.title);
-    const nodes: MindMapNode[] = await callAI('generateChunkedPlan', { 
-      chunk, 
-      metadata,
-      previousTitles 
-    });
-    allNodes.push(...nodes);
-  }
-
-  // Set first node to in-progress, rest locked
-  return allNodes.map((node, i) => ({
-    ...node,
-    status: i === 0 ? 'in-progress' : 'locked',
-    children: node.children ?? [],
-  }));
-};
-
 export const generateSessionTitle = async (pages: PDFPageData[]): Promise<string | undefined> => {
   return await callAI('generateSessionTitle', { pages });
 };

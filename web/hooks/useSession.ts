@@ -218,26 +218,19 @@ export const useSession = (user: User | null) => {
                 goal: sessionGoal,
             };
             const chunks = chunkPagesByCharacters(pages);
-            // Accumulate nodes incrementally so the plan populates as each chunk completes
-            const accumulated: MindMapNode[] = [];
-            for (const chunk of chunks) {
-                const chunkNodes: MindMapNode[] = await callAI('generateChunkedPlan', { chunk, metadata });
-                
-                // Safety validation: Ensure AI assigned page numbers are within chunk bounds
-                const validatedNodes = chunkNodes.map(node => ({
-                    ...node,
-                    pageNumber: Math.max(chunk.pageStart, Math.min(chunk.pageEnd, node.pageNumber)),
-                    pageEnd: node.pageEnd ? Math.max(chunk.pageStart, Math.min(chunk.pageEnd, node.pageEnd)) : undefined
-                }));
+            const plan: MindMapNode[] = await callAI('buildPlan', { 
+                metadata, 
+                chunks, 
+                sourceType: targetData.sourceType, 
+                goal: sessionGoal 
+            });
 
-                accumulated.push(...validatedNodes);
-                // Set first node in-progress, rest locked
-                setMindMap(accumulated.map((node, i) => ({
-                    ...node,
-                    status: i === 0 ? 'in-progress' : 'locked',
-                    children: node.children ?? [],
-                })));
-            }
+            // Set first node in-progress, rest locked
+            setMindMap(plan.map((node, i) => ({
+                ...node,
+                status: i === 0 ? 'in-progress' : 'locked',
+                children: node.children ?? [],
+            })));
         } catch (e) {
             console.error("Create learning plan failed", e);
         } finally {
