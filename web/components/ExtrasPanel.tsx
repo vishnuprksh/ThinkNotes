@@ -125,6 +125,14 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             // Navigate through children first
             const nextChild = currentNode.children.find(c => c.status !== 'completed');
             if (nextChild) {
+                // Mark current as completed if it's the one we're on
+                const updatedMindMap = mindMap.map(n => {
+                    if (n.id === currentNode!.id) {
+                         return { ...n, status: 'completed' as const };
+                    }
+                    return n;
+                });
+                actions.setMindMap(updatedMindMap);
                 actions.handleExecuteMindMapNode(nextChild);
                 return;
             }

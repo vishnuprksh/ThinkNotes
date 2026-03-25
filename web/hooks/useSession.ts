@@ -640,9 +640,6 @@ export const useSession = (user: User | null) => {
             if (n.id === node.id) {
                 return { ...n, status: 'in-progress', selected: true };
             }
-            if (n.status === 'in-progress') {
-                return { ...n, status: 'completed' };
-            }
             return { ...n, selected: false };
         });
 
@@ -652,7 +649,7 @@ export const useSession = (user: User | null) => {
             `Explain this section in detail: "${node.title}". Focus on pages ${node.pageNumber}${node.pageEnd ? `-${node.pageEnd}` : ''}.`,
             updatedMindMap
         );
-    }, [handleSendMessage, mindMap]);
+    }, [handleSendMessage, mindMap, setCurrentPage]);
 
     const handleToggleMindMapNodeStatus = useCallback((node: MindMapNode) => {
         setMindMap(prev => {
