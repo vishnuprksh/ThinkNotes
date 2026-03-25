@@ -95,7 +95,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
     const { state, actions } = useSessionContext();
     const {
         messages, isLoading,
-        viewMode, mindMap, isMindMapLoading, allSessions, pdfData
+        viewMode, mindMap, isMindMapLoading, allSessions, pdfData,
+        progress, statusMessage
     } = state;
 
     const [input, setInput] = useState('');
@@ -276,8 +277,21 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                                         <p className="opacity-70 text-xs">Upload a PDF, paste a link, or import a repo to get started.</p>
                                     </div>
                                 ) : (mindMap.length === 0 && isMindMapLoading) ? (
-                                    <div className="p-4 rounded-xl border border-brand-teal/30 bg-brand-teal/10 text-brand-teal text-xs font-medium">
-                                        <p className="mb-2">✨ I'm currently distilling your sources into a <strong>Learning Plan</strong>...</p>
+                                    <div className="p-4 rounded-xl border border-brand-teal/30 bg-brand-teal/10 text-brand-teal text-xs font-medium w-full">
+                                        <p className="mb-2 flex items-center justify-between">
+                                            <span>✨ {statusMessage || "I'm currently distilling your sources into a Learning Plan..."}</span>
+                                            {progress !== null && <span className="text-brand-primary font-bold">{progress}%</span>}
+                                        </p>
+                                        
+                                        {progress !== null && (
+                                            <div className="w-full bg-brand-lightGrey/30 rounded-full h-1.5 mb-3 overflow-hidden">
+                                                <div 
+                                                    className="bg-brand-primary h-full rounded-full transition-all duration-500 ease-out" 
+                                                    style={{ width: `${progress}%` }}
+                                                ></div>
+                                            </div>
+                                        )}
+                                        
                                         <p className="opacity-80">Check the Plan tab on the right to see the structure emerge.</p>
                                     </div>
                                 ) : mindMap.length === 0 ? (

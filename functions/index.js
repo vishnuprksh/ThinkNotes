@@ -1,5 +1,10 @@
 const { onRequest } = require("firebase-functions/v2/https");
+const admin = require("firebase-admin");
 const corsMiddleware = require('cors')({ origin: true });
+
+admin.initializeApp();
+const db = admin.firestore();
+
 const AdmZip = require("adm-zip");
 const { GoogleGenAI, Type } = require("@google/genai");
 
@@ -688,8 +693,23 @@ const normalizePlanNodes = (nodes) => {
  * 2. Extracts headings/section clues from every chunk in order.
  * 3. Synthesizes the final hierarchical learning plan from both sources.
  */
-const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
+const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId = null, sessionId = null) => {
   const ai = getAIClient();
+
+  const updateProgress = async (progress, statusMessage) => {
+    if (userId && sessionId) {
+      try {
+        await db.collection("users").doc(userId).collection("sessions").doc(sessionId).update({
+          progress,
+          statusMessage,
+          updatedAt: Date.now(),
+        });
+      } catch (e) {
+        console.error("buildPlan: failed to update progress:", e);
+      }
+    }
+  };
+
   const orderedChunks = Array.isArray(chunks)
     ? [...chunks].map((chunk, index) => ({
         id: chunk.id || `chunk-${index}`,
@@ -710,6 +730,7 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
 
   // Step 1 — rough plan from metadata + first chunk
   try {
+    await updateProgress(5, "Creating initial roadmap...");
     const initResp = await retryWithBackoff(() => ai.models.generateContent({
       model: MODEL_CONFIGS.FLASH,
       contents: PROMPTS.PLAN_BUILDER_ROUGH(metadata, firstChunk, sourceType, goal),
@@ -724,8 +745,15 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
 
   // Step 2 — inspect every chunk in order and collect section evidence.
   const collectedInsights = [];
+  let currentStep = 0;
+  const totalSteps = orderedChunks.length;
+
   for (const chunk of orderedChunks) {
     try {
+      currentStep++;
+      const progress = 10 + Math.floor((currentStep / totalSteps) * 80);
+      await updateProgress(progress, `Analyzing part ${currentStep} of ${totalSteps}...`);
+
       const resp = await retryWithBackoff(() => ai.models.generateContent({
         model: MODEL_CONFIGS.FLASH,
         contents: PROMPTS.CHUNK_INSIGHT_EXTRACT(metadata, chunk, sourceType, goal),
@@ -755,6 +783,7 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
   // Step 3 — synthesize the final plan from the rough plan plus all chunk evidence.
   let finalNodes = roughPlan;
   try {
+    await updateProgress(95, "Synthesizing final learning plan...");
     const finalResp = await retryWithBackoff(() => ai.models.generateContent({
       model: MODEL_CONFIGS.FLASH,
       contents: PROMPTS.PLAN_BUILDER_FINAL(metadata, roughPlan, collectedInsights, sourceType, goal),
@@ -771,6 +800,9 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '') => {
   if (!finalNodes || finalNodes.length === 0) {
     finalNodes = roughPlan;
   }
+
+  // Clear progress once finished
+  await updateProgress(null, null);
 
   return normalizePlanNodes(finalNodes);
 };
@@ -933,7 +965,7 @@ exports.aiCall = onRequest(
               sourceType: params.sourceType || 'pdf',
               goal: params.goal
           };
-          result = await buildPlan(metadata, normalizedChunks, params.sourceType, params.goal);
+          result = await buildPlan(metadata, normalizedChunks, params.sourceType, params.goal, params.userId, params.sessionId);
           break;
         case 'generateSessionTitle':
           result = await generateSessionTitle(params.pages);
@@ -945,7 +977,7 @@ exports.aiCall = onRequest(
           result = await filterRelevantFiles(params.files, params.goal);
           break;
         case 'buildPlan':
-          result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal);
+          result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal, params.userId, params.sessionId);
           break;
         case 'expandPlanSection':
           result = await expandPlanSection(params.parentSection, params.chunks, params.metadata, params.sourceType, params.goal);

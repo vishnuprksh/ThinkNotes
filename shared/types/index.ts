@@ -183,6 +183,8 @@ export interface Session {
   mindMap?: MindMapNode[];
   mindMapUrl?: string; // New field for Firebase Storage URL
   status?: SessionStatus;
+  progress?: number;
+  statusMessage?: string;
   sessionGoal?: string;
   thumbnailUrl?: string;
 }

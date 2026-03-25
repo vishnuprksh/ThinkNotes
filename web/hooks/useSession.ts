@@ -1,5 +1,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../services/firebase';
 import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, MindMapNode, SessionGroup, DocumentAsset, SessionStatus, SessionImage } from "../types";
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
@@ -48,6 +50,8 @@ export const useSession = (user: User | null) => {
     const [viewMode, setViewMode] = useState<'single' | 'brainstorm'>('single');
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [progress, setProgress] = useState<number | null>(null);
+    const [statusMessage, setStatusMessage] = useState<string | null>(null);
     const [isImporting, setIsImporting] = useState(false);
     const [isSummaryLoading, setIsSummaryLoading] = useState(false);
     const [isMindMapLoading, setIsMindMapLoading] = useState(false);
@@ -58,12 +62,31 @@ export const useSession = (user: User | null) => {
     const [isEditingNote, setIsEditingNote] = useState(false);
 
     useEffect(() => {
-        if (user) {
-            groupService.getGroups(user.id).then(setSessionGroups);
-        } else {
+        if (!user) {
             setSessionGroups([]);
+        } else {
+            groupService.getGroups(user.id).then(setSessionGroups);
         }
     }, [user]);
+
+    useEffect(() => {
+        if (!user || !currentSessionId) {
+            setProgress(null);
+            setStatusMessage(null);
+            return;
+        }
+
+        const sessionRef = doc(db, 'users', user.id, 'sessions', currentSessionId);
+        const unsubscribe = onSnapshot(sessionRef, (snapshot) => {
+            if (snapshot.exists()) {
+                const data = snapshot.data();
+                setProgress(data.progress ?? null);
+                setStatusMessage(data.statusMessage ?? null);
+            }
+        });
+
+        return () => unsubscribe();
+    }, [user, currentSessionId]);
 
     const handleCreateGroup = async (name: string, isPrivate: boolean, emoji?: string, description?: string, backgroundImage?: string): Promise<SessionGroup | null> => {
         if (!user) return null;
@@ -213,7 +236,9 @@ export const useSession = (user: User | null) => {
                 metadata, 
                 chunks, 
                 sourceType: targetData.sourceType, 
-                goal: goal 
+                goal: goal,
+                userId: user.id,
+                sessionId: currentSessionId
             });
 
             // Set first node in-progress, rest locked
@@ -939,6 +964,8 @@ export const useSession = (user: User | null) => {
             isImporting,
             isSummaryLoading,
             isMindMapLoading,
+            progress,
+            statusMessage,
             allSessions,
             brainstormFocusedId,
             isEditingNote,
