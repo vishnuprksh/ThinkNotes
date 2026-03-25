@@ -166,46 +166,36 @@ export const useSession = (user: User | null) => {
         }
     };
 
-    const handleGenerateLearningPlan = useCallback(async (goal: string, dataOverride?: PDFDocumentData) => {
-        let targetData = dataOverride || pdfData;
-        if (!targetData) return;
-        
-        let pagesToAnalyze = targetData.pages;
-        if (targetData.sourceType === 'note') {
-            const { pages } = paginateEditorContent(editorContent);
-            pagesToAnalyze = pages;
-            targetData = { ...targetData, pages: pagesToAnalyze, totalPages: pages.length };
-        }
-        
-        setIsMindMapLoading(true);
-        setSessionGoal(goal);
-        try {
-            const nodes = await generateMindMap(
-                pagesToAnalyze,
-                targetData.sourceType,
-                goal
-            );
-            setMindMap(nodes);
-        } catch (e) {
-            console.error("Generate learning plan failed", e);
-        } finally {
-            setIsMindMapLoading(false);
-        }
-    }, [pdfData, editorContent]);
-
-    const handleCreateLearningPlan = useCallback(async () => {
+    const handleCreateLearningPlan = useCallback(async (goalOverride?: string) => {
         let targetData = pdfData;
         if (!targetData) return;
+        
+        const goal = goalOverride || sessionGoal || "Provide a comprehensive overview of the material";
+        if (goalOverride) setSessionGoal(goalOverride);
+
         setIsMindMapLoading(true);
         setMindMap([]);
         try {
             let pages = targetData.pages;
+            
+            // Handle note source type by paginating content
+            if (targetData.sourceType === 'note') {
+                const { pages: notePages } = paginateEditorContent(editorContent);
+                pages = notePages;
+                targetData = { ...targetData, pages, totalPages: pages.length };
+            }
+
             // Lazy-load pages from Storage if they were stripped (restored session)
             if ((!pages || pages.length === 0) && targetData.extractedTextStoragePath && user && currentSessionId) {
                 pages = await storageService.getExtractedPages(user.id, currentSessionId, targetData.extractedTextStoragePath);
                 setPdfData(prev => prev ? { ...prev, pages } : prev);
                 targetData = { ...targetData, pages };
             }
+
+            if (!pages || pages.length === 0) {
+                throw new Error("No page content available for plan generation");
+            }
+
             const metadata = {
                 title: targetData.metadata?.title || targetData.fileName,
                 author: targetData.metadata?.author,
@@ -215,14 +205,15 @@ export const useSession = (user: User | null) => {
                 outline: targetData.outline || [],
                 chunkMap: targetData.metadata?.chunkMap || [],
                 sourceType: targetData.sourceType,
-                goal: sessionGoal,
+                goal: goal,
             };
+            
             const chunks = chunkPagesByCharacters(pages);
             const plan: MindMapNode[] = await callAI('buildPlan', { 
                 metadata, 
                 chunks, 
                 sourceType: targetData.sourceType, 
-                goal: sessionGoal 
+                goal: goal 
             });
 
             // Set first node in-progress, rest locked
@@ -235,7 +226,7 @@ export const useSession = (user: User | null) => {
         } finally {
             setIsMindMapLoading(false);
         }
-    }, [pdfData, user, currentSessionId, sessionGoal]);
+    }, [pdfData, user, currentSessionId, sessionGoal, editorContent]);
 
     const handleInitializeSession = useCallback(async (data: PDFDocumentData, targetGroupId = 'general') => {
         setViewMode('single');
@@ -291,7 +282,7 @@ export const useSession = (user: User | null) => {
         } catch (error) {
             setMessages([{ id: 'error', role: MessageRole.MODEL, text: "Error initializing session." }]);
         }
-    }, [user, handleGenerateLearningPlan]);
+    }, [user, handleCreateLearningPlan]);
 
     const handleRestoreSession = useCallback(async (session: Session) => {
         try {
@@ -890,7 +881,6 @@ export const useSession = (user: User | null) => {
             createNote,
             enterBrainstormMode,
             downloadPDF,
-            generateLearningPlan: handleGenerateLearningPlan,
             createLearningPlan: handleCreateLearningPlan,
             recreateSummary: handleRecreateSummary,
             clearSession: () => {

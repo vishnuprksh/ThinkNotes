@@ -635,7 +635,16 @@ exports.aiCall = onRequest(
       let result;
       switch (action) {
         case 'generateMindMap':
-          result = await generateMindMap(params.pages, params.sourceType, params.goal);
+          // Unified: redirecing generateMindMap to the iterative buildPlan flow
+          // while preserving backward compatibility for any older clients if they exist.
+          // Note: Better to handle this in frontend, but here as safety.
+          const metadata = {
+              title: params.metadata?.title || "Untitled Document",
+              totalPages: params.pages?.length || params.metadata?.totalPages || 1,
+              sourceType: params.sourceType || 'pdf',
+              goal: params.goal
+          };
+          result = await buildPlan(metadata, params.pages || [], params.sourceType, params.goal);
           break;
         case 'generateSessionTitle':
           result = await generateSessionTitle(params.pages);
