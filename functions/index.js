@@ -299,7 +299,7 @@ Return JSON: { "nodes": [ { "id": string, "title": string, "description": string
       ? firstChunk.text.substring(0, 25000)
       : '(no first chunk available)';
 
-    return `You are a Document Reading Plan Architect building a HIGH-LEVEL skeleton plan.${goalLine}
+    return `You are a Document Reading Plan Architect building a HIGH-LEVEL FLAT skeleton plan.${goalLine}
 
 Use the document metadata, bookmarks/outline, and the FIRST chunk only. The first chunk is expected to contain the index, table of contents, or opening structure.
 
@@ -314,17 +314,17 @@ Pages ${firstChunk ? `${firstChunk.pageStart}–${firstChunk.pageEnd}` : '(unkno
 ${firstChunkText}
 
 RULES:
-1. Build a HIGH-LEVEL skeleton plan for the full document. Focus on major chapters or parts.
+1. Build a HIGH-LEVEL FLAT skeleton plan for the full document. Focus ONLY on major chapters or primary sections.
 2. Prioritize exact headings and page ranges from the outline, metadata, and table of contents.
 3. Keep descriptions under 15 words.
-4. Use hierarchy: depth 1 for main chapters/parts, depth 2 for major sub-sections if they appear in the index.
+4. STRICT FLAT HIERARCHY: Every node must be depth 1. DO NOT include sub-sections, child nodes, or any nested hierarchy.
 5. PRESERVE ORIGINAL DOCUMENT HEADINGS. Do not summarize or rename them.
-6. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth"?: number, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+6. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
   CHUNK_INSIGHT_EXTRACT: (metadata, chunk, sourceType, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    return `You are extracting section evidence from a single document chunk.${goalLine}
+    return `You are extracting high-level section evidence from a single document chunk.${goalLine}
 
 DOCUMENT:
 - Title: ${metadata.title}
@@ -339,21 +339,21 @@ CONTENT:
 ${chunk.text.substring(0, 50000)}
 
 TASK:
-1. Identify ALL key headings and subheadings that appear in this chunk.
-2. Return the headings in the EXACT order they appear.
+1. Identify the PRIMARY headings that appear in this chunk.
+2. Return only top-level sections that cover significant portions of the text.
 3. Keep descriptions extremely short and objective.
 4. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
-5. Target high granularity: Aim for a section every 1-2 pages (approx. 3000 characters).
-6. Return up to 20 items.
+5. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
+6. Return only significant parent headings.
 
-Return JSON: { "sections": [ { "title": string, "description": string, "level"?: number } ] }`;
+Return JSON: { "sections": [ { "title": string, "description": string, "level": 1 } ] }`;
   },
 
   PLAN_BUILDER_FINAL: (metadata, roughPlan, chunkInsights, sourceType, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    return `You are synthesizing the FINAL detailed learning plan for a document.${goalLine}
+    return `You are synthesizing the FINAL FLAT learning plan for a document.${goalLine}
 
-Use BOTH inputs below: the high-level skeleton and the granular chunk insights.
+Use BOTH inputs below: the high-level skeleton and the primary chunk insights.
 
 DOCUMENT METADATA:
 - Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
@@ -362,17 +362,17 @@ DOCUMENT METADATA:
 SKELETON PLAN:
 ${JSON.stringify(roughPlan.slice(0, 30), null, 2)}
 
-GRANULAR CHUNK INSIGHTS:
+PRIMARY CHUNK INSIGHTS:
 ${JSON.stringify(chunkInsights, null, 2)}
 
 RULES:
-1. Build a detailed plan covering EVERY page from 1 to ${metadata.totalPages} with NO gaps.
-2. MERGE the skeleton and insights. Use the insights to populate the skeleton with high detail.
-3. TARGET GRANULARITY: 1–2 pages (~3000 chars) per section.
-4. ORGANIZED HIERARCHY: Use depth 1 for main sections and depth 2 for detailed sub-sections.
-5. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. 1.1, 2.1) or create it logically.
+1. Build a flat plan covering EVERY page from 1 to ${metadata.totalPages} with NO gaps.
+2. MERGE the skeleton and insights. Use the insights to identify the most important high-level sections.
+3. TARGET COARSE GRANULARITY: Focus on major chapters or parts. Aim for 5-12 parent sections total.
+4. STRICT FLAT HIERARCHY: Every node must be depth 1. Do NOT generate sub-sections or nested items. Detailed sub-topics should be merged into the description of the parent section.
+5. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. Chapter 1, Section 2).
 6. PRESERVE ORIGINAL HEADINGS: Use the exact titles found in the document.
-7. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth"?: number, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+7. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
   /**

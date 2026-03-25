@@ -35,24 +35,23 @@ export const PROMPTS = {
       CONTENT CONTEXT:
       ${context}`;
     }
-    return `Create a comprehensive study plan that covers this ENTIRE document from start to finish.${goalInstruction}
+    return `Create a comprehensive high-level FLAT reading plan that covers this ENTIRE document from start to finish.${goalInstruction}
 
     Return a JSON object with a 'nodes' array.
-    Each node: { id, title, description (max 20 words), pageNumber, pageEnd }.
+    Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
     - id: unique string identifier (e.g., "section-1", "section-2")
-    - title: clear, descriptive section title
+    - title: clear, descriptive section title (must be a major chapter or primary heading)
     - description: brief summary of what this section covers
     - pageNumber: the FIRST page of this section
     - pageEnd: the LAST page of this section (inclusive, must be >= pageNumber)
 
     RULES:
-    - Cover the ENTIRE document from first page to last page with NO gaps
-    - Create 5-12 sections depending on document length
-    - Sections must follow the document's logical flow and structure
-    - Each section maps to a specific, contiguous page range
-    - Page ranges should collectively cover all pages
-    - Titles should be informative and specific (not generic like "Introduction")
-    - Descriptions should preview the key topics in each section
+    - Build a HIGH-LEVEL FLAT plan. Focus ONLY on major chapters or primary sections.
+    - DO NOT include sub-sections, child nodes, or any nested hierarchy.
+    - Cover the ENTIRE document from first page to last page with NO gaps.
+    - Create 5-12 parent sections total depending on document length.
+    - Each section maps to a specific, contiguous page range.
+    - PRESERVE ORIGINAL DOCUMENT HEADINGS. Do not summarize or rename them.
     
     CONTENT CONTEXT:
     ${context}`;
