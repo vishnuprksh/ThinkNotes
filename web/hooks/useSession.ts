@@ -256,14 +256,23 @@ export const useSession = (user: User | null) => {
     const handleExpandSectionInPlan = useCallback(async () => {
         if (!pdfData || !mindMap || mindMap.length === 0) return;
         
-        // Find the current in-progress node
-        const currentNodeIndex = mindMap.findIndex(n => n.status === 'in-progress');
-        if (currentNodeIndex === -1) {
+        // Helper to find node recursively
+        const findInProgressNode = (nodes: MindMapNode[]): MindMapNode | null => {
+            for (const node of nodes) {
+                if (node.status === 'in-progress') return node;
+                if (node.children) {
+                    const found = findInProgressNode(node.children);
+                    if (found) return found;
+                }
+            }
+            return null;
+        };
+
+        const currentNode = findInProgressNode(mindMap);
+        if (!currentNode) {
             console.warn("No in-progress section found");
             return;
         }
-        
-        const currentNode = mindMap[currentNodeIndex];
         
         // Skip if already expanded (has children)
         if (currentNode.children && currentNode.children.length > 0) {
@@ -298,6 +307,54 @@ export const useSession = (user: User | null) => {
             if (sectionPages.length === 0) {
                 throw new Error("No pages found within section range");
             }
+
+            const metadata = {
+                title: pdfData.metadata?.title || pdfData.fileName,
+                totalPages: pdfData.totalPages,
+                sourceType: pdfData.sourceType,
+                goal: sessionGoal,
+                chunkMap: pdfData.metadata?.chunkMap || [],
+            };
+
+            const chunks = chunkPagesByCharacters(sectionPages);
+            const children: MindMapNode[] = await callAI('expandPlanSection', {
+                metadata,
+                chunks,
+                sectionTitle: currentNode.title,
+                sectionDescription: currentNode.description,
+            });
+
+            // Update mindMap with the new sub-nodes
+            const updateMindMapWithChildren = (nodes: MindMapNode[]): MindMapNode[] => {
+                return nodes.map(node => {
+                    if (node.id === currentNode.id) {
+                        return {
+                            ...node,
+                            children: children.map((c, i) => ({
+                                ...c,
+                                status: i === 0 ? 'in-progress' : 'locked' as const,
+                                pageNumber: c.pageNumber || node.pageNumber // ensure fallback to parent range
+                            }))
+                        };
+                    }
+                    if (node.children) {
+                        return {
+                            ...node,
+                            children: updateMindMapWithChildren(node.children)
+                        };
+                    }
+                    return node;
+                });
+            };
+
+            setMindMap(prev => updateMindMapWithChildren(prev));
+
+        } catch (e) {
+            console.error("Expand section failed", e);
+        } finally {
+            setIsMindMapLoading(false);
+        }
+    }, [pdfData, mindMap, user, currentSessionId, sessionGoal, editorContent]);
 
             // Chunk only the section-specific pages
             const chunks = chunkPagesByCharacters(sectionPages);
@@ -628,10 +685,19 @@ export const useSession = (user: User | null) => {
     const handleSelectMindMapNode = useCallback((node: MindMapNode) => {
         const updateNode = (n: MindMapNode): MindMapNode => {
             const isTarget = n.id === node.id;
+            
+            let newStatus = n.status;
+            if (isTarget) {
+                newStatus = 'in-progress';
+            } else if (n.status === 'in-progress') {
+                // Toggle other in-progress nodes back to unlocked
+                newStatus = 'unlocked';
+            }
+
             const updatedNode = {
                 ...n,
                 selected: isTarget,
-                status: isTarget ? 'in-progress' : n.status
+                status: newStatus as 'in-progress' | 'unlocked' | 'completed' | 'locked'
             };
 
             if (n.children && n.children.length > 0) {
@@ -664,15 +730,20 @@ export const useSession = (user: User | null) => {
     }, [handleSendMessage, mindMap, setCurrentPage]);
 
     const handleToggleMindMapNodeStatus = useCallback((node: MindMapNode) => {
-        setMindMap(prev => {
-            return prev.map(n => {
-                if (n.id === node.id) {
-                    const newStatus = n.status === 'completed' ? 'unlocked' : 'completed';
-                    return { ...n, status: newStatus };
-                }
-                return n;
-            });
-        });
+        const toggleNode = (n: MindMapNode): MindMapNode => {
+            if (n.id === node.id) {
+                const newStatus = n.status === 'completed' ? 'unlocked' : 'completed' as const;
+                return { ...n, status: newStatus };
+            }
+            if (n.children && n.children.length > 0) {
+                return {
+                    ...n,
+                    children: n.children.map(toggleNode)
+                };
+            }
+            return n;
+        };
+        setMindMap(prev => prev.map(toggleNode));
     }, []);
 
     const lastSavedState = useRef<string | null>(null);

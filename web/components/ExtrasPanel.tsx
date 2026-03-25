@@ -108,10 +108,33 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
 
     const handleProceed = () => {
         if (!mindMap) return;
-        
-        // Find the current in-progress node (could be parent or child)
-        let currentNode = mindMap.find(n => n.status === 'in-progress');
-        
+
+        // Helper to find node and its parent recursively
+        const findNodeInTree = (nodes: MindMapNode[], targetId: string, parent: MindMapNode | null = null): { node: MindMapNode, parent: MindMapNode | null } | null => {
+            for (const node of nodes) {
+                if (node.id === targetId) return { node, parent };
+                if (node.children) {
+                    const result = findNodeInTree(node.children, targetId, node);
+                    if (result) return result;
+                }
+            }
+            return null;
+        };
+
+        // Helper to find the current in-progress node anywhere in the tree
+        const findInProgressNode = (nodes: MindMapNode[]): MindMapNode | null => {
+            for (const node of nodes) {
+                if (node.status === 'in-progress') return node;
+                if (node.children) {
+                    const found = findInProgressNode(node.children);
+                    if (found) return found;
+                }
+            }
+            return null;
+        };
+
+        const currentNode = findInProgressNode(mindMap);
+
         if (!currentNode) {
             // No in-progress node, start with first node
             if (mindMap.length > 0) {
@@ -120,100 +143,62 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
             return;
         }
 
-        // Check if current in-progress node has expanded children
+        const treeInfo = findNodeInTree(mindMap, currentNode.id);
+        if (!treeInfo) return;
+
+        const { parent: parentNode } = treeInfo;
+
+        // 1. If current node has children, proceed to first uncompleted child
         if (currentNode.children && currentNode.children.length > 0) {
-            // Navigate through children first
             const nextChild = currentNode.children.find(c => c.status !== 'completed');
             if (nextChild) {
-                // Mark current as completed if it's the one we're on
-                const updatedMindMap = mindMap.map(n => {
-                    if (n.id === currentNode!.id) {
-                         return { ...n, status: 'completed' as const };
-                    }
-                    return n;
-                });
+                // Mark current as completed
+                const updatedMindMap = actions.updateMindMapNode(currentNode.id, { status: 'completed' as const });
                 actions.setMindMap(updatedMindMap);
                 actions.handleExecuteMindMapNode(nextChild);
                 return;
             }
-            // All children completed, fall through to mark parent completed
         }
 
-        // Find the current node in the mindMap tree to determine next action
-        let parentNode: typeof currentNode | null = null;
-        let currentNodeIndex = mindMap.findIndex(n => n.id === currentNode.id);
-        
-        // Check if current node is a child (has a parent)
-        if (currentNodeIndex === -1) {
-            // Current node is a child, find its parent
-            for (const node of mindMap) {
-                if (node.children?.find(c => c.id === currentNode.id)) {
-                    parentNode = node;
-                    break;
-                }
-            }
-        }
+        // 2. No children or all children completed. 
+        // Mark current as completed and find next sibling or move up to parent's sibling
+        let currentLevelNodes: MindMapNode[] = parentNode ? parentNode.children! : mindMap;
+        let currentIndex = currentLevelNodes.findIndex(n => n.id === currentNode.id);
 
-        if (parentNode) {
-            // Current node is a child
-            // Mark it as completed and find next child
-            const updatedParent = {
-                ...parentNode,
-                children: parentNode.children!.map(c =>
-                    c.id === currentNode.id 
-                        ? { ...c, status: 'completed' as const }
-                        : c
-                )
-            };
+        const markAsCompleted = (nodes: MindMapNode[], id: string): MindMapNode[] => {
+            return nodes.map(n => {
+                if (n.id === id) return { ...n, status: 'completed' as const };
+                if (n.children) return { ...n, children: markAsCompleted(n.children, id) };
+                return n;
+            });
+        };
 
-            // Find next uncompleted child
-            const nextChild = updatedParent.children.find(c => c.status !== 'completed');
+        let updatedMindMap = markAsCompleted(mindMap, currentNode.id);
+
+        if (currentIndex < currentLevelNodes.length - 1) {
+            // Next sibling exists
+            const nextSibling = currentLevelNodes[currentIndex + 1];
+            actions.setMindMap(updatedMindMap);
+            actions.handleExecuteMindMapNode(nextSibling);
+        } else if (parentNode) {
+            // No more siblings, but we are in a child array. 
+            // Mark parent as completed and find parent's next sibling
+            updatedMindMap = markAsCompleted(updatedMindMap, parentNode.id);
             
-            const updatedMindMap = mindMap.map(n =>
-                n.id === parentNode!.id ? updatedParent : n
-            );
-
-            if (nextChild) {
-                // More children to process
+            const rootIndexOfParent = mindMap.findIndex(n => n.id === parentNode.id);
+            if (rootIndexOfParent !== -1 && rootIndexOfParent < mindMap.length - 1) {
+                const nextParentSibling = mindMap[rootIndexOfParent + 1];
                 actions.setMindMap(updatedMindMap);
-                actions.handleExecuteMindMapNode(nextChild);
+                actions.handleExecuteMindMapNode(nextParentSibling);
             } else {
-                // All children completed, mark parent as completed
-                const finalMindMap = updatedMindMap.map(n =>
-                    n.id === parentNode!.id
-                        ? { ...n, status: 'completed' as const }
-                        : n
-                );
-                actions.setMindMap(finalMindMap);
-
-                // Find next parent-level node
-                const parentIndexInRoot = mindMap.findIndex(n => n.id === parentNode!.id);
-                const nextParent = parentIndexInRoot + 1 < mindMap.length 
-                    ? mindMap[parentIndexInRoot + 1]
-                    : null;
-
-                if (nextParent) {
-                    actions.handleExecuteMindMapNode(nextParent);
-                } else {
-                    // No more nodes, request summary
-                    actions.sendMessage("give a concise summary of the whole material", finalMindMap);
-                }
-            }
-        } else {
-            // Current node is a parent node at root level
-            // Mark it as completed and proceed to next
-            const updatedMindMap = mindMap.map(n => 
-                n.id === currentNode!.id ? { ...n, status: 'completed' as const } : n
-            );
-            
-            const nextNode = mindMap[currentNodeIndex + 1] || null;
-            
-            if (nextNode) {
-                actions.handleExecuteMindMapNode(nextNode);
-            } else {
+                // All done
                 actions.setMindMap(updatedMindMap);
                 actions.sendMessage("give a concise summary of the whole material", updatedMindMap);
             }
+        } else {
+            // No more root level nodes
+            actions.setMindMap(updatedMindMap);
+            actions.sendMessage("give a concise summary of the whole material", updatedMindMap);
         }
     };
 

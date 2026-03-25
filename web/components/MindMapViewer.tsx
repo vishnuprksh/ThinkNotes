@@ -106,15 +106,15 @@ const NodeItem: React.FC<{
                                 {node.children!.length} sub-sections
                             </span>
                         )}
-                        {!hasChildren && onExpand && (
+                        {!hasChildren && onExpand && node.status === 'in-progress' && (
                             <button
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onNodeClick(node);
                                     onExpand(node);
                                 }}
-                                className="mt-1 text-[10px] font-bold text-brand-primary hover:text-brand-secondary transition-colors uppercase tracking-wider flex items-center gap-1 bg-brand-primary/10 px-2 py-1 rounded-md border border-brand-primary/20"
-                                title="Expand Section"
+                                className="mt-1 text-[10px] font-bold text-brand-primary hover:text-brand-secondary transition-colors uppercase tracking-wider flex items-center gap-1 bg-brand-primary/10 px-2 py-1 rounded-md border border-brand-primary/20 animate-pulse hover:animate-none"
+                                title="Expand current session"
                             >
                                 Expand
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
