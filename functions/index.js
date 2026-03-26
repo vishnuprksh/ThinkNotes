@@ -322,15 +322,19 @@ RULES:
 6. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
-  CHUNK_INSIGHT_EXTRACT: (metadata, chunk, sourceType, goal) => {
+  CHUNK_INSIGHT_EXTRACT: (metadata, chunk, roughPlan = [], sourceType, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    const skeletonContext = roughPlan.length > 0 
+      ? `\nSKELETON PLAN (Overall Roadmap):\n${JSON.stringify(roughPlan, null, 2)}\n`
+      : '';
+
     return `You are extracting high-level section evidence from a single document chunk.${goalLine}
 
 DOCUMENT:
 - Title: ${metadata.title}
 - Total Pages: ${metadata.totalPages}
 - Source Type: ${sourceType}
-
+${skeletonContext}
 CHUNK:
 - Pages: ${chunk.pageStart}–${chunk.pageEnd}
 - Chunk ID: ${chunk.id}
@@ -340,11 +344,12 @@ ${chunk.text.substring(0, 50000)}
 
 TASK:
 1. Identify the PRIMARY headings that appear in this chunk.
-2. Return only top-level sections that cover significant portions of the text.
-3. Keep descriptions extremely short and objective.
-4. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
-5. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
-6. Return only significant parent headings.
+2. Use the SKELETON PLAN as a guide to ensure you are capturing major headers that belong to the overall document structure.
+3. Return only top-level sections that cover significant portions of the text.
+4. Keep descriptions extremely short and objective.
+5. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
+6. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
+7. Return only significant parent headings.
 
 Return JSON: { "sections": [ { "title": string, "description": string, "level": 1 } ] }`;
   },
@@ -758,7 +763,7 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId
 
       const resp = await retryWithBackoff(() => ai.models.generateContent({
         model: MODEL_CONFIGS.FLASH,
-        contents: PROMPTS.CHUNK_INSIGHT_EXTRACT(metadata, chunk, sourceType, goal),
+        contents: PROMPTS.CHUNK_INSIGHT_EXTRACT(metadata, chunk, roughPlan, sourceType, goal),
         config: { responseMimeType: "application/json", responseSchema: CHUNK_INSIGHT_SCHEMA },
       }));
 
