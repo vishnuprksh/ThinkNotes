@@ -12,7 +12,7 @@ const { GoogleGenAI, Type } = require("@google/genai");
 const PROMPTS = {
   SESSION_TITLE: (context) => `Based on the following document content, suggest a concise, professional title (max 6 words). Output ONLY the title text.\n\nCONTENT:\n${context}`,
 
-  SIMPLIFY_TEENAGER: `Explain content in simple terms suitable for a 15-year-old.
+  SIMPLIFY: `Break down this content into clear and simple key points.
 ⚠️ CRITICAL REQUIREMENTS:
 - Include EVERY idea mentioned in the original
 - Do NOT cut out any concepts—I need the complete explanation
@@ -249,19 +249,21 @@ The following images were captured during this session. Embed each image inline 
 METADATA:
 - Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
 - Total Pages: ${metadata.totalPages}
+- SUBSET SELECTION: The user has selected a specific page range: Pages ${metadata.startPage || 1} to ${metadata.endPage || metadata.totalPages}.
 - Source Type: ${sourceType}
 - Bookmarks/Outline: ${outlineText}
 - Available Chunk Page Ranges:
 ${chunkRanges || '(no chunks)'}
 
 INSTRUCTIONS:
-1. Create sections that cover ALL pages of the document in order — from page 1 to the last page, with no gaps.
-2. Each section MUST be mapped to a concrete, contiguous page range drawn from the chunk ranges above.
-3. The sections must be sequential: each section's pageEnd+1 should equal the next section's pageNumber.
-4. Keep descriptions under 15 words.
-5. Set status to "locked" for all nodes.
+1. Create sections that cover ONLY the selected page range (Pages ${metadata.startPage || 1} to ${metadata.endPage || metadata.totalPages}) in order — with no gaps.
+2. DO NOT include pages outside this range.
+3. Each section MUST be mapped to a concrete, contiguous page range drawn from the chunk ranges above.
+4. The sections must be sequential: each section's pageEnd+1 should equal the next section's pageNumber.
+5. Keep descriptions under 15 words.
+6. Set status to "locked" for all nodes.
 
-CRITICAL: The plan is for sequential reading — every page of the document must be covered by exactly one section.
+CRITICAL: The plan is for sequential reading of the SELECTED RANGE — every page in the range ${metadata.startPage || 1}–${metadata.endPage || metadata.totalPages} must be covered by exactly one section.
 
 Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
@@ -299,27 +301,29 @@ Return JSON: { "nodes": [ { "id": string, "title": string, "description": string
       ? firstChunk.text.substring(0, 25000)
       : '(no first chunk available)';
 
-    return `You are a Document Reading Plan Architect building a HIGH-LEVEL FLAT skeleton plan.${goalLine}
+    return `You are a Document Reading Plan Architect building a HIGH-LEVEL FLAT skeleton plan for a specific portion of a document.${goalLine}
 
-Use the document metadata, bookmarks/outline, and the FIRST chunk only. The first chunk is expected to contain the index, table of contents, or opening structure.
+Use the document metadata, bookmarks/outline, and the FIRST chunk only. 
 
 METADATA:
-- Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
+- Title: ${metadata.title}
 - Total Pages: ${metadata.totalPages}
+- SELECTED RANGE: Pages ${metadata.startPage || 1} to ${metadata.endPage || metadata.totalPages}.
 - Source Type: ${sourceType}
-- Bookmarks/Outline: ${metadata.outline && metadata.outline.length > 0 ? JSON.stringify(metadata.outline.slice(0, 30)) : '(none)'}
+- Bookmarks/Outline: ${metadata.outline && metadata.outline.length > 1 ? JSON.stringify(metadata.outline.slice(0, 30)) : '(none)'}
 
 FIRST CHUNK:
 Pages ${firstChunk ? `${firstChunk.pageStart}–${firstChunk.pageEnd}` : '(unknown)'}
 ${firstChunkText}
 
 RULES:
-1. Build a HIGH-LEVEL FLAT skeleton plan for the full document. Focus ONLY on major chapters or primary sections.
-2. Prioritize exact headings and page ranges from the outline, metadata, and table of contents.
-3. Keep descriptions under 15 words.
-4. STRICT FLAT HIERARCHY: Every node must be depth 1. DO NOT include sub-sections, child nodes, or any nested hierarchy.
-5. PRESERVE ORIGINAL DOCUMENT HEADINGS. Do not summarize or rename them.
-6. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+1. Build a HIGH-LEVEL FLAT skeleton plan covering ONLY the selected range (${metadata.startPage || 1}–${metadata.endPage || metadata.totalPages}).
+2. DO NOT include pages outside this range.
+3. Prioritize exact headings and page ranges from the outline, metadata, and table of contents.
+4. Keep descriptions under 15 words.
+5. STRICT FLAT HIERARCHY: Every node must be depth 1. DO NOT include sub-sections, child nodes, or any nested hierarchy.
+6. PRESERVE ORIGINAL DOCUMENT HEADINGS. Do not summarize or rename them.
+7. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
   CHUNK_INSIGHT_EXTRACT: (metadata, chunk, roughPlan = [], sourceType, goal) => {
@@ -327,12 +331,15 @@ RULES:
     const skeletonContext = roughPlan.length > 0 
       ? `\nSKELETON PLAN (Overall Roadmap):\n${JSON.stringify(roughPlan, null, 2)}\n`
       : '';
+    const start = metadata.startPage || 1;
+    const end = metadata.endPage || metadata.totalPages;
 
     return `You are extracting high-level section evidence from a single document chunk.${goalLine}
 
 DOCUMENT:
 - Title: ${metadata.title}
 - Total Pages: ${metadata.totalPages}
+- SELECTED RANGE: Pages ${start} to ${end}.
 - Source Type: ${sourceType}
 ${skeletonContext}
 CHUNK:
@@ -344,25 +351,30 @@ ${chunk.text.substring(0, 50000)}
 
 TASK:
 1. Identify the PRIMARY headings that appear in this chunk.
-2. Use the SKELETON PLAN as a guide to ensure you are capturing major headers that belong to the overall document structure.
-3. Return only top-level sections that cover significant portions of the text.
-4. Keep descriptions extremely short and objective.
-5. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
-6. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
-7. Return only significant parent headings.
+2. ONLY include headings that fall within the selected page range [${start}, ${end}].
+3. Use the SKELETON PLAN as a guide to ensure you are capturing major headers that belong to the overall document structure.
+4. Return only top-level sections that cover significant portions of the text.
+5. Keep descriptions extremely short and objective.
+6. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
+7. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
+8. Return only significant parent headings.
 
 Return JSON: { "sections": [ { "title": string, "description": string, "level": 1 } ] }`;
   },
 
   PLAN_BUILDER_FINAL: (metadata, roughPlan, chunkInsights, sourceType, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    return `You are synthesizing the FINAL FLAT learning plan for a document.${goalLine}
+    const start = metadata.startPage || 1;
+    const end = metadata.endPage || metadata.totalPages;
+
+    return `You are synthesizing the FINAL FLAT learning plan for a specific range of a document.${goalLine}
 
 Use BOTH inputs below: the high-level skeleton and the primary chunk insights.
 
 DOCUMENT METADATA:
-- Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
+- Title: ${metadata.title}
 - Total Pages: ${metadata.totalPages}
+- SELECTED RANGE: Pages ${start} to ${end}.
 
 SKELETON PLAN:
 ${JSON.stringify(roughPlan.slice(0, 30), null, 2)}
@@ -371,13 +383,16 @@ PRIMARY CHUNK INSIGHTS:
 ${JSON.stringify(chunkInsights, null, 2)}
 
 RULES:
-1. Build a flat plan covering EVERY page from 1 to ${metadata.totalPages} with NO gaps.
-2. MERGE the skeleton and insights. Use the insights to identify the most important high-level sections.
-3. TARGET COARSE GRANULARITY: Focus on major chapters or parts. Aim for 5-12 parent sections total.
-4. STRICT FLAT HIERARCHY: Every node must be depth 1. Do NOT generate sub-sections or nested items. Detailed sub-topics should be merged into the description of the parent section.
-5. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. Chapter 1, Section 2).
-6. PRESERVE ORIGINAL HEADINGS: Use the exact titles found in the document.
-7. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+1. Build a flat plan covering EVERY page in the range ${start} to ${end} with NO gaps.
+2. DO NOT include sections for pages outside the range [${start}, ${end}].
+3. MERGE the skeleton and insights. Use the insights to identify the most important high-level sections within the range.
+4. TARGET COARSE GRANULARITY: Focus on major chapters or parts. Aim for 5-12 parent sections total.
+5. STRICT FLAT HIERARCHY: Every node must be depth 1. Do NOT generate sub-sections or nested items. Detailed sub-topics should be merged into the description of the parent section.
+6. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. Chapter 1, Section 2).
+7. PRESERVE ORIGINAL HEADINGS: Use the exact titles found in the document.
+8. All nodes must have pageNumber >= ${start} and pageEnd <= ${end}.
+
+Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
   /**
@@ -1060,7 +1075,7 @@ exports.aiCallStream = onRequest(
             : `Answer the user's question based on the document content provided below. Question: "${lastUserMessage}"`;
 
           const instructions = simplifyMode 
-            ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY_TEENAGER}`
+            ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY}`
             : baseInstructions;
 
           const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
