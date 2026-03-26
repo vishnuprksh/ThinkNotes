@@ -131,12 +131,12 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                             <span 
                                 key={i} 
                                 data-highlight-text={encodeURIComponent(part)}
-                                className="relative bg-brand-sky/30 border-b-2 border-brand-teal dark:border-indigo-400 mx-0.5"
+                                className="relative bg-brand-highlight border-b-2 border-brand-teal dark:border-indigo-400 mx-0.5"
                             >
                                 {part}
                                 <button 
                                     onClick={(e) => { e.stopPropagation(); onToggleHighlight(part, pageNum); }}
-                                    className="absolute -top-3 -right-3 z-10 w-4 h-4 flex items-center justify-center bg-brand-teal text-white rounded-full text-[10px] font-bold hover:scale-110 transition-transform shadow-sm"
+                                    className="absolute -top-3 -right-3 z-10 w-4 h-4 flex items-center justify-center bg-brand-primary text-white rounded-full text-[10px] font-bold hover:scale-110 transition-transform shadow-sm border border-white/20"
                                     title="Save Highlight"
                                 >
                                     +

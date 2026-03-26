@@ -129,7 +129,7 @@ export const BrainstormBoard: React.FC<BrainstormBoardProps> = ({
                               {part}
                               <button 
                                 onClick={(e) => { e.stopPropagation(); onToggleHighlight(part, pageNum); }}
-                                className="absolute -top-3 -right-3 z-10 w-5 h-5 flex items-center justify-center bg-brand-teal text-white rounded-full text-xs font-bold hover:scale-110 transition-transform shadow-sm animate-bounce"
+                                className="absolute -top-3 -right-3 z-10 w-5 h-5 flex items-center justify-center bg-brand-primary text-white rounded-full text-xs font-bold hover:scale-110 transition-transform shadow-sm animate-bounce border border-white/20"
                                 title="Add to highlights"
                               >
                                 +

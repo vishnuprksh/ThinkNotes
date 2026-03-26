@@ -297,3 +297,204 @@ export const downloadHighlightedPDF = async (
     alert("Failed to generate highlighted PDF. See console for details.");
   }
 };
+
+/**
+ * Exports a markdown summary to a .docx (Microsoft Word) file.
+ * Uses the 'docx' library to create a professional document structure.
+ */
+export const downloadSummaryAsDocx = async (markdown: string, fileName?: string): Promise<void> => {
+    try {
+        const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = await import('docx');
+
+        // Simple markdown parser for headers and paragraphs
+        const lines = markdown.split('\n');
+        const children: any[] = [
+            new Paragraph({
+                text: "Session Summary",
+                heading: HeadingLevel.TITLE,
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 400 }
+            })
+        ];
+
+        let currentParagraphText = "";
+
+        lines.forEach((line) => {
+            const trimmed = line.trim();
+            if (trimmed.startsWith('# ')) {
+                children.push(new Paragraph({ text: trimmed.substring(2), heading: HeadingLevel.HEADING_1, spacing: { before: 240, after: 120 } }));
+            } else if (trimmed.startsWith('## ')) {
+                children.push(new Paragraph({ text: trimmed.substring(3), heading: HeadingLevel.HEADING_2, spacing: { before: 200, after: 100 } }));
+            } else if (trimmed.startsWith('### ')) {
+                children.push(new Paragraph({ text: trimmed.substring(4), heading: HeadingLevel.HEADING_3, spacing: { before: 160, after: 80 } }));
+            } else if (trimmed === "") {
+                if (currentParagraphText) {
+                    children.push(new Paragraph({ children: [new TextRun(currentParagraphText)], spacing: { after: 120 } }));
+                    currentParagraphText = "";
+                }
+            } else {
+                // Handle bullet points briefly
+                if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                   children.push(new Paragraph({ 
+                       text: trimmed.substring(2), 
+                       bullet: { level: 0 },
+                       spacing: { after: 100 }
+                   }));
+                } else {
+                    currentParagraphText += (currentParagraphText ? " " : "") + trimmed;
+                }
+            }
+        });
+
+        // Add last paragraph if exists
+        if (currentParagraphText) {
+            children.push(new Paragraph({ children: [new TextRun(currentParagraphText)], spacing: { after: 120 } }));
+        }
+
+        const doc = new Document({
+            sections: [{
+                properties: {},
+                children: children
+            }],
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = (fileName || 'summary') + '.docx';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    } catch (err) {
+        console.error("Error generating DOCX:", err);
+        alert("Failed to generate Word document. See console for details.");
+    }
+};
+
+/**
+ * Fetches an image from a URL and converts it to a base64 or ArrayBuffer for docx embedding.
+ */
+const fetchImageAsBuffer = async (url: string): Promise<ArrayBuffer | null> => {
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("Failed to fetch image");
+        return await response.arrayBuffer();
+    } catch (err) {
+        console.error("Error fetching image for DOCX:", err);
+        return null;
+    }
+};
+
+/**
+ * Enhanced DOCX export that handles markdown rendering and images.
+ */
+export const downloadSummaryAsDocxWithImages = async (
+    markdown: string, 
+    sessionImages: any[],
+    fileName?: string
+): Promise<void> => {
+    try {
+        const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType, ImageRun } = await import('docx');
+
+        const children: any[] = [
+            new Paragraph({
+                text: "Session Summary",
+                heading: HeadingLevel.TITLE,
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 400 }
+            })
+        ];
+
+        // 1. Process images and replace placeholders
+        // Markdown summary typically has placeholders like [IMG_1], [IMG_2]...
+        const lines = markdown.split('\n');
+        
+        for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed) continue;
+
+            // Handle Headers
+            if (trimmed.startsWith('# ')) {
+                children.push(new Paragraph({ text: trimmed.substring(2), heading: HeadingLevel.HEADING_1, spacing: { before: 240, after: 120 } }));
+                continue;
+            } 
+            if (trimmed.startsWith('## ')) {
+                children.push(new Paragraph({ text: trimmed.substring(3), heading: HeadingLevel.HEADING_2, spacing: { before: 200, after: 100 } }));
+                continue;
+            }
+            if (trimmed.startsWith('### ')) {
+                children.push(new Paragraph({ text: trimmed.substring(4), heading: HeadingLevel.HEADING_3, spacing: { before: 160, after: 80 } }));
+                continue;
+            }
+
+            // Handle Image Placeholders: ![description]([IMG_1])
+            const imgMatch = trimmed.match(/!\[(.*?)\]\(\[IMG_(\d+)\]\)/);
+            if (imgMatch) {
+                const imgIndex = parseInt(imgMatch[2]) - 1;
+                const description = imgMatch[1];
+                const image = sessionImages[imgIndex];
+
+                if (image && image.imageUrl) {
+                    const buffer = await fetchImageAsBuffer(image.imageUrl);
+                    if (buffer) {
+                        children.push(new Paragraph({
+                            children: [
+                                new ImageRun({
+                                    data: buffer,
+                                    transformation: { width: 500, height: 300 }, // Standard size, docx will scale
+                                }),
+                            ],
+                            alignment: AlignmentType.CENTER,
+                            spacing: { before: 200, after: 100 }
+                        }));
+                        if (description) {
+                            children.push(new Paragraph({
+                                text: `Figure: ${description}`,
+                                italic: true,
+                                alignment: AlignmentType.CENTER,
+                                spacing: { after: 200 }
+                            }));
+                        }
+                    }
+                }
+                continue;
+            }
+
+            // Handle Bullet Points
+            if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                children.push(new Paragraph({ 
+                    text: trimmed.substring(2), 
+                    bullet: { level: 0 },
+                    spacing: { after: 100 }
+                }));
+                continue;
+            }
+
+            // Standard Paragraph
+            children.push(new Paragraph({ 
+                children: [new TextRun(trimmed)],
+                spacing: { after: 120 }
+            }));
+        }
+
+        const doc = new Document({
+            sections: [{
+                properties: {},
+                children: children
+            }],
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = (fileName || 'summary') + '.docx';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(link.href);
+    } catch (err) {
+        console.error("Error generating DOCX with images:", err);
+        alert("Failed to generate Word document. See console for details.");
+    }
+};

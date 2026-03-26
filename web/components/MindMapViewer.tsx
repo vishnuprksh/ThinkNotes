@@ -18,11 +18,8 @@ const NodeItem: React.FC<{
 
     // Status color mapping
     const getStatusColor = (node: MindMapNode) => {
-        if (node.selected) {
-            return 'border-brand-teal bg-brand-lightGrey/40 dark:bg-brand-grey/30 shadow-md';
-        }
         if (node.isGenerated) return 'border-green-500 bg-green-50 dark:bg-green-900/20';
-        if (node.isInProgress) return 'border-blue-500 bg-blue-50 dark:bg-blue-900/20';
+        if (node.isInProgress) return 'border-blue-500 bg-blue-50 dark:bg-blue-900/20 shadow-md ring-1 ring-blue-500/20';
         return 'border-brand-teal bg-white dark:bg-brand-grey/20';
     };
 

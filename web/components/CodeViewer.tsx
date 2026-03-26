@@ -68,12 +68,12 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           <>
             {before}
             <span 
-                className="relative bg-brand-sky/30 border-b-2 border-brand-teal dark:border-indigo-400"
+                className="relative bg-brand-highlight border-b-2 border-brand-teal dark:border-indigo-400"
             >
                 {highlight}
                 <button 
                     onClick={(e) => { e.stopPropagation(); onToggleHighlight(highlight, 1); }}
-                    className="absolute -top-3 -right-3 z-50 w-5 h-5 flex items-center justify-center bg-brand-teal text-white rounded-full text-xs font-bold hover:scale-110 transition-transform shadow-sm cursor-pointer pointer-events-auto"
+                    className="absolute -top-3 -right-3 z-50 w-5 h-5 flex items-center justify-center bg-brand-primary text-white rounded-full text-xs font-bold hover:scale-110 transition-transform shadow-sm cursor-pointer pointer-events-auto border border-white/20"
                     title="Save Highlight"
                 >
                     +
@@ -120,7 +120,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
                 {/* Layer 2: Interactive Overlay */}
                 <div 
                     ref={overlayRef}
-                    className="absolute inset-0 whitespace-pre text-transparent font-mono pointer-events-none selection:bg-brand-sky/20 selection:text-transparent"
+                    className="absolute inset-0 whitespace-pre text-transparent font-mono pointer-events-none selection:bg-brand-selection selection:text-transparent"
                     aria-hidden="true"
                     style={{ 
                         // Ensure overlay matches code styling perfectly

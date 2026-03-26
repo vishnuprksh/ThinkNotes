@@ -658,9 +658,8 @@ export const useSession = (user: User | null) => {
         const updateNode = (n: MindMapNode): MindMapNode => {
             const isTarget = n.id === node.id;
             
-            const updatedNode: MindMapNode & { selected?: boolean } = {
+            const updatedNode: MindMapNode = {
                 ...n,
-                selected: isTarget,
                 isInProgress: isTarget,
             };
 
@@ -708,8 +707,7 @@ export const useSession = (user: User | null) => {
             return {
                 ...n,
                 isGenerated: isTarget ? true : n.isGenerated,
-                isInProgress: isTarget ? true : n.isInProgress,
-                selected: isTarget
+                isInProgress: isTarget ? true : n.isInProgress
             };
         });
 
@@ -739,19 +737,13 @@ export const useSession = (user: User | null) => {
             const finalMap = baseMap.map(n => ({
                 ...n,
                 isInProgress: n.id === nextNode!.id,
-                isGenerated: (currentIndex !== -1 && n.id === baseMap[currentIndex].id) ? true : n.isGenerated,
-                selected: n.id === nextNode!.id
+                isGenerated: (currentIndex !== -1 && n.id === baseMap[currentIndex].id) ? true : n.isGenerated
             }));
             
             setMindMap(finalMap);
             if (nextNode.pageNumber) setCurrentPage(nextNode.pageNumber);
-            
-            handleSendMessage(
-                `Explain this section in detail: "${nextNode.title}". Focus on pages ${nextNode.pageNumber}${nextNode.pageEnd ? `-${nextNode.pageEnd}` : ''}.`,
-                finalMap
-            );
         }
-    }, [handleSendMessage, mindMap, setCurrentPage]);
+    }, [mindMap, setCurrentPage]);
 
     const handleToggleMindMapNodeStatus = useCallback((node: MindMapNode) => {
         setMindMap(prev => prev.map(n => {

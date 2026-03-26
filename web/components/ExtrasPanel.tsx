@@ -1,8 +1,9 @@
 
 import React, { useState } from 'react';
 import { useSessionContext } from '../contexts/SessionContext';
-import { MessageRole, MindMapNode } from '../types';
+import { ActionType, MessageRole, MindMapNode } from '../types';
 import { MindMapViewer } from './MindMapViewer';
+import { downloadSummaryAsDocxWithImages } from '../services/pdfService';
 import ReactMarkdown from 'react-markdown';
 import remarkMath from 'remark-math';
 import remarkGfm from 'remark-gfm';
@@ -381,22 +382,44 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                             <div className="bg-brand-surface border border-brand-lightGrey rounded-3xl p-6 shadow-sm relative overflow-hidden">
                                 <div className="absolute top-0 inset-x-0 h-1 bg-brand-primary opacity-50"></div>
                                 <div className="flex items-center justify-between mb-6 pb-4 border-b border-brand-lightGrey">
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex items-center gap-2 no-print">
                                         <h2 className="text-sm font-bold text-brand-teal uppercase tracking-wider drop-shadow-sm">Summary</h2>
                                         {isSummaryLoading && <span className="text-xs text-brand-primary animate-pulse blur-[0.5px]">Updating...</span>}
                                     </div>
-                                    <button
-                                        onClick={() => actions.recreateSummary ? actions.recreateSummary() : {}}
-                                        disabled={isSummaryLoading}
-                                        className="p-2 rounded-lg bg-brand-lightGrey/50 hover:bg-brand-primary/20 text-brand-grey hover:text-brand-primary transition-all disabled:opacity-30 disabled:pointer-events-none"
-                                        title="Recreate Summary"
-                                    >
-                                        <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 ${isSummaryLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                        </svg>
-                                    </button>
+                                    <div className="flex items-center gap-2 no-print">
+                                        <button
+                                            onClick={() => downloadSummaryAsDocxWithImages(summary || "", sessionImages)}
+                                            disabled={!summary || isSummaryLoading}
+                                            className="p-2 rounded-lg bg-brand-lightGrey/50 hover:bg-brand-primary/20 text-brand-grey hover:text-brand-primary transition-all disabled:opacity-30 disabled:pointer-events-none"
+                                            title="Export to Word"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            onClick={() => window.print()}
+                                            disabled={!summary || isSummaryLoading}
+                                            className="p-2 rounded-lg bg-brand-lightGrey/50 hover:bg-brand-primary/20 text-brand-grey hover:text-brand-primary transition-all disabled:opacity-30 disabled:pointer-events-none"
+                                            title="Export to PDF"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            onClick={() => actions.recreateSummary ? actions.recreateSummary() : {}}
+                                            disabled={isSummaryLoading}
+                                            className="p-2 rounded-lg bg-brand-lightGrey/50 hover:bg-brand-primary/20 text-brand-grey hover:text-brand-primary transition-all disabled:opacity-30 disabled:pointer-events-none"
+                                            title="Recreate Summary"
+                                        >
+                                            <svg xmlns="http://www.w3.org/2000/svg" className={`h-4 w-4 ${isSummaryLoading ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                            </svg>
+                                        </button>
+                                    </div>
                                 </div>
-                                <div className="prose prose-sm max-w-none text-brand-teal font-medium">
+                                <div className="prose prose-sm max-w-none text-brand-teal font-medium print-summary-container">
                                     {summary ? (
                                         <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]} components={MarkdownComponents}>
                                             {summary}

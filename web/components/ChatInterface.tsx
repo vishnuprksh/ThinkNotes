@@ -16,19 +16,19 @@ interface ChatInterfaceProps {
 }
 
 const MarkdownComponents = {
-    h1: ({ node, ...props }: any) => <h1 {...props} className="text-lg font-bold text-brand-teal mt-4 mb-2 pb-1 border-b border-brand-lightGrey" />,
-    h2: ({ node, ...props }: any) => <h2 {...props} className="text-base font-semibold text-brand-teal mt-3 mb-1" />,
-    h3: ({ node, ...props }: any) => <h3 {...props} className="text-sm font-semibold text-brand-teal mt-2 mb-1" />,
-    p: ({ node, ...props }: any) => <p {...props} className="leading-relaxed mb-3 text-brand-teal text-sm" />,
-    ul: ({ node, ...props }: any) => <ul {...props} className="list-disc pl-5 mb-3 space-y-1 text-brand-teal text-sm" />,
-    ol: ({ node, ...props }: any) => <ol {...props} className="list-decimal pl-5 mb-3 space-y-1 text-brand-teal text-sm" />,
-    blockquote: ({ node, ...props }: any) => <blockquote {...props} className="border-l-4 border-brand-grey pl-3 py-1 my-3 text-brand-grey italic text-sm" />,
+    h1: ({ node, ...props }: any) => <h1 {...props} className="text-xl font-black text-brand-primary mt-6 mb-4 pb-2 border-b border-brand-primary/10 tracking-tight" />,
+    h2: ({ node, ...props }: any) => <h2 {...props} className="text-lg font-bold text-brand-primary/90 mt-5 mb-2 tracking-tight" />,
+    h3: ({ node, ...props }: any) => <h3 {...props} className="text-base font-bold text-brand-primary/80 mt-4 mb-2 tracking-tight" />,
+    p: ({ node, ...props }: any) => <p {...props} className="leading-relaxed mb-4 text-brand-teal/90 text-[15px]" />,
+    ul: ({ node, ...props }: any) => <ul {...props} className="list-disc pl-6 mb-4 space-y-2 text-brand-teal/90 text-[15px]" />,
+    ol: ({ node, ...props }: any) => <ol {...props} className="list-decimal pl-6 mb-4 space-y-2 text-brand-teal/90 text-[15px]" />,
+    blockquote: ({ node, ...props }: any) => <blockquote {...props} className="border-l-4 border-brand-primary/30 pl-4 py-2 my-4 bg-brand-primary/5 rounded-r-lg text-brand-teal/80 italic text-[15px]" />,
     code: ({ node, ...props }: any) => {
         // @ts-ignore
         const inline = props.inline || !String(props.children).includes('\n');
         return inline
-            ? <code {...props} className="bg-brand-lightGrey text-brand-primary px-1.5 py-0.5 rounded text-xs font-mono border border-brand-lightGrey" />
-            : <div className="block my-3"><code {...props} className="block bg-brand-surface p-3 rounded-xl font-mono text-xs overflow-x-auto border border-white/10 shadow-inner" /></div>;
+            ? <code {...props} className="bg-brand-primary/10 text-brand-primary px-1.5 py-0.5 rounded text-sm font-mono border border-brand-primary/10" />
+            : <div className="block my-4"><code {...props} className="block bg-brand-surface p-4 rounded-xl font-mono text-sm overflow-x-auto border border-brand-primary/10 shadow-inner" /></div>;
     },
     a: ({ node, ...props }: any) => {
         const { href, children } = props;
@@ -322,11 +322,12 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                             </div>
                             {msg.role === MessageRole.MODEL ? (
                                 <div className="w-full pl-0 pr-4 relative">
-                                    <div className="absolute -left-2 top-0 bottom-0 w-1 bg-gradient-to-b from-brand-primary via-brand-secondary to-brand-accent rounded-full opacity-40"></div>
-                                    <MessageContent text={msg.text} role={msg.role} />
+                                    <div className="bg-zinc-50 dark:bg-zinc-900/40 hover:bg-zinc-100 dark:hover:bg-zinc-900/60 transition-colors rounded-2xl p-6 border border-brand-lightGrey/50 shadow-sm">
+                                        <MessageContent text={msg.text} role={msg.role} />
+                                    </div>
                                 </div>
                             ) : (
-                                <div className="bg-brand-surface text-brand-teal px-5 py-3 rounded-3xl rounded-tr-md max-w-[90%] text-sm leading-relaxed border border-brand-lightGrey relative overflow-hidden group">
+                                <div className="bg-brand-surface text-brand-teal px-6 py-4 rounded-3xl rounded-tr-md max-w-[85%] text-[15px] leading-relaxed border border-brand-lightGrey relative overflow-hidden group shadow-sm transition-all hover:shadow-md">
                                     <span className="relative z-10">{msg.text}</span>
                                 </div>
                             )}

@@ -395,7 +395,12 @@ export const PDFPage = React.memo(({
                             const height = Math.abs(viewRect[3] - viewRect[1]);
 
                             const isActive = targetText === activeHighlight;
-                            const bgColor = type === 'saved' ? 'rgba(254, 243, 199, 0.4)' : 'rgba(59, 130, 246, 0.2)';
+                            
+                            // Use CSS variables for colors to support dark mode themes
+                            const isDark = document.documentElement.classList.contains('dark');
+                            const bgColor = type === 'saved' 
+                                ? (isDark ? 'rgba(251, 191, 36, 0.25)' : 'rgba(254, 243, 199, 0.4)') 
+                                : (isDark ? 'rgba(125, 76, 219, 0.35)' : 'rgba(59, 130, 246, 0.2)');
                             
                             newHighlights.push({
                                 style: {
@@ -506,7 +511,7 @@ export const PDFPage = React.memo(({
             
             <div 
                 ref={textLayerRef} 
-                className={`absolute inset-0 z-0 pdf-text-layer selection:bg-brand-sky/20 print:hidden ${isScreenshotMode ? 'pointer-events-none' : 'pointer-events-auto'}`}
+                className={`absolute inset-0 z-0 pdf-text-layer selection:bg-brand-selection print:hidden ${isScreenshotMode ? 'pointer-events-none' : 'pointer-events-auto'}`}
             />
             
             <div className={`absolute inset-0 pointer-events-none ${isScreenshotMode ? 'z-0' : 'z-10'}`}>
@@ -526,7 +531,7 @@ export const PDFPage = React.memo(({
                                 className={`absolute -top-3 -left-3 flex h-5 w-5 items-center justify-center rounded-full border text-xs font-bold shadow-sm cursor-pointer pointer-events-auto transition-transform hover:scale-110 ${
                                     h.buttonLabel === '−'
                                         ? 'bg-brand-coral border-brand-coral text-white'
-                                        : 'bg-brand-teal border-brand-teal text-white'
+                                        : 'bg-brand-primary border-brand-primary dark:border-white/20 text-white'
                                 }`}
                                 title={h.buttonLabel === '−' ? 'Remove Highlight' : 'Save Highlight'}
                             >

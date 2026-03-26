@@ -29,6 +29,8 @@
     /* Cool Cyan */
     --color-brand-accent: var(--theme-accent);
     /* Vibrant Sky */
+    --color-brand-highlight: var(--theme-highlight);
+    --color-brand-selection: var(--theme-selection);
 
     /* Fonts */
     --font-sans: "Inter",
@@ -133,37 +135,43 @@
         /* Dark text for contrast */
         --theme-accent: #e8f0fe;
         /* Light blue accent */
+        --theme-highlight: rgba(14, 165, 233, 0.3);
+        /* Sky Blue Highlight */
+        --theme-selection: rgba(14, 165, 233, 0.2);
     }
 
     .dark {
-        --theme-bg: #1a2639;
-        --theme-surface: #25344b;
+        --theme-bg: #111827;
+        --theme-surface: #1f2937;
         --theme-text: #f9fafb;
-        --theme-zinc-950: #0f172a;
-        --theme-zinc-900: #1e293b;
-        --theme-zinc-800: #334155;
-        --theme-zinc-700: #475569;
+        --theme-zinc-950: #030712;
+        --theme-zinc-900: #111827;
+        --theme-zinc-800: #1f2937;
+        --theme-zinc-700: #374151;
         --theme-text-muted: #9ca3af;
         --theme-border: #374151;
-        --theme-primary: #8ab4f8;
-        /* Dark mode Google Blue */
-        --theme-secondary: #f3f4f6;
-        /* Light text for contrast */
-        --theme-accent: #1e3a8a;
-        /* Dark blue accent */
+        --theme-primary: #818CF8;
+        /* Indigo-400 */
+        --theme-secondary: #A78BFA;
+        /* Violet-400 */
+        --theme-accent: #34D399;
+        /* Emerald-400 */
+        --theme-highlight: rgba(129, 140, 248, 0.25);
+        /* Refined Indigo Highlight */
+        --theme-selection: rgba(129, 140, 248, 0.15);
     }
 
     body {
         font-family: var(--font-sans);
         background-color: var(--color-brand-bg);
         color: var(--color-brand-teal);
-        background-image: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.05), transparent 60%);
+        background-image: radial-gradient(circle at 50% 0%, rgba(26, 115, 232, 0.03), transparent 60%);
     }
 
     .dark body {
         background-color: var(--color-brand-bg);
         color: var(--color-brand-teal);
-        background-image: radial-gradient(circle at 50% 0%, rgba(59, 130, 246, 0.05), transparent 60%);
+        background-image: radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.03), transparent 60%);
     }
 }
 
@@ -227,4 +235,68 @@
     background-color: rgba(59, 130, 246, 0.15);
     box-shadow: 0 0 8px rgba(59, 130, 246, 0.3);
   }
+}
+
+/* Print-specific styles for PDF Export */
+@media print {
+    /* Hide all UI elements except the summary content */
+    body * {
+        visibility: hidden !important;
+    }
+
+    /* Target the specific summary container in ExtrasPanel */
+    .print-summary-container,
+    .print-summary-container * {
+        visibility: visible !important;
+    }
+
+    .print-summary-container {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        padding: 2rem !important;
+        background: white !important;
+        color: black !important;
+    }
+
+    /* Reset background colors and shadows for a clean PDF */
+    .print-summary-container {
+        border: none !important;
+        box-shadow: none !important;
+        background-color: transparent !important;
+    }
+
+    /* Hide the title bar and buttons during print */
+    .no-print {
+        display: none !important;
+    }
+
+    /* Ensure proper font sizing for printing */
+    .print-summary-container .prose {
+        max-width: none !important;
+        font-size: 12pt !important;
+        line-height: 1.6 !important;
+    }
+
+    /* Markdown styling for print */
+    .print-summary-container h1 { font-size: 24pt !important; margin-bottom: 1rem !important; }
+    .print-summary-container h2 { font-size: 18pt !important; margin-top: 1.5rem !important; margin-bottom: 0.75rem !important; }
+    .print-summary-container h3 { font-size: 14pt !important; margin-top: 1.25rem !important; margin-bottom: 0.5rem !important; }
+    
+    /* Code block styling for print */
+    pre, code {
+        background-color: #f3f4f6 !important;
+        border: 1px solid #e5e7eb !important;
+        page-break-inside: avoid !important;
+    }
+
+    /* Page breaks */
+    h1, h2, h3 {
+        page-break-after: avoid !important;
+    }
+    
+    p, blockquote, pre {
+        page-break-inside: avoid !important;
+    }
 }
