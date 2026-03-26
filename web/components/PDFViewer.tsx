@@ -162,27 +162,67 @@ export const PDFViewer: React.FC<PDFViewerProps> = React.memo(({
             </button>
             <div className="w-px h-4 bg-brand-lightGrey mx-1"></div>
 
-          <button 
-            onClick={() => onPageChange(Math.max(1, currentPage - 1))}
-            disabled={currentPage <= 1}
-            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey disabled:opacity-30 transition-colors"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-            </svg>
-          </button>
-          <span className="text-xs text-brand-teal font-medium w-20 text-center select-none">
-             Page {currentPage} / {totalPages}
-          </span>
-          <button 
-            onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
-            disabled={currentPage >= totalPages}
-            className="p-2 sm:p-1.5 rounded-md hover:bg-brand-lightGrey disabled:opacity-30 transition-colors"
-          >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 sm:h-4 sm:w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
-            </svg>
-          </button>
+          <div className="flex items-center gap-1.5 bg-brand-bg/50 px-2 py-0.5 rounded-lg border border-brand-lightGrey/50">
+            <input 
+              type="number"
+              value={state.startPage}
+              onChange={(e) => actions.setStartPage(Math.max(1, Math.min(state.endPage, parseInt(e.target.value) || 1)))}
+              className="w-10 bg-brand-lightGrey dark:bg-brand-lightGrey text-brand-teal dark:text-brand-teal text-center text-xs font-bold py-0.5 rounded focus:outline-none focus:ring-2 focus:ring-brand-teal/50 shadow-sm"
+              title="Start Page"
+            />
+            <button 
+              onClick={() => onPageChange(Math.max(state.startPage, currentPage - 1))}
+              disabled={currentPage <= state.startPage}
+              className="p-1 rounded-md hover:bg-brand-lightGrey disabled:opacity-30 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+            </button>
+            <input 
+              type="number"
+              value={currentPage}
+              onChange={(e) => {
+                const val = parseInt(e.target.value);
+                if (!isNaN(val)) {
+                  onPageChange(Math.max(1, Math.min(totalPages, val)));
+                }
+              }}
+              className="w-10 bg-brand-teal dark:bg-brand-teal text-white dark:text-white text-center text-xs font-bold py-0.5 rounded focus:outline-none focus:ring-2 focus:ring-brand-teal/50 shadow-sm"
+              title="Current Page"
+            />
+            <button 
+              onClick={() => onPageChange(Math.min(state.endPage, currentPage + 1))}
+              disabled={currentPage >= state.endPage}
+              className="p-1 rounded-md hover:bg-brand-lightGrey disabled:opacity-30 transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-teal" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
+              </svg>
+            </button>
+            <input 
+              type="number"
+              value={state.endPage}
+              onChange={(e) => actions.setEndPage(Math.max(state.startPage, Math.min(totalPages, parseInt(e.target.value) || totalPages)))}
+              className="w-10 bg-brand-lightGrey dark:bg-brand-lightGrey text-brand-teal dark:text-brand-teal text-center text-xs font-bold py-0.5 rounded focus:outline-none focus:ring-2 focus:ring-brand-teal/50 shadow-sm"
+              title="End Page"
+            />
+            
+            {(state.startPage > 1 || state.endPage < totalPages) && (
+              <button 
+                onClick={() => {
+                  actions.setStartPage(1);
+                  actions.setEndPage(totalPages);
+                }}
+                className="ml-1 p-1 text-brand-grey hover:text-brand-teal transition-colors"
+                title="Reset to full document"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+              </button>
+            )}
+          </div>
         </div>
         
         <div className="flex items-center gap-2">
@@ -261,7 +301,9 @@ export const PDFViewer: React.FC<PDFViewerProps> = React.memo(({
             ref={viewerContainerRef}
             className="flex-1 overflow-y-auto bg-brand-pdfBg p-4 transition-colors duration-300 text-center"
           >
-            {pdfDocument && Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
+            {pdfDocument && Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter(pageNum => pageNum >= state.startPage && pageNum <= state.endPage)
+              .map(pageNum => (
                 <PDFPage 
                     key={pageNum}
                     pageNumber={pageNum}

@@ -246,7 +246,7 @@ export const generateResponse = async (
   }
 
   const instructions = simplifyMode 
-    ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY_TEENAGER}`
+    ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY}`
     : baseInstructions;
 
   const contextText = relevantPages

@@ -51,6 +51,7 @@ export const PDFPage = React.memo(({
     const [isVisible, setIsVisible] = useState(false);
     const [isRendered, setIsRendered] = useState(false);
     const [selectionMenu, setSelectionMenu] = useState<{x: number, y: number, text: string} | null>(null);
+    const [contextMenu, setContextMenu] = useState<{ x: number, y: number } | null>(null);
 
     // Screenshot state
     const [isDrawing, setIsDrawing] = useState(false);
@@ -200,6 +201,41 @@ export const PDFPage = React.memo(({
             activeObserver.disconnect();
         };
     }, [pageNumber, onVisible]);
+
+    const handleContextMenu = (e: React.MouseEvent) => {
+        // Only if not in screenshot mode
+        if (isScreenshotMode) return;
+        
+        e.preventDefault();
+        const rect = containerRef.current?.getBoundingClientRect();
+        if (rect) {
+            setContextMenu({
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            });
+            setSelectionMenu(null);
+        }
+    };
+
+    const handleSetStartPage = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        actions.setStartPage(Math.min(state.endPage, pageNumber));
+        setContextMenu(null);
+    };
+
+    const handleSetEndPage = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        actions.setEndPage(Math.max(state.startPage, pageNumber));
+        setContextMenu(null);
+    };
+
+    useEffect(() => {
+        const handleClickOutside = () => {
+            setContextMenu(null);
+        };
+        window.addEventListener('click', handleClickOutside);
+        return () => window.removeEventListener('click', handleClickOutside);
+    }, []);
 
     const handleMouseUp = useCallback(() => {
         const selection = window.getSelection();
@@ -450,10 +486,43 @@ export const PDFPage = React.memo(({
                 maxWidth: 'fit-content'
             }}
             onMouseUp={handleMouseUp}
+            onContextMenu={handleContextMenu}
         >
             <canvas ref={canvasRef} className="block pointer-events-none" />
             
-            {/* Screenshot layer */}
+            {/* Context Menu for Start/End Page */}
+            {contextMenu && (
+                <div 
+                    className="absolute z-50 bg-brand-surface border border-brand-lightGrey shadow-xl rounded-lg py-1 w-48 animate-in fade-in zoom-in-95 duration-100"
+                    style={{ left: contextMenu.x, top: contextMenu.y }}
+                    onClick={(e) => e.stopPropagation()}
+                >
+                    <button 
+                        onClick={handleSetStartPage}
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-brand-teal hover:bg-brand-lightGrey transition-colors flex items-center gap-2"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+                        </svg>
+                        Set as Start Page
+                    </button>
+                    <button 
+                        onClick={handleSetEndPage}
+                        className="w-full text-left px-4 py-2 text-xs font-semibold text-brand-teal hover:bg-brand-lightGrey transition-colors flex items-center gap-2"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                        </svg>
+                        Set as End Page
+                    </button>
+                    <div className="h-px bg-brand-lightGrey my-1"></div>
+                    <div className="px-4 py-1.5 text-[10px] text-brand-grey italic">
+                        Page {pageNumber}
+                    </div>
+                </div>
+            )}
+
+            {/* Selection Menu */}
             {isScreenshotMode && (
                 <canvas 
                     ref={screenshotCanvasRef} 

@@ -46,6 +46,8 @@ export const useSession = (user: User | null) => {
     const [sessionGoal, setSessionGoal] = useState<string>("");
 
     const [currentPage, setCurrentPage] = useState<number>(1);
+    const [startPage, setStartPage] = useState<number>(1);
+    const [endPage, setEndPage] = useState<number>(1);
     const [isScreenshotMode, setIsScreenshotMode] = useState(false);
     const [viewMode, setViewMode] = useState<'single' | 'brainstorm'>('single');
     const [isLoading, setIsLoading] = useState(false);
@@ -226,19 +228,24 @@ export const useSession = (user: User | null) => {
                 throw new Error("No page content available for plan generation");
             }
 
+            // Filter pages based on selected range
+            const filteredPages = pages.filter(p => p.pageNumber >= startPage && p.pageNumber <= endPage);
+
             const metadata = {
                 title: targetData.metadata?.title || targetData.fileName,
                 author: targetData.metadata?.author,
                 subject: targetData.metadata?.subject,
                 keywords: targetData.metadata?.keywords,
                 totalPages: targetData.totalPages,
+                startPage: startPage,
+                endPage: endPage,
                 outline: targetData.outline || [],
                 chunkMap: targetData.metadata?.chunkMap || [],
                 sourceType: targetData.sourceType,
                 goal: goal,
             };
             
-            const chunks = chunkPagesByCharacters(pages);
+            const chunks = chunkPagesByCharacters(filteredPages);
             const plan: MindMapNode[] = await callAI('buildPlan', { 
                 metadata, 
                 chunks, 
@@ -421,6 +428,8 @@ export const useSession = (user: User | null) => {
             }
 
             setPdfData(updatedData);
+            setStartPage(1);
+            setEndPage(updatedData.totalPages);
             setCurrentPage(1);
         } catch (error) {
             setMessages([{ id: 'error', role: MessageRole.MODEL, text: "Error initializing session." }]);
@@ -462,6 +471,8 @@ export const useSession = (user: User | null) => {
                 }
 
                 setPdfData(fullSession.pdfData);
+                setStartPage(fullSession.pdfData?.startPage || 1);
+                setEndPage(fullSession.pdfData?.endPage || fullSession.pdfData?.totalPages || 1);
                 setMessages(fullSession.messages);
                 setSavedHighlights(fullSession.highlights);
                 setNotes(fullSession.notes || []);
@@ -1055,6 +1066,8 @@ export const useSession = (user: User | null) => {
             editorContent,
             mindMap,
             currentPage,
+            startPage,
+            endPage,
             isScreenshotMode,
             viewMode,
             isLoading,
@@ -1082,6 +1095,8 @@ export const useSession = (user: User | null) => {
             setEditorContent,
             setMindMap,
             setCurrentPage,
+            setStartPage,
+            setEndPage,
             setIsScreenshotMode,
             setViewMode,
             setBrainstormFocusedId,

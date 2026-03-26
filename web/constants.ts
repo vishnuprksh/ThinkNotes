@@ -5,7 +5,7 @@
 export const PROMPTS = {
   SESSION_TITLE: (context: string) => `Based on the following document content, suggest a concise, professional title (max 6 words). Output ONLY the title text.\n\nCONTENT:\n${context}`,
 
-  SIMPLIFY_TEENAGER: `Explain content in simple terms suitable for a 15-year-old.
+  SIMPLIFY: `Break down this content into clear and simple key points.
 ⚠️ CRITICAL REQUIREMENTS:
 - Include EVERY idea mentioned in the original
 - Do NOT cut out any concepts—I need the complete explanation
