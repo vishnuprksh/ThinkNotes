@@ -9,6 +9,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -73,6 +74,25 @@ export default function SessionScreen({ route, navigation }: Props) {
     },
     []
   );
+
+  const handleClearChat = async () => {
+    if (!session) return;
+    Alert.alert(
+      'Clear Chat',
+      'Are you sure you want to clear all messages in this session?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: async () => {
+            const updated = { ...session, messages: [] };
+            saveSession(updated);
+          },
+        },
+      ]
+    );
+  };
 
   const handleSend = async () => {
     if (!inputText.trim() || !session || isStreaming) return;
@@ -201,7 +221,9 @@ export default function SessionScreen({ route, navigation }: Props) {
         <Text style={styles.headerTitle} numberOfLines={1}>
           {session.title || 'Untitled Session'}
         </Text>
-        <View style={{ width: 40 }} />
+        <TouchableOpacity onPress={handleClearChat} style={styles.headerClear}>
+          <Text style={styles.headerClearText}>🗑️</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Tabs */}
@@ -342,6 +364,16 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: colors.text,
     textAlign: 'center',
+  },
+  headerClear: {
+    width: 40,
+    height: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerClearText: {
+    fontSize: 20,
+    color: colors.error || '#FF3B30',
   },
   chatContainer: {
     flex: 1,

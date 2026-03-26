@@ -6,7 +6,7 @@ import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, 
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
 import { storageService } from '../services/storage';
-import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, expandMindMapNode, generateMindMap, generateSessionTitle, generateChunkedLearningPlan, callAI } from '../services/aiService';
+import { generateResponse, generateSummary, identifyRelevantSessions, generateBrainstormResponse, generateMindMap, generateSessionTitle, callAI } from '../services/aiService';
 import { extractTextFromPDF, downloadHighlightedPDF, createDocumentAssetFromPDF, downloadOriginalPDF, chunkPagesByCharacters } from '../services/pdfService';
 import { scrapeUrl, scrapeYoutubeVideo } from '../services/urlService';
 
@@ -60,6 +60,19 @@ export const useSession = (user: User | null) => {
     const [currentAbortController, setCurrentAbortController] = useState<AbortController | null>(null);
     const [brainstormFocusedId, setBrainstormFocusedId] = useState<string | null>(null);
     const [isEditingNote, setIsEditingNote] = useState(false);
+
+    const clearInProgress = useCallback((nodes: MindMapNode[]): MindMapNode[] => {
+        return nodes.map(node => {
+            const updatedNode = { 
+                ...node,
+                isInProgress: false
+            };
+            if (updatedNode.children) {
+                updatedNode.children = clearInProgress(updatedNode.children);
+            }
+            return updatedNode;
+        });
+    }, []);
 
     useEffect(() => {
         if (!user) {
@@ -241,10 +254,11 @@ export const useSession = (user: User | null) => {
                 sessionId: currentSessionId
             });
 
-            // Set first node in-progress, rest locked
+            // Set first node in-progress
             setMindMap(plan.map((node, i) => ({
                 ...node,
-                status: i === 0 ? 'in-progress' : 'locked'
+                isInProgress: i === 0,
+                isGenerated: false
             })));
         } catch (e) {
             console.error("Create learning plan failed", e);
@@ -253,13 +267,13 @@ export const useSession = (user: User | null) => {
         }
     }, [pdfData, user, currentSessionId, sessionGoal, editorContent]);
 
-    const handleExpandSectionInPlan = useCallback(async () => {
+    const expandCurrentNode = useCallback(async () => {
         if (!pdfData || !mindMap || mindMap.length === 0) return;
         
         // Helper to find node recursively
         const findInProgressNode = (nodes: MindMapNode[]): MindMapNode | null => {
             for (const node of nodes) {
-                if (node.status === 'in-progress') return node;
+                if (node.isInProgress) return node;
                 if (node.children) {
                     const found = findInProgressNode(node.children);
                     if (found) return found;
@@ -331,24 +345,31 @@ export const useSession = (user: User | null) => {
                     if (node.id === currentNode.id) {
                         return {
                             ...node,
+                            isGenerated: true,
+                            isInProgress: false,
                             children: children.map((c, i) => ({
                                 ...c,
-                                status: i === 0 ? 'in-progress' : 'locked' as const,
+                                isInProgress: i === 0,
+                                isGenerated: false,
                                 pageNumber: c.pageNumber || node.pageNumber // ensure fallback to parent range
                             }))
                         };
                     }
                     if (node.children) {
+                        const updatedChildren = updateMindMapWithChildren(node.children);
                         return {
                             ...node,
-                            children: updateMindMapWithChildren(node.children)
+                            children: updatedChildren
                         };
                     }
                     return node;
                 });
             };
 
-            setMindMap(prev => updateMindMapWithChildren(prev));
+            setMindMap(prev => {
+                const clearedMap = clearInProgress(prev);
+                return updateMindMapWithChildren(clearedMap);
+            });
 
         } catch (e) {
             console.error("Expand section failed", e);
@@ -496,9 +517,11 @@ export const useSession = (user: User | null) => {
     const handleStartNewChat = useCallback(async () => {
         if (!pdfData || !currentSessionId) return;
 
-        setIsLoading(true);
+        // Note: We intentionally skip setIsLoading(true) here to prevent a loading state 
+        // in the UI during what should be an instantaneous session fork.
 
         try {
+            // FIRE-AND-FORGET: Save the old session to history in the background
             if (user) {
                 const oldSession: Session = {
                     id: currentSessionId,
@@ -516,18 +539,23 @@ export const useSession = (user: User | null) => {
                     mindMap: mindMap,
                     thumbnailUrl: pdfData.thumbnailUrl
                 };
-                await sessionService.saveSession(oldSession);
+                sessionService.saveSession(oldSession).catch(err => 
+                    console.error("Background session save failed:", err)
+                );
             }
 
+            // INSTANT UI RESET: Clear messages and generate new ID immediately
             const newSessionId = Math.floor(10000000 + Math.random() * 90000000).toString();
             let newStoragePath = pdfData.storagePath;
 
+            // Handle PDF forking background task
             if (user && pdfData.sourceType === 'pdf' && pdfData.fileData) {
-                try {
-                    newStoragePath = await storageService.uploadSessionPDF(user.id, newSessionId, pdfData.fileData);
-                } catch (e) {
-                    console.warn("Forking PDF upload failed, falling back to shared storage path", e);
-                }
+                // Background upload if necessary, but don't block UI
+                storageService.uploadSessionPDF(user.id, newSessionId, pdfData.fileData)
+                    .then(path => {
+                        setPdfData(prev => prev ? ({ ...prev, storagePath: path }) : null);
+                    })
+                    .catch(e => console.warn("Background PDF fork failed:", e));
             }
 
             setCurrentSessionId(newSessionId);
@@ -538,14 +566,13 @@ export const useSession = (user: User | null) => {
             if (mindMap.length > 0) {
                 setMindMap(prev => prev.map((n, i) => ({
                     ...n,
-                    status: 'locked'
+                    isGenerated: false,
+                    isInProgress: false
                 })));
             }
 
         } catch (error) {
             console.error("Error starting new chat:", error);
-        } finally {
-            setIsLoading(false);
         }
     }, [pdfData, currentSessionId, user, sessionTitle, messages, savedHighlights, notes, summary, editorContent, mindMap, currentGroupId]);
 
@@ -638,18 +665,10 @@ export const useSession = (user: User | null) => {
         const updateNode = (n: MindMapNode): MindMapNode => {
             const isTarget = n.id === node.id;
             
-            let newStatus = n.status;
-            if (isTarget) {
-                newStatus = 'in-progress';
-            } else if (n.status === 'in-progress') {
-                // Toggle other in-progress nodes back to unlocked
-                newStatus = 'unlocked';
-            }
-
-            const updatedNode = {
+            const updatedNode: MindMapNode & { selected?: boolean } = {
                 ...n,
                 selected: isTarget,
-                status: newStatus as 'in-progress' | 'unlocked' | 'completed' | 'locked'
+                isInProgress: isTarget,
             };
 
             if (n.children && n.children.length > 0) {
@@ -659,11 +678,14 @@ export const useSession = (user: User | null) => {
             return updatedNode;
         };
 
-        setMindMap(prev => prev.map(updateNode));
+        setMindMap(prev => {
+            const clearedMap = clearInProgress(prev);
+            return clearedMap.map(updateNode);
+        });
         if (node.pageNumber) {
             setCurrentPage(node.pageNumber);
         }
-    }, [setCurrentPage]);
+    }, [setCurrentPage, clearInProgress]);
 
     const updateMindMapNode = useCallback((nodeId: string, updates: Partial<MindMapNode>, currentMap?: MindMapNode[]) => {
         const mapToUse = currentMap || mindMap;
@@ -686,14 +708,15 @@ export const useSession = (user: User | null) => {
         return updated;
     }, [mindMap]);
 
-    const handleExecuteMindMapNode = useCallback((node: MindMapNode, updatedMap?: MindMapNode[]) => {
+    const explainCurrentNode = useCallback((node: MindMapNode, updatedMap?: MindMapNode[]) => {
         const baseMap = updatedMap || mindMap;
         const processNode = (nodes: MindMapNode[]): MindMapNode[] => {
             return nodes.map(n => {
                 const isTarget = n.id === node.id;
-                const updated = {
+                const updated: MindMapNode & { selected?: boolean } = {
                     ...n,
-                    status: (isTarget ? 'in-progress' as const : n.status),
+                    isGenerated: isTarget ? true : n.isGenerated,
+                    isInProgress: isTarget ? true : n.isInProgress,
                     selected: isTarget
                 };
                 if (n.children) {
@@ -713,21 +736,118 @@ export const useSession = (user: User | null) => {
         );
     }, [handleSendMessage, mindMap, setCurrentPage]);
 
-    const handleToggleMindMapNodeStatus = useCallback((node: MindMapNode) => {
-        const toggleNode = (n: MindMapNode): MindMapNode => {
-            if (n.id === node.id) {
-                const newStatus = n.status === 'completed' ? 'unlocked' : 'completed' as const;
-                return { ...n, status: newStatus };
+    const goToNextNode = useCallback((updatedMap?: MindMapNode[]) => {
+        const baseMap = updatedMap || mindMap;
+        if (!baseMap || baseMap.length === 0) return;
+
+        // Helper to find node and its parent recursively
+        const findNodeInTree = (nodes: MindMapNode[], targetId: string, parent: MindMapNode | null = null): { node: MindMapNode, parent: MindMapNode | null } | null => {
+            for (const node of nodes) {
+                if (node.id === targetId) return { node, parent };
+                if (node.children) {
+                    const result = findNodeInTree(node.children, targetId, node);
+                    if (result) return result;
+                }
             }
-            if (n.children && n.children.length > 0) {
-                return {
-                    ...n,
-                    children: n.children.map(toggleNode)
-                };
-            }
-            return n;
+            return null;
         };
-        setMindMap(prev => prev.map(toggleNode));
+
+        // Helper to find the current in-progress node anywhere in the tree
+        const findInProgressNode = (nodes: MindMapNode[]): MindMapNode | null => {
+            for (const node of nodes) {
+                if (node.isInProgress) return node;
+                if (node.children) {
+                    const found = findInProgressNode(node.children);
+                    if (found) return found;
+                }
+            }
+            return null;
+        };
+
+        const currentNode = findInProgressNode(baseMap);
+
+        let nextNode: MindMapNode | null = null;
+
+        if (!currentNode) {
+            // No in-progress node, start with first node
+            nextNode = baseMap[0];
+        } else {
+            const treeInfo = findNodeInTree(baseMap, currentNode.id);
+            if (treeInfo) {
+                const { parent: parentNode } = treeInfo;
+
+                // Priority:
+                // 1. First child of current node
+                if (currentNode.children && currentNode.children.length > 0) {
+                    nextNode = currentNode.children[0];
+                } else {
+                    // 2. Next sibling of current node
+                    const siblings = parentNode ? parentNode.children! : baseMap;
+                    const currentIndex = siblings.findIndex(n => n.id === currentNode.id);
+                    if (currentIndex < siblings.length - 1) {
+                        nextNode = siblings[currentIndex + 1];
+                    } else if (parentNode) {
+                        // 3. Keep going up to find next sibling of some ancestor
+                        let currentParent = parentNode;
+                        while (currentParent) {
+                            const ancestorInfo = findNodeInTree(baseMap, currentParent.id);
+                            const ancestorsSiblings = ancestorInfo?.parent ? ancestorInfo.parent.children! : baseMap;
+                            const parentIndex = ancestorsSiblings.findIndex(n => n.id === currentParent.id);
+                            
+                            if (parentIndex < ancestorsSiblings.length - 1) {
+                                nextNode = ancestorsSiblings[parentIndex + 1];
+                                break;
+                            }
+                            
+                            if (!ancestorInfo?.parent) break;
+                            currentParent = ancestorInfo.parent;
+                        }
+                    }
+                }
+            }
+        }
+
+        if (nextNode) {
+            const processNode = (nodes: MindMapNode[]): MindMapNode[] => {
+                return nodes.map(n => {
+                    const isTarget = n.id === nextNode!.id;
+                    const isCurrent = currentNode && n.id === currentNode.id;
+                    const updated: MindMapNode & { selected?: boolean } = {
+                        ...n,
+                        isInProgress: isTarget,
+                        isGenerated: isCurrent ? true : n.isGenerated,
+                        selected: isTarget
+                    };
+                    if (n.children) {
+                        updated.children = processNode(n.children);
+                    }
+                    return updated;
+                });
+            };
+            setMindMap(prev => {
+                const clearedMap = clearInProgress(prev);
+                return processNode(clearedMap);
+            });
+            if (nextNode.pageNumber) setCurrentPage(nextNode.pageNumber);
+        }
+    }, [mindMap, setCurrentPage, clearInProgress]);
+
+    const handleToggleMindMapNodeStatus = useCallback((node: MindMapNode) => {
+        const toggleNode = (nodes: MindMapNode[]): MindMapNode[] => {
+            return nodes.map(n => {
+                if (n.id === node.id) {
+                    return { ...n, isGenerated: !n.isGenerated };
+                }
+                if (n.children && n.children.length > 0) {
+                    return {
+                        ...n,
+                        children: toggleNode(n.children)
+                    };
+                }
+                return n;
+            });
+        };
+        setMindMap(prev => toggleNode(prev));
     }, []);
 
     const lastSavedState = useRef<string | null>(null);
@@ -790,7 +910,6 @@ export const useSession = (user: User | null) => {
                 savedHighlights, 
                 notes, 
                 editorContent || "", 
-                sessionImages, 
                 (text) => {
                     resultText = text;
                     // Replace [IMG_N] placeholders with real markdown image syntax in real-time
@@ -1070,8 +1189,10 @@ export const useSession = (user: User | null) => {
             sendMessage: handleSendMessage,
             cancelSendMessage: handleCancelSendMessage,
             handleSelectMindMapNode,
-            handleExecuteMindMapNode,
+            explainCurrentNode,
+            goToNextNode,
             handleToggleMindMapNodeStatus,
+            updateMindMapNode,
             importFile,
             importUrl,
             handleSelectDocument,
@@ -1079,7 +1200,7 @@ export const useSession = (user: User | null) => {
             enterBrainstormMode,
             downloadPDF,
             createLearningPlan: handleCreateLearningPlan,
-            expandSectionInPlan: handleExpandSectionInPlan,
+            expandCurrentNode,
             recreateSummary: handleRecreateSummary,
             clearSession: () => {
                 setPdfData(null);

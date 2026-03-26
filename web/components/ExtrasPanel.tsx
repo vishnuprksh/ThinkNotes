@@ -124,7 +124,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
         // Helper to find the current in-progress node anywhere in the tree
         const findInProgressNode = (nodes: MindMapNode[]): MindMapNode | null => {
             for (const node of nodes) {
-                if (node.status === 'in-progress') return node;
+                if (node.isInProgress) return node;
                 if (node.children) {
                     const found = findInProgressNode(node.children);
                     if (found) return found;
@@ -150,10 +150,10 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
 
         // 1. If current node has children, proceed to first uncompleted child
         if (currentNode.children && currentNode.children.length > 0) {
-            const nextChild = currentNode.children.find(c => c.status !== 'completed');
+            const nextChild = currentNode.children.find(c => !c.isGenerated);
             if (nextChild) {
                 // Mark current as completed
-                const updatedMindMap = actions.updateMindMapNode(currentNode.id, { status: 'completed' as const });
+                const updatedMindMap = actions.updateMindMapNode(currentNode.id, { isGenerated: true });
                 actions.handleExecuteMindMapNode(nextChild, updatedMindMap);
                 return;
             }
@@ -164,7 +164,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
         let currentLevelNodes: MindMapNode[] = parentNode ? parentNode.children! : mindMap;
         let currentIndex = currentLevelNodes.findIndex(n => n.id === currentNode.id);
 
-        let updatedMindMap = actions.updateMindMapNode(currentNode.id, { status: 'completed' as const });
+        let updatedMindMap = actions.updateMindMapNode(currentNode.id, { isGenerated: true });
 
         if (currentIndex < currentLevelNodes.length - 1) {
             // Next sibling exists
@@ -173,7 +173,7 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
         } else if (parentNode) {
             // No more siblings, but we are in a child array. 
             // Mark parent as completed and find parent's next sibling
-            updatedMindMap = actions.updateMindMapNode(parentNode.id, { status: 'completed' as const }, updatedMindMap);
+            updatedMindMap = actions.updateMindMapNode(parentNode.id, { isGenerated: true }, updatedMindMap);
             
             const rootIndexOfParent = mindMap.findIndex(n => n.id === parentNode.id);
             if (rootIndexOfParent !== -1 && rootIndexOfParent < mindMap.length - 1) {
@@ -262,9 +262,8 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                         <MindMapViewer
                             nodes={mindMap}
                             onNodeClick={(node) => { actions.handleSelectMindMapNode(node); }}
-                            onNodeDoubleClick={(node) => { actions.handleExecuteMindMapNode(node); }}
+                            onNodeDoubleClick={(node) => { actions.explainCurrentNode(node); }}
                             onToggleStatus={actions.handleToggleMindMapNodeStatus}
-                            onExpand={actions.handleExpandSectionInPlan}
                             isLoading={isMindMapLoading}
                         />
                     )
@@ -428,21 +427,28 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
                 <div className="p-4 border-t border-brand-lightGrey bg-brand-surface z-20 sticky bottom-0">
                     <div className="flex gap-3 items-center w-full">
                         <button 
-                            onClick={handleProceed} 
+                            onClick={() => actions.explainCurrentNode(mindMap.find(n => n.isInProgress) || mindMap[0])} 
                             className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-primary text-white text-xs font-bold tracking-wider hover:bg-brand-primary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform"
                         >
-                            {mindMap.some(n => n.status === 'in-progress') ? 'Proceed Next' : 'Start Reading'}
+                            Explain
+                        </button>
+
+                        <button 
+                            onClick={() => actions.goToNextNode()} 
+                            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-secondary text-white text-xs font-bold tracking-wider hover:bg-brand-secondary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform"
+                        >
+                            Next
                         </button>
                         
-                        {/* Expand Section button */}
+                        {/* Expand button */}
                         {(() => {
-                            const inProgressNode = mindMap.find(n => n.status === 'in-progress');
+                            const inProgressNode = mindMap.find(n => n.isInProgress);
                             const shouldShow = inProgressNode && (!inProgressNode.children || inProgressNode.children.length === 0);
                             return shouldShow ? (
                                 <button
-                                    onClick={() => actions.expandSectionInPlan()}
+                                    onClick={() => actions.expandCurrentNode()}
                                     disabled={isMindMapLoading}
-                                    className="px-4 py-3 bg-brand-secondary hover:bg-brand-secondary/90 text-white rounded-full shadow-sm transition-all font-bold text-xs tracking-wide disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey hover:-translate-y-0.5 transform whitespace-nowrap"
+                                    className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-teal hover:bg-brand-teal/90 text-white text-xs font-bold tracking-wider disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey hover:-translate-y-0.5 transform whitespace-nowrap"
                                     title="Break this section into sub-sections for detailed reading"
                                 >
                                     Expand

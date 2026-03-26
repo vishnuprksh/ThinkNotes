@@ -136,7 +136,8 @@ export const generateMindMap = async (pages: PDFPageData[], sourceType: string =
     return rawNodes.map((n: any) => ({
       ...n,
       children: [],
-      status: 'locked'
+      isGenerated: false,
+      isInProgress: false
     }));
   } catch (error) {
     console.error("generateMindMap error:", error);
@@ -192,7 +193,8 @@ export const expandMindMapNode = async (
     return rawNodes.map((n: any) => ({
       ...n,
       children: [],
-      status: 'unlocked'
+      isGenerated: false,
+      isInProgress: false
     }));
   } catch (error) {
     console.error("expandMindMapNode error:", error);
@@ -219,7 +221,7 @@ export const generateResponse = async (
   // Find the in-progress plan node
   const findInProgress = (nodes: MindMapNode[]): MindMapNode | null => {
     for (const n of nodes) {
-      if (n.status === 'in-progress') return n;
+      if (n.isInProgress) return n;
       const c = findInProgress(n.children || []);
       if (c) return c;
     }

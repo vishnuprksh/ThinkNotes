@@ -542,7 +542,8 @@ const generateMindMap = async (pages, sourceType = 'pdf', goal) => {
     return rawNodes.map((n) => ({
       ...n,
       children: [],
-      status: 'locked'
+      isGenerated: false,
+      isInProgress: false
     }));
   } catch (error) {
     console.error("generateMindMap error:", error);
@@ -681,7 +682,8 @@ const normalizePlanNodes = (nodes) => {
       numberLabel,
       depth,
       children: [],
-      status: node.status || 'locked',
+      isGenerated: node.isGenerated ?? false,
+      isInProgress: node.isInProgress ?? false,
     };
   });
 };
@@ -882,7 +884,8 @@ const expandPlanSection = async (parentSection, chunks, metadata, sourceType = '
     ...node,
     depth: 2,
     numberLabel: `${parentSection.numberLabel || '?'}.${idx + 1}`,
-    status: idx === 0 ? 'in-progress' : 'locked',
+    isInProgress: idx === 0,
+    isGenerated: false,
     children: [],
   }));
 
@@ -1025,7 +1028,7 @@ exports.aiCallStream = onRequest(
 
           // ── SIMPLIFIED: Use in-progress node's page range for focused context ──
           const fullPages = allPages || [];
-          const inProgressNode = (currentMindMap || []).find(n => n.status === 'in-progress');
+          const inProgressNode = (currentMindMap || []).find(n => n.isInProgress);
 
           let contextPages;
           let contextText = context || "";

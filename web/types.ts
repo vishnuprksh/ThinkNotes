@@ -161,7 +161,8 @@ export interface MindMapNode {
   pageNumber: number;
   pageEnd?: number;
   children: MindMapNode[];
-  status: 'locked' | 'unlocked' | 'in-progress' | 'completed';
+  isGenerated: boolean;
+  isInProgress: boolean;
 }
 
 /**
@@ -178,7 +179,7 @@ export function getLearningPlanProgress(mindMap: MindMapNode[]) {
         if (!nodes || !Array.isArray(nodes)) return;
         for (const node of nodes) {
             total++;
-            if (node.status === 'completed') {
+            if (node.isGenerated) {
                 completed++;
             }
             if (node.children && node.children.length > 0) {
