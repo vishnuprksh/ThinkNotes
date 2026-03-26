@@ -1026,7 +1026,7 @@ exports.aiCallStream = onRequest(
           const ai = getAIClient();
           const lastUserMessage = messages[messages.length - 1].text;
 
-          // ── SIMPLIFIED: Use in-progress node's page range for focused context ──
+          // ── Use in-progress node's page range for focused context ──
           const fullPages = allPages || [];
           const inProgressNode = (currentMindMap || []).find(n => n.isInProgress);
 

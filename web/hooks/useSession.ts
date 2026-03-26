@@ -340,38 +340,30 @@ export const useSession = (user: User | null) => {
                 goal: sessionGoal,
             });
 
-            // Update mindMap with the new sub-nodes
-            const updateMindMapWithChildren = (nodes: MindMapNode[]): MindMapNode[] => {
-                return nodes.map(node => {
-                    if (node.id === currentNode.id) {
-                        return {
-                            ...node,
-                            isGenerated: true,
-                            isInProgress: false,
-                            children: children.map((c, i) => ({
-                                ...c,
-                                isInProgress: i === 0,
-                                isGenerated: false,
-                                pageNumber: c.pageNumber || node.pageNumber // ensure fallback to parent range
-                            }))
-                        };
-                    }
-                    if (node.children) {
-                        const updatedChildren = updateMindMapWithChildren(node.children);
-                        return {
-                            ...node,
-                            children: updatedChildren
-                        };
-                    }
-                    return node;
-                });
-            };
-
+            // Update mindMap with the new sub-nodes inserted after the parent
             setMindMap(prev => {
-                const clearedMap = clearInProgress(prev);
-                return updateMindMapWithChildren(clearedMap);
-            });
+                const parentIndex = prev.findIndex(n => n.id === currentNode.id);
+                if (parentIndex === -1) return prev;
 
+                const newContent = [...prev];
+                const childrenWithProps: MindMapNode[] = children.map((c, i) => ({
+                    ...c,
+                    isInProgress: i === 0,
+                    isGenerated: false,
+                    pageNumber: c.pageNumber || currentNode.pageNumber
+                }));
+
+                // Mark parent as generated and no longer in progress
+                newContent[parentIndex] = {
+                    ...currentNode,
+                    isGenerated: true,
+                    isInProgress: false
+                };
+
+                // Insert children immediately after parent
+                newContent.splice(parentIndex + 1, 0, ...childrenWithProps);
+                return newContent;
+            });
         } catch (e) {
             console.error("Expand section failed", e);
         } finally {
@@ -711,23 +703,16 @@ export const useSession = (user: User | null) => {
 
     const explainCurrentNode = useCallback((node: MindMapNode, updatedMap?: MindMapNode[]) => {
         const baseMap = updatedMap || mindMap;
-        const processNode = (nodes: MindMapNode[]): MindMapNode[] => {
-            return nodes.map(n => {
-                const isTarget = n.id === node.id;
-                const updated: MindMapNode & { selected?: boolean } = {
-                    ...n,
-                    isGenerated: isTarget ? true : n.isGenerated,
-                    isInProgress: isTarget ? true : n.isInProgress,
-                    selected: isTarget
-                };
-                if (n.children) {
-                    updated.children = processNode(n.children);
-                }
-                return updated;
-            });
-        };
+        const finalMap = baseMap.map(n => {
+            const isTarget = n.id === node.id;
+            return {
+                ...n,
+                isGenerated: isTarget ? true : n.isGenerated,
+                isInProgress: isTarget ? true : n.isInProgress,
+                selected: isTarget
+            };
+        });
 
-        const finalMap = processNode(baseMap);
         setMindMap(finalMap);
 
         if (node.pageNumber) setCurrentPage(node.pageNumber);
@@ -741,114 +726,40 @@ export const useSession = (user: User | null) => {
         const baseMap = updatedMap || mindMap;
         if (!baseMap || baseMap.length === 0) return;
 
-        // Helper to find node and its parent recursively
-        const findNodeInTree = (nodes: MindMapNode[], targetId: string, parent: MindMapNode | null = null): { node: MindMapNode, parent: MindMapNode | null } | null => {
-            for (const node of nodes) {
-                if (node.id === targetId) return { node, parent };
-                if (node.children) {
-                    const result = findNodeInTree(node.children, targetId, node);
-                    if (result) return result;
-                }
-            }
-            return null;
-        };
-
-        // Helper to find the current in-progress node anywhere in the tree
-        const findInProgressNode = (nodes: MindMapNode[]): MindMapNode | null => {
-            for (const node of nodes) {
-                if (node.isInProgress) return node;
-                if (node.children) {
-                    const found = findInProgressNode(node.children);
-                    if (found) return found;
-                }
-            }
-            return null;
-        };
-
-        const currentNode = findInProgressNode(baseMap);
-
+        const currentIndex = baseMap.findIndex(n => n.isInProgress);
         let nextNode: MindMapNode | null = null;
-
-        if (!currentNode) {
-            // No in-progress node, start with first node
+        
+        if (currentIndex === -1) {
             nextNode = baseMap[0];
-        } else {
-            const treeInfo = findNodeInTree(baseMap, currentNode.id);
-            if (treeInfo) {
-                const { parent: parentNode } = treeInfo;
-
-                // Priority:
-                // 1. First child of current node
-                if (currentNode.children && currentNode.children.length > 0) {
-                    nextNode = currentNode.children[0];
-                } else {
-                    // 2. Next sibling of current node
-                    const siblings = parentNode ? parentNode.children! : baseMap;
-                    const currentIndex = siblings.findIndex(n => n.id === currentNode.id);
-                    if (currentIndex < siblings.length - 1) {
-                        nextNode = siblings[currentIndex + 1];
-                    } else if (parentNode) {
-                        // 3. Keep going up to find next sibling of some ancestor
-                        let currentParent = parentNode;
-                        while (currentParent) {
-                            const ancestorInfo = findNodeInTree(baseMap, currentParent.id);
-                            const ancestorsSiblings = ancestorInfo?.parent ? ancestorInfo.parent.children! : baseMap;
-                            const parentIndex = ancestorsSiblings.findIndex(n => n.id === currentParent.id);
-                            
-                            if (parentIndex < ancestorsSiblings.length - 1) {
-                                nextNode = ancestorsSiblings[parentIndex + 1];
-                                break;
-                            }
-                            
-                            if (!ancestorInfo?.parent) break;
-                            currentParent = ancestorInfo.parent;
-                        }
-                    }
-                }
-            }
+        } else if (currentIndex < baseMap.length - 1) {
+            nextNode = baseMap[currentIndex + 1];
         }
 
         if (nextNode) {
-            const processNode = (nodes: MindMapNode[]): MindMapNode[] => {
-                return nodes.map(n => {
-                    const isTarget = n.id === nextNode!.id;
-                    const isCurrent = currentNode && n.id === currentNode.id;
-                    const updated: MindMapNode & { selected?: boolean } = {
-                        ...n,
-                        isInProgress: isTarget,
-                        isGenerated: isCurrent ? true : n.isGenerated,
-                        selected: isTarget
-                    };
-                    if (n.children) {
-                        updated.children = processNode(n.children);
-                    }
-                    return updated;
-                });
-            };
-            setMindMap(prev => {
-                const clearedMap = clearInProgress(prev);
-                return processNode(clearedMap);
-            });
+            const finalMap = baseMap.map(n => ({
+                ...n,
+                isInProgress: n.id === nextNode!.id,
+                isGenerated: (currentIndex !== -1 && n.id === baseMap[currentIndex].id) ? true : n.isGenerated,
+                selected: n.id === nextNode!.id
+            }));
+            
+            setMindMap(finalMap);
             if (nextNode.pageNumber) setCurrentPage(nextNode.pageNumber);
+            
+            handleSendMessage(
+                `Explain this section in detail: "${nextNode.title}". Focus on pages ${nextNode.pageNumber}${nextNode.pageEnd ? `-${nextNode.pageEnd}` : ''}.`,
+                finalMap
+            );
         }
-    }, [mindMap, setCurrentPage, clearInProgress]);
+    }, [handleSendMessage, mindMap, setCurrentPage]);
 
     const handleToggleMindMapNodeStatus = useCallback((node: MindMapNode) => {
-        const toggleNode = (nodes: MindMapNode[]): MindMapNode[] => {
-            return nodes.map(n => {
-                if (n.id === node.id) {
-                    return { ...n, isGenerated: !n.isGenerated };
-                }
-                if (n.children && n.children.length > 0) {
-                    return {
-                        ...n,
-                        children: toggleNode(n.children)
-                    };
-                }
-                return n;
-            });
-        };
-        setMindMap(prev => toggleNode(prev));
+        setMindMap(prev => prev.map(n => {
+            if (n.id === node.id) {
+                return { ...n, isGenerated: !n.isGenerated };
+            }
+            return n;
+        }));
     }, []);
 
     const lastSavedState = useRef<string | null>(null);

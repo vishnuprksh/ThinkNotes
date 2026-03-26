@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { MindMapNode } from '../types';
 
@@ -28,7 +27,6 @@ const NodeItem: React.FC<{
     };
 
     const depth = node.depth || 1;
-    const hasChildren = node.children && node.children.length > 0;
 
     return (
         <div 
@@ -95,29 +93,9 @@ const NodeItem: React.FC<{
                                 ? `P.${node.pageNumber}–${node.pageEnd}`
                                 : `P.${node.pageNumber}`}
                         </span>
-                        {hasChildren && (
-                            <span className="text-[10px] text-brand-teal bg-brand-teal/10 px-1.5 py-0.5 rounded border border-brand-teal/20">
-                                {node.children!.length} sub-sections
-                            </span>
-                        )}
                     </div>
                 </div>
             </div>
-
-            {/* Render children recursively with indentation and connection line */}
-            {hasChildren && (
-                <div className="space-y-2 mt-2 ml-4 pl-4 border-l border-brand-lightGrey relative">
-                    {node.children!.map(child => (
-                        <NodeItem
-                            key={child.id}
-                            node={child}
-                            onNodeClick={onNodeClick}
-                            onNodeDoubleClick={onNodeDoubleClick}
-                            onToggleStatus={onToggleStatus}
-                        />
-                    ))}
-                </div>
-            )}
         </div>
     );
 };
