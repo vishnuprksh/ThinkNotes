@@ -24,7 +24,7 @@ const NodeItem: React.FC<{
         }
         if (node.isGenerated) return 'border-green-500 bg-green-50 dark:bg-green-900/20';
         if (node.isInProgress) return 'border-blue-500 bg-blue-50 dark:bg-blue-900/20';
-        return 'border-brand-teal bg-white';
+        return 'border-brand-teal bg-white dark:bg-brand-grey/20';
     };
 
     const depth = node.depth || 1;
@@ -104,9 +104,9 @@ const NodeItem: React.FC<{
                 </div>
             </div>
 
-            {/* Render children recursively */}
+            {/* Render children recursively with indentation and connection line */}
             {hasChildren && (
-                <div className="space-y-2 mt-2">
+                <div className="space-y-2 mt-2 ml-4 pl-4 border-l border-brand-lightGrey relative">
                     {node.children!.map(child => (
                         <NodeItem
                             key={child.id}

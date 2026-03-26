@@ -435,25 +435,37 @@ export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) =>
 
                         <button 
                             onClick={() => actions.goToNextNode()} 
-                            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-secondary text-white text-xs font-bold tracking-wider hover:bg-brand-secondary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform"
+                            className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-secondary text-brand-primary dark:text-brand-surface text-xs font-bold tracking-wider hover:bg-brand-secondary/90 transition-all shadow-sm border border-brand-lightGrey hover:-translate-y-0.5 transform"
                         >
                             Next
                         </button>
                         
-                        {/* Expand button */}
+                        {/* Expand button and warning */}
                         {(() => {
                             const inProgressNode = mindMap.find(n => n.isInProgress);
                             const shouldShow = inProgressNode && (!inProgressNode.children || inProgressNode.children.length === 0);
-                            return shouldShow ? (
-                                <button
-                                    onClick={() => actions.expandCurrentNode()}
-                                    disabled={isMindMapLoading}
-                                    className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-teal hover:bg-brand-teal/90 text-white text-xs font-bold tracking-wider disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey hover:-translate-y-0.5 transform whitespace-nowrap"
-                                    title="Break this section into sub-sections for detailed reading"
-                                >
-                                    Expand
-                                </button>
-                            ) : null;
+                            
+                            if (!shouldShow) return null;
+
+                            const isSmallSection = (inProgressNode.pageEnd || inProgressNode.pageNumber) <= inProgressNode.pageNumber;
+
+                            return (
+                                <div className="flex flex-col gap-2 flex-1">
+                                    <button
+                                        onClick={() => actions.expandCurrentNode()}
+                                        disabled={isMindMapLoading || isSmallSection}
+                                        className="flex-1 flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-brand-teal hover:bg-brand-teal/90 text-brand-surface dark:text-brand-bg text-xs font-bold tracking-wider disabled:opacity-40 disabled:cursor-not-allowed border border-brand-lightGrey hover:-translate-y-0.5 transform whitespace-nowrap"
+                                        title={isSmallSection ? "small sections can not be subdivided" : "Break this section into sub-sections for detailed reading"}
+                                    >
+                                        Expand
+                                    </button>
+                                    {isSmallSection && (
+                                        <span className="text-[10px] text-orange-500 font-medium text-center uppercase tracking-tighter">
+                                            small sections can not be subdivided
+                                        </span>
+                                    )}
+                                </div>
+                            );
                         })()}
                     </div>
                 </div>

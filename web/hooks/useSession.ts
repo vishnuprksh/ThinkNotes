@@ -62,16 +62,10 @@ export const useSession = (user: User | null) => {
     const [isEditingNote, setIsEditingNote] = useState(false);
 
     const clearInProgress = useCallback((nodes: MindMapNode[]): MindMapNode[] => {
-        return nodes.map(node => {
-            const updatedNode = { 
-                ...node,
-                isInProgress: false
-            };
-            if (updatedNode.children) {
-                updatedNode.children = clearInProgress(updatedNode.children);
-            }
-            return updatedNode;
-        });
+        return nodes.map(node => ({
+            ...node,
+            isInProgress: false
+        }));
     }, []);
 
     useEffect(() => {
@@ -285,6 +279,13 @@ export const useSession = (user: User | null) => {
         const currentNode = findInProgressNode(mindMap);
         if (!currentNode) {
             console.warn("No in-progress section found");
+            return;
+        }
+
+        // PREVIEW: Guard against expanding small sections (1 page or less)
+        const isSmallSection = (currentNode.pageEnd || currentNode.pageNumber) <= currentNode.pageNumber;
+        if (isSmallSection) {
+            console.warn("Small section can not be subdivided");
             return;
         }
         
