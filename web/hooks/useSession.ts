@@ -231,6 +231,12 @@ export const useSession = (user: User | null) => {
             // Filter pages based on selected range
             const filteredPages = pages.filter(p => p.pageNumber >= startPage && p.pageNumber <= endPage);
 
+            // Filter outline to only include items within the selected range
+            const filteredOutline = (targetData.outline || []).filter(item => {
+                if (!item.pageNumber) return false;
+                return item.pageNumber >= startPage && item.pageNumber <= endPage;
+            });
+
             const metadata = {
                 title: targetData.metadata?.title || targetData.fileName,
                 author: targetData.metadata?.author,
@@ -239,7 +245,7 @@ export const useSession = (user: User | null) => {
                 totalPages: targetData.totalPages,
                 startPage: startPage,
                 endPage: endPage,
-                outline: targetData.outline || [],
+                outline: filteredOutline,
                 chunkMap: targetData.metadata?.chunkMap || [],
                 sourceType: targetData.sourceType,
                 goal: goal,

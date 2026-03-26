@@ -231,106 +231,8 @@ The following images were captured during this session. Embed each image inline 
 
   // ── Chunk-based agent loop prompts ───────────────────────────────────────
 
-  /**
-   * Step 1 of buildPlan loop: produce an initial rough plan from metadata alone,
-   * before any chunk text is loaded.
-   */
-  PLAN_BUILDER_INIT: (metadata, sourceType, goal) => {
+  CHUNK_INSIGHT_EXTRACT: (metadata, chunk, sourceType, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    const outlineText = metadata.outline && metadata.outline.length > 0
-      ? JSON.stringify(metadata.outline.slice(0, 30))
-      : '(none)';
-    const chunkRanges = (metadata.chunkMap || [])
-      .map(c => `${c.chunkId}: pages ${c.pageStart}–${c.pageEnd} [${c.sourceId}]`)
-      .join('\n');
-
-    return `You are a Document Reading Plan Architect. Generate an INITIAL sequential reading plan using ONLY the document metadata below — no content has been loaded yet.${goalLine}
-
-METADATA:
-- Title: ${metadata.title}${metadata.author ? `\n- Author: ${metadata.author}` : ''}${metadata.subject ? `\n- Subject: ${metadata.subject}` : ''}${metadata.keywords ? `\n- Keywords: ${metadata.keywords}` : ''}
-- Total Pages: ${metadata.totalPages}
-- SUBSET SELECTION: The user has selected a specific page range: Pages ${metadata.startPage || 1} to ${metadata.endPage || metadata.totalPages}.
-- Source Type: ${sourceType}
-- Bookmarks/Outline: ${outlineText}
-- Available Chunk Page Ranges:
-${chunkRanges || '(no chunks)'}
-
-INSTRUCTIONS:
-1. Create sections that cover ONLY the selected page range (Pages ${metadata.startPage || 1} to ${metadata.endPage || metadata.totalPages}) in order — with no gaps.
-2. DO NOT include pages outside this range.
-3. Each section MUST be mapped to a concrete, contiguous page range drawn from the chunk ranges above.
-4. The sections must be sequential: each section's pageEnd+1 should equal the next section's pageNumber.
-5. Keep descriptions under 15 words.
-6. Set status to "locked" for all nodes.
-
-CRITICAL: The plan is for sequential reading of the SELECTED RANGE — every page in the range ${metadata.startPage || 1}–${metadata.endPage || metadata.totalPages} must be covered by exactly one section.
-
-Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
-  },
-
-  /**
-   * Step N of buildPlan loop: refine the current plan after reading a new chunk.
-   */
-  PLAN_BUILDER_REFINE: (currentNodes, chunk, totalPages, goal) => {
-    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    return `You are refining a sequential document reading plan after reading a new document chunk.${goalLine}
-
-CURRENT PLAN (${currentNodes.length} sections):
-${JSON.stringify(currentNodes.slice(0, 25), null, 2)}
-
-NEW CHUNK — Pages ${chunk.pageStart}–${chunk.pageEnd} of ${totalPages} (Source: ${chunk.sourceId}):
-${chunk.text.substring(0, 100000)}
-
-REFINEMENT RULES:
-1. Ensure ALL pages from 1 to ${totalPages} remain covered — no gaps between sections.
-2. If this chunk reveals content NOT well-represented → add or split a node with the correct page range.
-3. If an existing node's page range is inaccurate → correct pageNumber/pageEnd.
-4. If two nodes clearly cover the same page range → merge them.
-5. Do NOT remove nodes unless they are true duplicates.
-6. Keep sections in page-number order.
-7. Return the COMPLETE updated plan (all sections, not just changed ones).
-
-CRITICAL: The plan is for sequential reading — cover every page, skip nothing.
-
-Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
-  },
-
-  PLAN_BUILDER_ROUGH: (metadata, firstChunk, sourceType, goal) => {
-    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    const firstChunkText = firstChunk
-      ? firstChunk.text.substring(0, 25000)
-      : '(no first chunk available)';
-
-    return `You are a Document Reading Plan Architect building a HIGH-LEVEL FLAT skeleton plan for a specific portion of a document.${goalLine}
-
-Use the document metadata, bookmarks/outline, and the FIRST chunk only. 
-
-METADATA:
-- Title: ${metadata.title}
-- Total Pages: ${metadata.totalPages}
-- SELECTED RANGE: Pages ${metadata.startPage || 1} to ${metadata.endPage || metadata.totalPages}.
-- Source Type: ${sourceType}
-- Bookmarks/Outline: ${metadata.outline && metadata.outline.length > 1 ? JSON.stringify(metadata.outline.slice(0, 30)) : '(none)'}
-
-FIRST CHUNK:
-Pages ${firstChunk ? `${firstChunk.pageStart}–${firstChunk.pageEnd}` : '(unknown)'}
-${firstChunkText}
-
-RULES:
-1. Build a HIGH-LEVEL FLAT skeleton plan covering ONLY the selected range (${metadata.startPage || 1}–${metadata.endPage || metadata.totalPages}).
-2. DO NOT include pages outside this range.
-3. Prioritize exact headings and page ranges from the outline, metadata, and table of contents.
-4. Keep descriptions under 15 words.
-5. STRICT FLAT HIERARCHY: Every node must be depth 1. DO NOT include sub-sections, child nodes, or any nested hierarchy.
-6. PRESERVE ORIGINAL DOCUMENT HEADINGS. Do not summarize or rename them.
-7. Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
-  },
-
-  CHUNK_INSIGHT_EXTRACT: (metadata, chunk, roughPlan = [], sourceType, goal) => {
-    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
-    const skeletonContext = roughPlan.length > 0 
-      ? `\nSKELETON PLAN (Overall Roadmap):\n${JSON.stringify(roughPlan, null, 2)}\n`
-      : '';
     const start = metadata.startPage || 1;
     const end = metadata.endPage || metadata.totalPages;
 
@@ -341,7 +243,7 @@ DOCUMENT:
 - Total Pages: ${metadata.totalPages}
 - SELECTED RANGE: Pages ${start} to ${end}.
 - Source Type: ${sourceType}
-${skeletonContext}
+
 CHUNK:
 - Pages: ${chunk.pageStart}–${chunk.pageEnd}
 - Chunk ID: ${chunk.id}
@@ -352,40 +254,40 @@ ${chunk.text.substring(0, 50000)}
 TASK:
 1. Identify the PRIMARY headings that appear in this chunk.
 2. ONLY include headings that fall within the selected page range [${start}, ${end}].
-3. Use the SKELETON PLAN as a guide to ensure you are capturing major headers that belong to the overall document structure.
-4. Return only top-level sections that cover significant portions of the text.
-5. Keep descriptions extremely short and objective.
-6. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
-7. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
-8. Return only significant parent headings.
+3. Return only top-level sections that cover significant portions of the text.
+4. Keep descriptions extremely short and objective.
+5. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
+6. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
+7. Return only significant parent headings.
 
 Return JSON: { "sections": [ { "title": string, "description": string, "level": 1 } ] }`;
   },
 
-  PLAN_BUILDER_FINAL: (metadata, roughPlan, chunkInsights, sourceType, goal) => {
+  PLAN_BUILDER_FINAL: (metadata, chunkInsights, sourceType, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
     const start = metadata.startPage || 1;
     const end = metadata.endPage || metadata.totalPages;
 
+    const outlineText = metadata.outline && metadata.outline.length > 0
+      ? `\nBOOKMARKS/OUTLINE FOR SELECTED RANGE:\n${JSON.stringify(metadata.outline.slice(0, 30))}\n`
+      : '';
+
     return `You are synthesizing the FINAL FLAT learning plan for a specific range of a document.${goalLine}
 
-Use BOTH inputs below: the high-level skeleton and the primary chunk insights.
+Use the primary chunk insights and bookmarks below to build a structural roadmap.
 
 DOCUMENT METADATA:
 - Title: ${metadata.title}
 - Total Pages: ${metadata.totalPages}
 - SELECTED RANGE: Pages ${start} to ${end}.
-
-SKELETON PLAN:
-${JSON.stringify(roughPlan.slice(0, 30), null, 2)}
-
+${outlineText}
 PRIMARY CHUNK INSIGHTS:
 ${JSON.stringify(chunkInsights, null, 2)}
 
 RULES:
 1. Build a flat plan covering EVERY page in the range ${start} to ${end} with NO gaps.
 2. DO NOT include sections for pages outside the range [${start}, ${end}].
-3. MERGE the skeleton and insights. Use the insights to identify the most important high-level sections within the range.
+3. Use the chunk insights and bookmarks to identify the most important high-level sections within the range.
 4. TARGET COARSE GRANULARITY: Focus on major chapters or parts. Aim for 5-12 parent sections total.
 5. STRICT FLAT HIERARCHY: Every node must be depth 1. Do NOT generate sub-sections or nested items. Detailed sub-topics should be merged into the description of the parent section.
 6. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. Chapter 1, Section 2).
@@ -747,25 +649,6 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId
       })
     : [];
 
-  const firstChunk = orderedChunks[0];
-  let roughPlan = [];
-
-  // Step 1 — rough plan from metadata + first chunk
-  try {
-    await updateProgress(5, "Creating initial roadmap...");
-    const initResp = await retryWithBackoff(() => ai.models.generateContent({
-      model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.PLAN_BUILDER_ROUGH(metadata, firstChunk, sourceType, goal),
-      config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
-    }));
-    const parsed = extractJSON(initResp.text || "{}");
-    roughPlan = parsed?.nodes || [];
-    console.log(`buildPlan: rough plan has ${roughPlan.length} nodes`);
-  } catch (e) {
-    console.error("buildPlan: rough-plan step failed:", e);
-  }
-
-  // Step 2 — inspect every chunk in order and collect section evidence.
   const collectedInsights = [];
   let currentStep = 0;
   const totalSteps = orderedChunks.length;
@@ -773,12 +656,12 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId
   for (const chunk of orderedChunks) {
     try {
       currentStep++;
-      const progress = 10 + Math.floor((currentStep / totalSteps) * 80);
+      const progress = 5 + Math.floor((currentStep / totalSteps) * 85);
       await updateProgress(progress, `Analyzing part ${currentStep} of ${totalSteps}...`);
 
       const resp = await retryWithBackoff(() => ai.models.generateContent({
         model: MODEL_CONFIGS.FLASH,
-        contents: PROMPTS.CHUNK_INSIGHT_EXTRACT(metadata, chunk, roughPlan, sourceType, goal),
+        contents: PROMPTS.CHUNK_INSIGHT_EXTRACT(metadata, chunk, sourceType, goal),
         config: { responseMimeType: "application/json", responseSchema: CHUNK_INSIGHT_SCHEMA },
       }));
 
@@ -802,25 +685,35 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId
     }
   }
 
-  // Step 3 — synthesize the final plan from the rough plan plus all chunk evidence.
-  let finalNodes = roughPlan;
+  // Step 3 — synthesize the final plan from all chunk evidence and metadata (including bookmarks).
+  let finalNodes = [];
   try {
     await updateProgress(95, "Synthesizing final learning plan...");
     const finalResp = await retryWithBackoff(() => ai.models.generateContent({
       model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.PLAN_BUILDER_FINAL(metadata, roughPlan, collectedInsights, sourceType, goal),
+      contents: PROMPTS.PLAN_BUILDER_FINAL(metadata, collectedInsights, sourceType, goal),
       config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
     }));
 
     const parsed = extractJSON(finalResp.text || "{}");
-    finalNodes = parsed?.nodes || roughPlan;
+    finalNodes = parsed?.nodes || [];
     console.log(`buildPlan: synthesized final plan with ${finalNodes.length} nodes from ${collectedInsights.length} chunk insight groups`);
   } catch (e) {
     console.error("buildPlan: final synthesis step failed:", e);
   }
 
   if (!finalNodes || finalNodes.length === 0) {
-    finalNodes = roughPlan;
+    // Basic fallback if synthesis fails: build a simple 1-node plan for the range
+    finalNodes = [{
+      id: "fallback-range",
+      title: "Document Content",
+      description: "Overview of the selected material.",
+      pageNumber: metadata.startPage || 1,
+      pageEnd: metadata.endPage || metadata.totalPages,
+      status: "locked",
+      depth: 1,
+      isInProgress: true
+    }];
   }
 
   // Clear progress once finished
