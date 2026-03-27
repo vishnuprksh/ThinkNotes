@@ -188,7 +188,7 @@ export const PDFViewer: React.FC<PDFViewerProps> = React.memo(({
                   onPageChange(Math.max(1, Math.min(totalPages, val)));
                 }
               }}
-              className="w-10 bg-brand-teal dark:bg-brand-teal text-white dark:text-white text-center text-xs font-bold py-0.5 rounded focus:outline-none focus:ring-2 focus:ring-brand-teal/50 shadow-sm"
+              className="w-10 bg-brand-lightGrey dark:bg-brand-lightGrey text-brand-teal dark:text-brand-teal text-center text-xs font-bold py-0.5 rounded focus:outline-none focus:ring-2 focus:ring-brand-teal/50 shadow-sm"
               title="Current Page"
             />
             <button 
