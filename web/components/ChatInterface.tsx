@@ -383,11 +383,10 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                             <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
                                 <path d="M11 3a1 1 0 10-2 0v1a1 1 0 102 0V3zM15.657 5.757a1 1 0 00-1.414-1.414l-.707.707a1 1 0 001.414 1.414l.707-.707zM18 10a1 1 0 01-1 1h-1a1 1 0 110-2h1a1 1 0 011 1zM5.05 6.464a1 1 0 10-1.414-1.414l.707-.707a1 1 0 101.414 1.414l-.707.707zM5 10a1 1 0 01-1 1H3a1 1 0 110-2h1a1 1 0 011 1zM8 16v-1h4v1a2 2 0 11-4 0zM12 14H8a4 4 0 014-4h.01a4 4 0 014 4z" />
                             </svg>
-                            Explain Simply
                         </button>
                     </div>
 
-                    <div className="absolute -inset-0.5 bg-brand-lightGrey rounded-full blur opacity-50 group-hover:opacity-100 transition duration-500"></div>
+                    <div className="absolute -inset-0.5 bg-brand-lightGrey rounded-full blur-sm opacity-20 group-hover:opacity-40 transition duration-500"></div>
                     <form onSubmit={handleSubmit} className="relative w-full">
                         <textarea
                             value={input}

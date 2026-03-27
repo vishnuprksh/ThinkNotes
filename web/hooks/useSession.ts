@@ -833,14 +833,19 @@ export const useSession = (user: User | null) => {
                 editorContent || "", 
                 (text) => {
                     resultText = text;
-                    // Replace [IMG_N] placeholders with real markdown image syntax in real-time
+                    // Replace [IMG_N] placeholders with direct URL in real-time
                     const processed = (sessionImages || []).reduce((t, img, i) => {
-                        return t.replaceAll(`[IMG_${i + 1}]`, img.imageUrl);
+                        const placeholder = `[IMG_${i + 1}]`;
+                        // Escape brackets for regex
+                        const escapedPlaceholder = placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                        const regex = new RegExp(escapedPlaceholder, 'g');
+                        return t.replace(regex, img.imageUrl);
                     }, text);
                     setSummary(processed);
                 }, 
                 undefined, 
-                group?.description
+                group?.description,
+                sessionImages
             );
 
             // If summary is still empty after generation, set a fallback message to prevent loops
@@ -1034,9 +1039,9 @@ export const useSession = (user: User | null) => {
         if (!pdfData?.fileData) return;
 
         if (savedHighlights.length > 0) {
-            await downloadHighlightedPDF(pdfData.fileData, savedHighlights);
+            await downloadHighlightedPDF(pdfData.fileData, savedHighlights, startPage, endPage);
         } else {
-            await downloadOriginalPDF(pdfData.fileData, pdfData.fileName);
+            await downloadOriginalPDF(pdfData.fileData, pdfData.fileName, startPage, endPage);
         }
     };
 

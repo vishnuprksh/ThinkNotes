@@ -125,7 +125,8 @@ export const generateSummary = async (
   editorContent?: string,
   onUpdate?: (text: string) => void,
   signal?: AbortSignal,
-  groupDescription?: string
+  groupDescription?: string,
+  images?: SessionImage[]
 ): Promise<void> => {
   const metadata = {
     title: pdfData.fileName,
@@ -136,7 +137,13 @@ export const generateSummary = async (
   };
   await callAIStream(
     'generateSummary',
-    { highlights, notes: notes.map(n => ({ text: n.text })), editorContent, metadata },
+    { 
+      highlights, 
+      notes: notes.map(n => ({ text: n.text })), 
+      editorContent, 
+      metadata,
+      images: (images || []).map(img => ({ description: img.description || "" }))
+    },
     onUpdate || (() => { }),
     undefined,
     signal

@@ -69,6 +69,20 @@ const MarkdownComponents = {
     table: ({ node, ...props }: any) => <div className="overflow-x-auto my-4 rounded border border-brand-lightGrey"><table {...props} className="min-w-full divide-y divide-brand-lightGrey dark:divide-zinc-800" /></div>,
     th: ({ node, ...props }: any) => <th {...props} className="px-2 py-1.5 text-left text-xs font-bold text-brand-grey uppercase bg-brand-bg" />,
     td: ({ node, ...props }: any) => <td {...props} className="px-2 py-1.5 text-sm text-brand-teal border-t border-brand-lightGrey" />,
+    img: ({ node, ...props }: any) => (
+        <div className="my-6 group relative overflow-hidden rounded-2xl border border-brand-lightGrey/50 shadow-lg hover:shadow-xl transition-all duration-300">
+            <img 
+                {...props} 
+                className="w-full h-auto object-cover max-h-[400px] transform group-hover:scale-[1.02] transition-transform duration-500" 
+                loading="lazy"
+            />
+            {props.alt && (
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 via-black/40 to-transparent p-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                    <p className="text-white text-xs font-medium truncate">{props.alt}</p>
+                </div>
+            )}
+        </div>
+    ),
 };
 
 export const ExtrasPanel: React.FC<ExtrasPanelProps> = ({ onReferenceClick }) => {

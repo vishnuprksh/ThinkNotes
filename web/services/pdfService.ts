@@ -195,10 +195,40 @@ export const chunkPagesByCharacters = (pages: PDFPageData[], maxChars = 50_000):
   return chunks.map(c => ({ ...c, totalChunks }));
 }
 
-export const downloadOriginalPDF = async (fileData: ArrayBuffer, fileName?: string): Promise<void> => {
+export const downloadOriginalPDF = async (fileData: ArrayBuffer, fileName?: string, startPage?: number, endPage?: number): Promise<void> => {
   if (!fileData) return;
 
-  const blob = new Blob([fileData as any], { type: 'application/pdf' });
+  let finalData: ArrayBuffer | Uint8Array = fileData;
+
+  // Trim PDF if range is provided and not the full document
+  if (startPage !== undefined && endPage !== undefined) {
+    try {
+      const pdfLibDoc = await PDFDocument.load(fileData);
+      const totalPages = pdfLibDoc.getPageCount();
+
+      // Only trim if the range is smaller than the full document
+      if (startPage > 1 || endPage < totalPages) {
+        const trimmedDoc = await PDFDocument.create();
+        
+        // pdf-lib uses 0-based indices for pages
+        const pagesToCopy = Array.from(
+          { length: endPage - startPage + 1 }, 
+          (_, i) => startPage - 1 + i
+        ).filter(idx => idx >= 0 && idx < totalPages);
+
+        if (pagesToCopy.length > 0) {
+          const copiedPages = await trimmedDoc.copyPages(pdfLibDoc, pagesToCopy);
+          copiedPages.forEach(page => trimmedDoc.addPage(page));
+          finalData = await trimmedDoc.save();
+        }
+      }
+    } catch (err) {
+      console.error("Error trimming PDF for download:", err);
+      // Fallback to original data if trimming fails
+    }
+  }
+
+  const blob = new Blob([finalData as any], { type: 'application/pdf' });
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = fileName || 'document.pdf';
@@ -210,7 +240,9 @@ export const downloadOriginalPDF = async (fileData: ArrayBuffer, fileName?: stri
 
 export const downloadHighlightedPDF = async (
   fileData: ArrayBuffer,
-  highlights: Array<{ page: number, text: string }>
+  highlights: Array<{ page: number, text: string }>,
+  startPage?: number,
+  endPage?: number
 ): Promise<void> => {
   if (!fileData || highlights.length === 0) return;
 
@@ -219,7 +251,7 @@ export const downloadHighlightedPDF = async (
     const pdfJsDoc = await pdfJsTask.promise;
 
     const pdfLibDoc = await PDFDocument.load(fileData);
-    const pages = pdfLibDoc.getPages();
+    const totalOriginalPages = pdfLibDoc.getPageCount();
 
     const normalize = (str: string) => str.toLowerCase().replace(/[\s\p{P}]+/gu, '');
 
@@ -231,6 +263,8 @@ export const downloadHighlightedPDF = async (
 
     for (const pageNumStr of Object.keys(highlightsByPage)) {
       const pageNum = parseInt(pageNumStr);
+      if (pageNum < 1 || pageNum > totalOriginalPages) continue;
+
       const pageHighlights = highlightsByPage[pageNum];
 
       const pdfJsPage = await pdfJsDoc.getPage(pageNum);
@@ -282,7 +316,25 @@ export const downloadHighlightedPDF = async (
       }
     }
 
-    const pdfBytes = await pdfLibDoc.save();
+    // Trim PDF if range is provided and not the full document
+    let finalDoc = pdfLibDoc;
+    if (startPage !== undefined && endPage !== undefined) {
+      if (startPage > 1 || endPage < totalOriginalPages) {
+        const trimmedDoc = await PDFDocument.create();
+        const pagesToCopy = Array.from(
+          { length: endPage - startPage + 1 }, 
+          (_, i) => startPage - 1 + i
+        ).filter(idx => idx >= 0 && idx < totalOriginalPages);
+
+        if (pagesToCopy.length > 0) {
+          const copiedPages = await trimmedDoc.copyPages(pdfLibDoc, pagesToCopy);
+          copiedPages.forEach(page => trimmedDoc.addPage(page));
+          finalDoc = trimmedDoc;
+        }
+      }
+    }
+
+    const pdfBytes = await finalDoc.save();
     const blob = new Blob([pdfBytes as any], { type: 'application/pdf' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);

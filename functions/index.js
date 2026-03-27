@@ -12,13 +12,21 @@ const { GoogleGenAI, Type } = require("@google/genai");
 const PROMPTS = {
   SESSION_TITLE: (context) => `Based on the following document content, suggest a concise, professional title (max 6 words). Output ONLY the title text.\n\nCONTENT:\n${context}`,
 
+  PARETO_PRINCIPLE: `
+  ⚠️ APPLY PARETO PRINCIPLE (80/20 RULE):
+  - Identify the 20% of the content that provides 80% of the value/understanding.
+  - Focus EXCLUSIVELY on these core concepts.
+  - Omit trivial details, repetitive explanations, or minor technicalities unless they are essential to the core message.
+  - Present these core concepts in a way that a 15-year-old could easily understand.
+  - Use simple analogies and avoid unnecessary jargon.
+  - If you must use a technical term, explain it briefly in simple terms.`,
+
   SIMPLIFY: `Break down this content into clear and simple key points.
 ⚠️ CRITICAL REQUIREMENTS:
-- Include EVERY idea mentioned in the original
-- Do NOT cut out any concepts—I need the complete explanation
-- Keep the same logical flow from start to finish
-- Use the exact same examples from the text
-- Add clarifications in parentheses if needed, but never remove content`,
+- Focus on the most important 20% of the information that conveys 80% of the value.
+- Use simple language suitable for a 15-year-old.
+- Keep the logical flow but simplify the presentation.
+- Use relatable analogies to explain complex parts.`,
 
   MIND_MAP_GENERATION: (context, type = 'pdf', goal) => {
     const goalInstruction = goal ? `\nUSER GOAL: "${goal}"\nTailor the curriculum/plan specifically to achieve this goal.` : '';
@@ -158,10 +166,12 @@ const PROMPTS = {
        - Write short sentences. No complex or academic phrasing.
        - Write like you're explaining to a curious friend — direct, warm, clear.
 
-    3. CONCISE BUT COMPLETE:
+    3. CONCISE BUT COMPLETE (PARETO 80/20):
+       - Find the 20% of the information that provides 80% of the value.
+       - Focus strictly on these core concepts.
        - Remove all filler phrases like "It is important to note that", "As we can see", "In this regard".
        - Every sentence must carry a real fact, concept, or example. No padding.
-       - BUT: Never skip any actual information, data point, figure, formula, or argument from the source — compress the style, not the substance.
+       - Aim for clarity that a 15-year-old would understand. Use analogies for anything complex.
 
     4. EXAMPLES ARE MANDATORY:
        - Follow every concept with a concrete, relatable example.
@@ -183,7 +193,7 @@ const PROMPTS = {
     8. CHECK-IN QUESTION: End with ONE short, specific question to verify understanding — not "Does that make sense?" but something targeted like "What do you think happens when X changes here?".`;  
   },
 
-  SUMMARY: (highlights, notes, metadata, imageContext) => {
+  SUMMARY: (highlights, notes, metadata, images) => {
     let metaContext = '';
     if (metadata) {
       if (metadata.title) metaContext += `SOURCE TITLE: ${metadata.title}\n`;
@@ -192,6 +202,13 @@ const PROMPTS = {
       if (metadata.outline && metadata.outline.length > 0) metaContext += `BOOKMARKS/OUTLINE: ${JSON.stringify(metadata.outline)}\n`;
       if (metadata.documents && metadata.documents.length > 0) metaContext += `FILES INCLUDED: ${JSON.stringify(metadata.documents)}\n`;
     }
+
+    let imageString = '';
+    if (images && images.length > 0) {
+      imageString = '\nSESSION IMAGES (Use [IMG_N] to embed):\n' + 
+        images.map((img, i) => `[IMG_${i + 1}]: ${img.description || 'Image ' + (i + 1)}`).join('\n');
+    }
+
     return `You are a "Quick-Glance" Synthesis Assistant. Your goal is to turn research material into a clear, simple, and engaging article that a 15-year-old could understand in a 2-minute read.
 
 STYLE & TONE:
@@ -209,10 +226,7 @@ ${metaContext ? `METADATA:\n${metaContext}\n` : ''}SOURCE HIGHLIGHTS:
 ${highlights}
 
 USER-PROVIDED NOTES & CONTEXT:
-${notes}${imageContext ? `
-
-SESSION IMAGES:
-The following images were captured during this session. Embed each image inline at the most relevant point using this EXACT syntax: ![short description]([IMG_N]) — where N is the image number listed below. Use ONLY the placeholder token, NOT a real URL. Weave them naturally into the content.` : ''}`;
+${notes}${imageString ? `\n\n${imageString}\n\nWeave these images naturally into the content using the ![description]([IMG_N]) syntax.` : ''}`;
   },
 
   BRAINSTORM_IDENTIFY: (query, sessions) => `Identify relevant Session IDs for query: "${query}". Return JSON array of strings.
@@ -1002,7 +1016,7 @@ exports.aiCallStream = onRequest(
           }
 
         } else if (action === 'generateSummary') {
-          const { highlights, notes, metadata, editorContent = "" } = params;
+          const { highlights, notes, metadata, editorContent = "", images = [] } = params;
           const ai = getAIClient();
           const highlightContext = (highlights || []).map(h => `[Page ${h.page}] ${h.text}`).join('\n');
           const noteContext = (notes || []).map(n => n.text).join('\n');
@@ -1010,7 +1024,7 @@ exports.aiCallStream = onRequest(
 
           const streamResponse = await ai.models.generateContentStream({
             model: MODEL_CONFIGS.FLASH,
-            contents: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata),
+            contents: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata, images),
           });
           for await (const chunk of streamResponse) {
             const delta = chunk.text || "";
