@@ -455,7 +455,6 @@ export const PDFPage = React.memo(({
                                     mixBlendMode: 'multiply', pointerEvents: 'none',
                                     zIndex: isActive ? 10 : 5,
                                     boxShadow: shadow,
-                                    borderBottom: '2px solid rgba(20, 184, 166, 0.8)', // brand-teal
                                     borderRadius: '2px',
                                     transition: 'all 0.3s ease',
                                     animation: isActive ? 'pulse-highlight 2s infinite' : 'none'

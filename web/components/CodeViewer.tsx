@@ -68,7 +68,7 @@ export const CodeViewer: React.FC<CodeViewerProps> = ({
           <>
             {before}
             <span 
-                className="relative bg-brand-highlight border-b-2 border-brand-teal dark:border-indigo-400"
+                className="relative bg-brand-highlight"
             >
                 {highlight}
                 <button 

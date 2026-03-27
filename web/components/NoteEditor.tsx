@@ -317,7 +317,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
                         
                         const span = document.createElement('span');
                         span.setAttribute('data-active-highlight', 'true');
-                        span.className = 'bg-brand-sky/40 border-b-2 border-brand-teal rounded-sm px-0.5 animate-pulse';
+                        span.className = 'bg-brand-sky/40 rounded-sm px-0.5 animate-pulse';
                         
                         range.surroundContents(span);
                         span.scrollIntoView({ behavior: 'smooth', block: 'center' });
