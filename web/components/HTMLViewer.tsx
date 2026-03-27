@@ -131,7 +131,7 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                             <span 
                                 key={i} 
                                 data-highlight-text={encodeURIComponent(part)}
-                                className="relative bg-brand-highlight border-b-2 border-brand-teal dark:border-indigo-400 mx-0.5"
+                                className="relative bg-brand-sky/40 border-b-2 border-brand-teal rounded-sm px-0.5 animate-pulse mx-0.5 shadow-[0_0_12px_rgba(59,130,246,0.5)]"
                             >
                                 {part}
                                 <button 
@@ -151,9 +151,9 @@ export const HTMLViewer: React.FC<HTMLViewerProps> = ({
                                 key={i} 
                                 data-highlight-text={isActive ? encodeURIComponent(part) : undefined}
                                 className={`
-                                    rounded px-0.5 cursor-pointer transition-colors
-                                    ${isActive ? 'bg-brand-sky/50 ring-2 ring-brand-teal dark:ring-indigo-400' : 'bg-brand-peach/50 dark:bg-emerald-500/30'}
-                                    hover:bg-brand-coral/30
+                                    rounded-sm px-0.5 cursor-pointer transition-all border-b-2 border-brand-teal/80 mx-0.5
+                                    ${isActive ? 'bg-brand-sky/60 ring-2 ring-brand-teal ring-inset animate-pulse' : 'bg-brand-sky/40 shadow-[0_0_8px_rgba(59,130,246,0.4)]'}
+                                    hover:bg-brand-sky/60
                                 `}
                                 onClick={(e) => {
                                     e.stopPropagation();

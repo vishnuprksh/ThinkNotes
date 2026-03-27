@@ -255,9 +255,14 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
 
     const handleBubbleAction = (cmd: string) => {
         if (cmd === 'highlight') {
-            document.execCommand('hiliteColor', false, '#f0caa4');
             const selection = window.getSelection();
-            if (selection) onToggleHighlight(selection.toString(), 1);
+            if (selection && selection.toString()) {
+                const range = selection.getRangeAt(0);
+                const span = document.createElement('span');
+                span.className = 'bg-brand-sky/40 border-b-2 border-brand-teal rounded-sm px-0.5';
+                range.surroundContents(span);
+                onToggleHighlight(selection.toString(), 1);
+            }
         } else {
             exec(cmd);
         }

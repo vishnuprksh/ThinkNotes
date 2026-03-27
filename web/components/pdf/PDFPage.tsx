@@ -445,9 +445,8 @@ export const PDFPage = React.memo(({
                             
                             // Use CSS variables for colors to support dark mode themes
                             const isDark = document.documentElement.classList.contains('dark');
-                            const bgColor = type === 'saved' 
-                                ? (isDark ? 'rgba(251, 191, 36, 0.25)' : 'rgba(254, 243, 199, 0.4)') 
-                                : (isDark ? 'rgba(125, 76, 219, 0.35)' : 'rgba(59, 130, 246, 0.2)');
+                            const bgColor = isDark ? 'rgba(125, 76, 219, 0.35)' : 'rgba(59, 130, 246, 0.2)';
+                            const shadow = isDark ? '0 0 10px rgba(125, 76, 219, 0.6)' : '0 0 12px rgba(59, 130, 246, 0.7)';
                             
                             newHighlights.push({
                                 style: {
@@ -455,7 +454,8 @@ export const PDFPage = React.memo(({
                                     position: 'absolute', backgroundColor: bgColor,
                                     mixBlendMode: 'multiply', pointerEvents: 'none',
                                     zIndex: isActive ? 10 : 5,
-                                    boxShadow: isActive ? '0 0 12px rgba(59, 130, 246, 0.7)' : 'none',
+                                    boxShadow: shadow,
+                                    borderBottom: '2px solid rgba(20, 184, 166, 0.8)', // brand-teal
                                     borderRadius: '2px',
                                     transition: 'all 0.3s ease',
                                     animation: isActive ? 'pulse-highlight 2s infinite' : 'none'
