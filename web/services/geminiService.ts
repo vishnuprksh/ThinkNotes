@@ -250,7 +250,7 @@ export const generateResponse = async (
     : baseInstructions;
 
   try {
-    const response = await retryWithBackoff<GenerateContentResponse>(() => ai.models.generateContent({
+    const orchestratorResponse = await retryWithBackoff<GenerateContentResponse>(() => ai.models.generateContent({
       model: MODEL_CONFIGS.FLASH,
       contents: [
         { role: "user", parts: [{ text: PROMPTS.ORCHESTRATOR(JSON.stringify(currentMindMap), lastUserMessage, relevantPages.map(p => `--- Page ${p.pageNumber || p.index} ---\n${p.text}`).join('\n\n'), sessionGoal) }] }
@@ -272,13 +272,67 @@ export const generateResponse = async (
               }
             },
             teacherInstructions: { type: Type.STRING },
-          }
+          },
+          required: ["isSystemAction", "planUpdate", "teacherInstructions"]
         }
       }
     }));
-    // Rest of existing generateResponse if any...
+
+    const orchestratorData = extractJSON(orchestratorResponse.text || "{}");
+    if (orchestratorData?.planUpdate) {
+      // Logic to update mind map nodes based on planUpdate
+      const updateNodes = (nodes: MindMapNode[]): MindMapNode[] => {
+        return nodes.map(node => {
+          const update = orchestratorData.planUpdate.find((u: any) => u.id === node.id);
+          let newNode = { ...node };
+          if (update) {
+            newNode.isInProgress = update.status === "in-progress";
+            // Map status strings to whatever internal boolean/enum markers are used if needed
+          }
+          if (node.children) newNode.children = updateNodes(node.children);
+          return newNode;
+        });
+      };
+      onMindMapUpdate(updateNodes(currentMindMap));
+    }
   } catch (err) {
     console.error("Orchestrator error:", err);
+  }
+
+  const contextText = relevantPages
+    .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
+    .join('\n\n');
+
+  const systemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
+
+  const recentHistory = messages.slice(-6).map(m => ({
+    role: (m.role === MessageRole.USER ? 'user' : 'model') as 'user' | 'model',
+    parts: [{ text: m.text }]
+  }));
+
+  try {
+    const responseArr = await ai.models.generateContentStream({
+      model: MODEL_CONFIGS.FLASH,
+      contents: recentHistory,
+      config: {
+        systemInstruction: systemPrompt,
+        temperature: 0.2,
+        tools: [
+          { googleSearch: {} } as any
+        ],
+      },
+    });
+
+    let fullText = "";
+    for await (const chunk of (responseArr as any)) {
+      if (signal?.aborted) break;
+      const c = chunk as GenerateContentResponse;
+      fullText += c.text || "";
+      onStream(fullText);
+    }
+  } catch (error) {
+    console.error("Generation failed:", error);
+    throw error;
   }
 };
 
@@ -309,46 +363,6 @@ export const generateImageDescription = async (base64Image: string): Promise<str
   } catch (error) {
     console.error("generateImageDescription error:", error);
     return "";
-  }
-};
-
-  const contextText = relevantPages
-    .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
-    .join('\n\n');
-
-  const systemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
-
-  const recentHistory = messages.slice(-6).map(m => ({
-    role: (m.role === MessageRole.USER ? 'user' : 'model') as 'user' | 'model',
-    parts: [{ text: m.text }]
-  }));
-
-  try {
-    const response = await ai.models.generateContentStream({
-      model: MODEL_CONFIGS.FLASH,
-      contents: recentHistory,
-      config: {
-        systemInstruction: systemPrompt,
-        temperature: 0.2,
-        thinkingConfig: {
-          thinkingLevel: "LOW",
-        },
-        tools: [
-          { googleSearch: {} }
-        ],
-      },
-    });
-
-    let fullText = "";
-    for await (const chunk of response) {
-      if (signal?.aborted) break;
-      const c = chunk as GenerateContentResponse;
-      fullText += c.text || "";
-      onStream(fullText);
-    }
-  } catch (error) {
-    console.error("Generation failed:", error);
-    throw error;
   }
 };
 
