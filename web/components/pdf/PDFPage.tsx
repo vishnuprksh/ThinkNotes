@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { useSessionContext } from '../../contexts/SessionContext';
+import { generateImageDescription } from '../../services/geminiService';
 
 interface HighlightRect {
   style: React.CSSProperties;
@@ -56,6 +57,7 @@ export const PDFPage = React.memo(({
     // Screenshot state
     const [isDrawing, setIsDrawing] = useState(false);
     const [screenshotDescription, setScreenshotDescription] = useState('');
+    const [isGeneratingDescription, setIsGeneratingDescription] = useState(false);
     const [showDescriptionModal, setShowDescriptionModal] = useState(false);
     const [capturedImageData, setCapturedImageData] = useState<string | null>(null);
     const [startPos, setStartPos] = useState({ x: 0, y: 0 });
@@ -142,8 +144,17 @@ export const PDFPage = React.memo(({
                 x * ratio, y * ratio, width * ratio, height * ratio,
                 0, 0, width, height
             );
-            setCapturedImageData(tempCanvas.toDataURL('image/png'));
+            const imageData = tempCanvas.toDataURL('image/png');
+            setCapturedImageData(imageData);
             setShowDescriptionModal(true);
+
+            // Automatically generate description
+            setIsGeneratingDescription(true);
+            generateImageDescription(imageData)
+                .then(desc => {
+                    if (desc) setScreenshotDescription(desc);
+                })
+                .finally(() => setIsGeneratingDescription(false));
         }
     };
 
@@ -550,10 +561,21 @@ export const PDFPage = React.memo(({
                                 <img src={capturedImageData} alt="Captured" className="max-w-full max-h-full object-contain" />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-xs font-bold uppercase tracking-wider text-brand-grey">Description</label>
+                                <div className="flex justify-between items-center">
+                                    <label className="text-xs font-bold uppercase tracking-wider text-brand-grey">Description</label>
+                                    {isGeneratingDescription && (
+                                        <span className="text-[10px] text-brand-primary animate-pulse flex items-center gap-1 font-medium">
+                                            <svg className="animate-spin h-2 w-2" viewBox="0 0 24 24">
+                                                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                                                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                                            </svg>
+                                            AI generating...
+                                        </span>
+                                    )}
+                                </div>
                                 <textarea 
                                     className="w-full h-24 p-4 text-sm bg-brand-bg border border-brand-lightGrey rounded-xl focus:ring-2 focus:ring-brand-primary outline-none resize-none text-brand-teal placeholder:text-brand-grey/50 transition-all shadow-inner"
-                                    placeholder="Briefly describe what this screenshot shows..."
+                                    placeholder={isGeneratingDescription ? "AI is analyzing the image..." : "Briefly describe what this screenshot shows..."}
                                     value={screenshotDescription}
                                     onChange={(e) => setScreenshotDescription(e.target.value)}
                                     autoFocus

@@ -270,7 +270,9 @@ TASK:
 2. ONLY include headings that fall within the selected page range [${start}, ${end}].
 3. Return only top-level sections that cover significant portions of the text.
 4. Keep descriptions extremely short and objective.
-5. PRESERVE ORIGINAL DOCUMENT LANGUAGE for titles. Do not over-modify.
+5. NAMING RULES:
+   - If a section title is available in the content (e.g., heading, chapter title), use it DIRECTLY.
+   - Otherwise, create a concise name based on the core topic.
 6. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
 7. Return only significant parent headings.
 
@@ -302,7 +304,7 @@ RULES:
 1. Build a flat plan covering EVERY page in the range ${start} to ${end} with NO gaps.
 2. DO NOT include sections for pages outside the range [${start}, ${end}].
 3. Use the chunk insights and bookmarks to identify the most important high-level sections within the range.
-4. TARGET COARSE GRANULARITY: Every section MUST encompass at least 200 words of substantive document content. If topics are too brief, merge them into a single coherent section. Aim for 5-12 parent sections total.
+4. TARGET INCREASED GRANULARITY: Every section MUST encompass at least 50 words of substantive document content. If topics are too brief, merge them into a single coherent section. Aim for 8-20 parent sections total.
 5. STRICT FLAT HIERARCHY: Every node must be depth 1. Do NOT generate sub-sections or nested items. Detailed sub-topics should be merged into the description of the parent section.
 6. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. Chapter 1, Section 2).
 7. PRESERVE ORIGINAL HEADINGS: Use the exact titles found in the document.
@@ -331,8 +333,10 @@ TASK:
 2. Break the parent section into 2–4 granular sections, each covering a distinct concept or topic.
 3. Each section MUST fit entirely within the parent's page range (${parentSection.pageNumber}–${parentSection.pageEnd}).
 4. Page ranges of sections must be contiguous and non-overlapping, covering the entire parent range.
-5. Target at least 200 words of content per section for meaningful depth. If a topic is too small, merge it into an adjacent one.
-6. Use clear, descriptive titles that reflect the specific topic.
+5. Target at least 50 words of content per section for meaningful depth. If a topic is too small, merge it into an adjacent one.
+6. NAMING RULES:
+   - If a subsection title is available in the content (e.g., sub-heading, specific part name), use it DIRECTLY.
+   - Otherwise, create a clear, descriptive title based on the specific topic.
 7. Keep descriptions under 20 words each.
 
 CRITICAL: All section page ranges MUST be within [${parentSection.pageNumber}, ${parentSection.pageEnd}]. Do NOT create ranges outside this boundary.

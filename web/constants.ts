@@ -221,7 +221,9 @@ ${notes}`;
   - Example: [Page 5 | "The study concluded that the primary cause of the shift was atmospheric pressure, not temperature change."]
   - "SourceID" is the INTEGER found in the context header.
   
-  Use the provided highlights and notes to ground your answers.`
+  Use the provided highlights and notes to ground your answers.`,
+
+  IMAGE_DESCRIPTION: `Analyze the provided image crop and provide a concise, accurate description (max 30 words). Focus on key visual elements, text content, or diagrams present in the crop.`,
 };
 
 export const MODEL_CONFIGS = {

@@ -245,9 +245,72 @@ export const generateResponse = async (
     baseInstructions = `Answer the user's question based on the document content. Include page references.`;
   }
 
-  const instructions = simplifyMode 
+    instructions = simplifyMode 
     ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY}`
     : baseInstructions;
+
+  try {
+    const response = await retryWithBackoff<GenerateContentResponse>(() => ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: [
+        { role: "user", parts: [{ text: PROMPTS.ORCHESTRATOR(JSON.stringify(currentMindMap), lastUserMessage, relevantPages.map(p => `--- Page ${p.pageNumber || p.index} ---\n${p.text}`).join('\n\n'), sessionGoal) }] }
+      ],
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            isSystemAction: { type: Type.BOOLEAN },
+            planUpdate: { 
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  id: { type: Type.STRING },
+                  status: { type: Type.STRING, enum: ["locked", "in-progress", "completed"] },
+                }
+              }
+            },
+            teacherInstructions: { type: Type.STRING },
+          }
+        }
+      }
+    }));
+    // Rest of existing generateResponse if any...
+  } catch (err) {
+    console.error("Orchestrator error:", err);
+  }
+};
+
+export const generateImageDescription = async (base64Image: string): Promise<string> => {
+  const ai = getAIClient();
+  const base64Data = base64Image.split(',')[1] || base64Image;
+
+  try {
+    const response = await retryWithBackoff<GenerateContentResponse>(() => ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: [
+        {
+          role: "user",
+          parts: [
+            { text: PROMPTS.IMAGE_DESCRIPTION },
+            {
+              inlineData: {
+                mimeType: "image/png",
+                data: base64Data
+              }
+            }
+          ]
+        }
+      ]
+    }));
+
+    return response.text?.trim() || "";
+  } catch (error) {
+    console.error("generateImageDescription error:", error);
+    return "";
+  }
+};
 
   const contextText = relevantPages
     .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
