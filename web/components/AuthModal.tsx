@@ -43,9 +43,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-brand-bg via-brand-surface to-brand-lightGrey dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-800 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-800 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-800 flex items-center justify-center p-4">
       {/* Background Pattern */}
-      <div className="absolute inset-0 opacity-5 dark:opacity-10">
+      <div className="absolute inset-0 opacity-10 dark:opacity-10">
         <div className="absolute inset-0" style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000000' fill-opacity='0.1'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
         }} />
@@ -67,11 +67,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
         </div>
 
         {/* Auth Card */}
-        <div className="bg-white rounded-3xl shadow-2xl border border-brand-lightGrey/50 overflow-hidden">
+        <div className="bg-zinc-900 rounded-3xl shadow-2xl border border-zinc-800 overflow-hidden">
           {message && (
-            <div className="bg-brand-teal/5 p-4 text-center">
-              <p className="text-sm font-medium text-brand-teal flex items-center justify-center gap-2">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-sky" viewBox="0 0 20 20" fill="currentColor">
+            <div className="bg-zinc-800/50 p-4 text-center">
+              <p className="text-sm font-medium text-zinc-300 flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-brand-primary" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
                 </svg>
                 {message}
@@ -80,12 +80,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
           )}
 
           {/* Tab Switcher */}
-          <div className="flex bg-brand-bg/50 p-2 mx-6 mt-6 rounded-2xl">
+          <div className="flex bg-zinc-800/50 p-2 mx-6 mt-6 rounded-2xl">
             <button
               onClick={() => setIsLogin(true)}
               className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${isLogin
-                ? 'bg-white text-brand-teal shadow-sm ring-1 ring-brand-teal/20 dark:ring-zinc-700/50'
-                : 'text-brand-grey hover:text-brand-teal'
+                ? 'bg-zinc-800 text-white shadow-sm ring-1 ring-white/10'
+                : 'text-zinc-500 hover:text-white'
                 }`}
             >
               Log In
@@ -93,8 +93,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
             <button
               onClick={() => setIsLogin(false)}
               className={`flex-1 py-3 text-sm font-semibold rounded-xl transition-all duration-200 ${!isLogin
-                ? 'bg-white text-brand-teal shadow-sm ring-1 ring-brand-teal/20 dark:ring-zinc-700/50'
-                : 'text-brand-grey hover:text-brand-teal'
+                ? 'bg-zinc-800 text-white shadow-sm ring-1 ring-white/10'
+                : 'text-zinc-500 hover:text-white'
                 }`}
             >
               Sign Up
@@ -104,10 +104,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
           {/* Form */}
           <div className="p-8">
             <div className="mb-8 text-center">
-              <h2 className="text-2xl font-bold text-brand-teal mb-2">
+              <h2 className="text-2xl font-bold text-white mb-2">
                 {isLogin ? 'Welcome back' : 'Join ThinkNotes'}
               </h2>
-              <p className="text-brand-grey text-sm leading-relaxed">
+              <p className="text-zinc-400 text-sm leading-relaxed">
                 {isLogin
                   ? 'Sign in to continue your research journey'
                   : 'Create your account to start organizing knowledge'
@@ -118,43 +118,43 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
             <form onSubmit={handleSubmit} className="space-y-6">
               {!isLogin && (
                 <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-brand-teal">Full Name</label>
+                  <label className="block text-sm font-semibold text-zinc-300">Full Name</label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-4 py-3 rounded-xl bg-brand-bg border-2 border-transparent focus:border-brand-teal dark:focus:border-zinc-600 focus:ring-0 outline-none transition-all dark:text-brand-teal text-sm placeholder:text-brand-grey/60 dark:placeholder:text-zinc-500"
+                    className="w-full px-4 py-3 rounded-xl bg-zinc-800 border border-zinc-700 focus:border-brand-primary outline-none transition-all text-white text-sm placeholder:text-zinc-500"
                     placeholder="Enter your full name"
                   />
                 </div>
               )}
 
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-brand-teal">Email Address</label>
+                <label className="block text-sm font-semibold text-zinc-300">Email Address</label>
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full px-5 py-3.5 rounded-full bg-brand-surface border border-brand-lightGrey focus:border-brand-primary dark:focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/20 outline-none transition-all dark:text-brand-teal text-sm placeholder:text-brand-grey/60 shadow-sm"
+                  className="w-full px-5 py-3.5 rounded-xl bg-zinc-800 border border-zinc-700 focus:border-brand-primary outline-none transition-all text-white text-sm placeholder:text-zinc-500"
                   placeholder="Enter your email"
                 />
               </div>
 
               <div className="space-y-2">
-                <label className="block text-sm font-semibold text-brand-teal">Password</label>
+                <label className="block text-sm font-semibold text-zinc-300">Password</label>
                 <input
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="w-full px-5 py-3.5 rounded-full bg-brand-surface border border-brand-lightGrey focus:border-brand-primary dark:focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/20 outline-none transition-all dark:text-brand-teal text-sm placeholder:text-brand-grey/60 shadow-sm"
+                  className="w-full px-5 py-3.5 rounded-xl bg-zinc-800 border border-zinc-700 focus:border-brand-primary outline-none transition-all text-white text-sm placeholder:text-zinc-500"
                   placeholder="Enter your password"
                 />
               </div>
 
               {error && (
-                <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/20 text-red-600 dark:text-red-400 text-sm font-medium border border-red-200 dark:border-red-800/30 flex items-start gap-3">
+                <div className="p-4 rounded-xl bg-red-950/20 text-red-400 text-sm font-medium border border-red-800/30 flex items-start gap-3">
                   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 mt-0.5 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                   </svg>
