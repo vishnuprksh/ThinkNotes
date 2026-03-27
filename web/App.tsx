@@ -42,9 +42,9 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('theme_dark');
-      return saved !== null ? saved === 'true' : false;
+      return saved !== null ? saved === 'true' : true;
     }
-    return false;
+    return true;
   });
   const [sidebarWidth, setSidebarWidth] = useState(() => typeof window !== 'undefined' ? Math.max(320, window.innerWidth * 0.3) : 400);
   const [leftPanelWidth, setLeftPanelWidth] = useState(() => typeof window !== 'undefined' ? window.innerWidth * 0.40 : 400);
@@ -558,7 +558,7 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
           // Desktop: 3-Window Workspace
           <div className="flex-1 flex overflow-hidden w-full p-2 gap-2">
             {/* 1. Preview Panel (Left) */}
-            <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface border border-brand-lightGrey/60 rounded-3xl overflow-hidden shadow-sm z-10 relative">
+            <div style={{ width: leftPanelWidth }} className="flex-shrink-0 flex flex-col min-w-0 bg-brand-surface border border-brand-lightGrey/60 rounded-3xl overflow-hidden shadow-sm relative">
               <WorkspaceRenderer
                 activeHighlight={activeHighlight}
                 onToggleHighlight={handleToggleHighlight}

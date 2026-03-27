@@ -356,6 +356,7 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onNewChat, onRefer
                 <div
                     className="fixed z-[100] transform -translate-x-1/2 -translate-y-full mb-2 animate-in fade-in zoom-in duration-200"
                     style={{ left: selection.x, top: selection.y }}
+                    onMouseDown={(e) => e.preventDefault()}
                 >
                     <button
                         onClick={handleAddSelectionToNote}

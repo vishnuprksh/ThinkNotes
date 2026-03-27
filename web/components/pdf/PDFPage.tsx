@@ -546,7 +546,7 @@ export const PDFPage = React.memo(({
 
             {/* Description Modal */}
             {showDescriptionModal && capturedImageData && (
-                <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
                     <div className="bg-brand-surface rounded-2xl shadow-2xl border border-brand-lightGrey w-full max-w-lg overflow-hidden flex flex-col transform animate-in zoom-in-95 duration-200">
                         <div className="p-4 border-b border-brand-lightGrey flex justify-between items-center bg-brand-bg/50">
                             <h3 className="font-bold text-brand-teal">Save Screenshot</h3>
