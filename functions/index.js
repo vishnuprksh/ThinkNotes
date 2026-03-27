@@ -243,6 +243,13 @@ ${notes}${imageString ? `\n\n${imageString}\n\nWeave these images naturally into
   
   Use the provided highlights and notes to ground your answers.`,
 
+  KEYWORD_EXTRACTOR: (query) => `Extract 3-5 core search keywords from the following user question to find the most relevant document sections.
+  Output ONLY a JSON array of strings.
+  
+  QUESTION: "${query}"
+  
+  EXAMPLE: ["authentication", "security logic", "token management"]`,
+
   // ── Chunk-based agent loop prompts ───────────────────────────────────────
 
   CHUNK_INSIGHT_EXTRACT: (metadata, chunk, sourceType, goal) => {
@@ -436,6 +443,50 @@ const extractJSON = (text) => {
     }
     return null;
   }
+};
+
+/**
+ * Keyword-based RAG Logic:
+ * 1. Extracts keywords from the query using Gemini.
+ * 2. Ranks pages by keyword frequency.
+ * 3. Returns the top [count] pages.
+ */
+const getTopRelevantPages = async (ai, allPages, query, count = 6) => {
+  if (!allPages || allPages.length === 0) return [];
+
+  // 1. Extract Keywords
+  let keywords = [];
+  try {
+    const resp = await ai.models.generateContent({
+      model: MODEL_CONFIGS.FLASH,
+      contents: PROMPTS.KEYWORD_EXTRACTOR(query),
+    });
+    keywords = extractJSON(resp.text || "[]") || [];
+    console.log(`Keyword Extraction: Found [${keywords.join(', ')}] for query: "${query}"`);
+  } catch (e) {
+    console.error("Keyword extraction failed, falling back to query words:", e);
+    keywords = query.toLowerCase().split(/\W+/).filter(w => w.length > 3);
+  }
+
+  if (keywords.length === 0) return allPages.slice(0, count);
+
+  // 2. Rank Pages
+  const rankedPages = allPages.map(page => {
+    let score = 0;
+    const text = (page.text || "").toLowerCase();
+    keywords.forEach(kw => {
+      const regex = new RegExp(kw.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+      const matches = text.match(regex);
+      if (matches) score += matches.length;
+    });
+    return { ...page, score };
+  });
+
+  // 3. Return top N unique pages (sorted by score then page number)
+  return rankedPages
+    .sort((a, b) => b.score - a.score || a.pageNumber - b.pageNumber)
+    .slice(0, count)
+    .sort((a, b) => a.pageNumber - b.pageNumber); // Return in document order
 };
 
 // AI Functions
@@ -953,37 +1004,47 @@ exports.aiCallStream = onRequest(
 
       try {
         if (action === 'generateResponse' || action === 'chat') {
-          const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '', context, simplifyMode = false } = params;
+          const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '', context, simplifyMode = false, isKeywordSearch = false } = params;
           const ai = getAIClient();
           const lastUserMessage = messages[messages.length - 1].text;
 
-          // ── Use in-progress node's page range for focused context ──
+          // ── Context Selection Logic ──
           const fullPages = allPages || [];
           const inProgressNode = (currentMindMap || []).find(n => n.isInProgress);
 
-          let contextPages;
-          let contextText = context || "";
+          let contextPages = [];
+          
+          if (isKeywordSearch && fullPages.length > 0) {
+            // RAG Flow: For direct chat questions, keyword-search the whole document
+            contextPages = await getTopRelevantPages(ai, fullPages, lastUserMessage, 6);
+            console.log(`RAG Flow: Selecting top 6 pages based on keywords (Pages: ${contextPages.map(p => p.pageNumber).join(', ')})`);
+          } else if (inProgressNode) {
+            // Plan Flow: Focus on current section range
+            const startVal = inProgressNode.pageNumber || 1;
+            const endVal = inProgressNode.pageEnd || (startVal + 4);
+            
+            // Add padding: 1 page before and 2 pages after for continuity
+            const pageStart = Math.max(1, startVal - 1);
+            const pageEnd = endVal + 2;
 
-          if (!contextText) {
-            if (inProgressNode) {
-              const pageStart = inProgressNode.pageNumber || 1;
-              const pageEnd = inProgressNode.pageEnd || (pageStart + 4);
-              contextPages = fullPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
-              if (contextPages.length === 0) {
-                contextPages = fullPages.slice(0, 10);
-              }
-            } else {
-              contextPages = fullPages.slice(0, 10);
-            }
-
-            contextText = contextPages
-              .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
-              .join('\n\n');
+            contextPages = fullPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
           }
 
-          let baseInstructions = inProgressNode
-            ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Focus strictly on these specific pages. Address the user's specific progress or question: "${lastUserMessage}"`
-            : `Answer the user's question based on the document content provided below. Question: "${lastUserMessage}"`;
+          // Fallback if no specific pages selected/found
+          if (contextPages.length === 0) {
+            contextPages = fullPages.slice(0, 10);
+            console.log("Context Fallback: No section or keyword hits, defaulting to first 10 pages.");
+          }
+
+          const contextText = context || contextPages
+            .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
+            .join('\n\n');
+
+          let baseInstructions = isKeywordSearch
+            ? `Answer the user's specific question: "${lastUserMessage}" based on the document content provided below. If you don't find it, prioritize the user's goal: "${sessionGoal}".`
+            : inProgressNode 
+              ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Focus strictly on these specific pages. Address the user's specific progress or question: "${lastUserMessage}"`
+              : `Answer the user's question based on the document content provided below. Question: "${lastUserMessage}"`;
 
           const instructions = simplifyMode 
             ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY}`

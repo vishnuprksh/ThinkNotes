@@ -99,7 +99,8 @@ export const generateResponse = async (
   sessionGoal: string = '',
   simplifyMode: boolean = false,
   signal?: AbortSignal,
-  maxHistory: number = 7
+  maxHistory: number = 7,
+  isDirectQuestion: boolean = true
 ): Promise<void> => {
   const truncatedMessages = truncateMessageHistory(messages, maxHistory);
   await callAIStream(
@@ -111,6 +112,7 @@ export const generateResponse = async (
       sourceType,
       sessionGoal,
       simplifyMode,
+      isKeywordSearch: isDirectQuestion
     },
     onStream,
     onMindMapUpdate,

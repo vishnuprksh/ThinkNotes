@@ -586,7 +586,7 @@ export const useSession = (user: User | null) => {
         }
     }, [pdfData, currentSessionId, user, sessionTitle, messages, savedHighlights, notes, summary, editorContent, mindMap, currentGroupId]);
 
-    const handleSendMessage = useCallback(async (text: string, mindMapOverride?: MindMapNode[], simplifyMode: boolean = false) => {
+    const handleSendMessage = useCallback(async (text: string, mindMapOverride?: MindMapNode[], simplifyMode: boolean = false, isDirectQuestion: boolean = true) => {
         const abortController = new AbortController();
         setCurrentAbortController(abortController);
         const newUserMsg: ChatMessage = { id: Date.now().toString(), role: MessageRole.USER, text: text };
@@ -649,7 +649,9 @@ export const useSession = (user: User | null) => {
                     pdfData.sourceType,
                     sessionGoal || (messages.length === 0 ? text : ""),
                     simplifyMode,
-                    abortController.signal
+                    abortController.signal,
+                    7, // maxHistory
+                    isDirectQuestion
                 );
             }
         } catch (error) {
@@ -733,7 +735,9 @@ export const useSession = (user: User | null) => {
         if (node.pageNumber) setCurrentPage(node.pageNumber);
         handleSendMessage(
             `Explain this section in detail: "${node.title}". Focus on pages ${node.pageNumber}${node.pageEnd ? `-${node.pageEnd}` : ''}.`,
-            finalMap
+            finalMap,
+            false, // simplifyMode
+            false  // isDirectQuestion: False because it's triggered by the plan
         );
     }, [handleSendMessage, mindMap, setCurrentPage]);
 
