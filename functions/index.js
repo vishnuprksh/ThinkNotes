@@ -302,7 +302,7 @@ RULES:
 1. Build a flat plan covering EVERY page in the range ${start} to ${end} with NO gaps.
 2. DO NOT include sections for pages outside the range [${start}, ${end}].
 3. Use the chunk insights and bookmarks to identify the most important high-level sections within the range.
-4. TARGET COARSE GRANULARITY: Focus on major chapters or parts. Aim for 5-12 parent sections total.
+4. TARGET COARSE GRANULARITY: Every section MUST encompass at least 200 words of substantive document content. If topics are too brief, merge them into a single coherent section. Aim for 5-12 parent sections total.
 5. STRICT FLAT HIERARCHY: Every node must be depth 1. Do NOT generate sub-sections or nested items. Detailed sub-topics should be merged into the description of the parent section.
 6. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. Chapter 1, Section 2).
 7. PRESERVE ORIGINAL HEADINGS: Use the exact titles found in the document.
@@ -327,15 +327,15 @@ GRANULAR CHUNK INSIGHTS FROM THIS SECTION:
 ${JSON.stringify(chunkInsights, null, 2)}
 
 TASK:
-1. Analyze the chunk insights to identify distinct sub-topics or concepts within this section.
-2. Break the parent section into 3–6 granular sub-sections, each covering a distinct concept or topic.
-3. Each sub-section MUST fit entirely within the parent's page range (${parentSection.pageNumber}–${parentSection.pageEnd}).
-4. Page ranges of sub-sections must be contiguous and non-overlapping, covering the entire parent range.
-5. Target 1–2 pages per sub-section for fine-grained readability.
-6. Use clear, descriptive titles that reflect the specific sub-topic.
+1. Analyze the chunk insights to identify distinct topics or concepts within this section.
+2. Break the parent section into 2–4 granular sections, each covering a distinct concept or topic.
+3. Each section MUST fit entirely within the parent's page range (${parentSection.pageNumber}–${parentSection.pageEnd}).
+4. Page ranges of sections must be contiguous and non-overlapping, covering the entire parent range.
+5. Target at least 200 words of content per section for meaningful depth. If a topic is too small, merge it into an adjacent one.
+6. Use clear, descriptive titles that reflect the specific topic.
 7. Keep descriptions under 20 words each.
 
-CRITICAL: All sub-section page ranges MUST be within [${parentSection.pageNumber}, ${parentSection.pageEnd}]. Do NOT create ranges outside this boundary.
+CRITICAL: All section page ranges MUST be within [${parentSection.pageNumber}, ${parentSection.pageEnd}]. Do NOT create ranges outside this boundary.
 
 Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number } ] }`;
   },

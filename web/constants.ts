@@ -49,6 +49,7 @@ export const PROMPTS = {
     - Build a HIGH-LEVEL FLAT plan. Focus ONLY on major chapters or primary sections.
     - DO NOT include sub-sections, child nodes, or any nested hierarchy.
     - Cover the ENTIRE document from first page to last page with NO gaps.
+    - TARGET COARSE GRANULARITY: Every section MUST encompass at least 200 words of substantive document content. If topics are too brief, merge them into a single coherent section.
     - Create 5-12 parent sections total depending on document length.
     - Each section maps to a specific, contiguous page range.
     - PRESERVE ORIGINAL DOCUMENT HEADINGS. Do not summarize or rename them.
