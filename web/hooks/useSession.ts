@@ -230,6 +230,13 @@ export const useSession = (user: User | null) => {
 
             // Filter pages based on selected range
             const filteredPages = pages.filter(p => p.pageNumber >= startPage && p.pageNumber <= endPage);
+            
+            console.log(`[Plan Generation] Original pages: ${pages.length}, Filtered pages (${startPage}-${endPage}): ${filteredPages.length}`);
+            console.log(`[Plan Generation] Page numbers being processed:`, filteredPages.map(p => p.pageNumber));
+
+            if (filteredPages.length === 0) {
+                throw new Error(`No pages found in the selected range (${startPage}-${endPage})`);
+            }
 
             // Filter outline to only include items within the selected range
             const filteredOutline = (targetData.outline || []).filter(item => {
@@ -242,13 +249,13 @@ export const useSession = (user: User | null) => {
                 author: targetData.metadata?.author,
                 subject: targetData.metadata?.subject,
                 keywords: targetData.metadata?.keywords,
-                totalPages: targetData.totalPages,
                 startPage: startPage,
                 endPage: endPage,
-                outline: filteredOutline,
+                totalPages: filteredPages.length, // AI should focus on the subset size
                 chunkMap: targetData.metadata?.chunkMap || [],
                 sourceType: targetData.sourceType,
                 goal: goal,
+                outline: filteredOutline
             };
             
             const chunks = chunkPagesByCharacters(filteredPages);
@@ -272,7 +279,7 @@ export const useSession = (user: User | null) => {
         } finally {
             setIsMindMapLoading(false);
         }
-    }, [pdfData, user, currentSessionId, sessionGoal, editorContent]);
+    }, [pdfData, user, currentSessionId, sessionGoal, editorContent, startPage, endPage]);
 
     const expandCurrentNode = useCallback(async () => {
         if (!pdfData || !mindMap || mindMap.length === 0) return;
@@ -539,7 +546,7 @@ export const useSession = (user: User | null) => {
                     groupId: currentGroupId,
                     title: sessionTitle || pdfData.fileName,
                     updatedAt: Date.now(),
-                    pdfData: pdfData,
+                    pdfData: { ...pdfData, startPage, endPage },
                     messages: messages,
                     highlights: savedHighlights,
                     notes: notes,
@@ -790,7 +797,7 @@ export const useSession = (user: User | null) => {
                 groupId: currentGroupId,
                 title: sessionTitle || (viewMode === 'brainstorm' ? "Brainstorming Session" : pdfData.fileName),
                 updatedAt: Date.now(),
-                pdfData: pdfData,
+                pdfData: { ...pdfData, startPage, endPage },
                 messages: messages,
                 highlights: savedHighlights,
                 notes: notes,

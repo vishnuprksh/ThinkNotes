@@ -111,6 +111,8 @@ export interface PDFDocumentData {
 
   thumbnailData?: string;
   thumbnailUrl?: string;
+  startPage?: number;
+  endPage?: number;
 }
 
 export enum MessageRole {

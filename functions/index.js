@@ -50,14 +50,14 @@ const PROMPTS = {
       CONTENT CONTEXT:
       ${context}`;
     }
-    return `Create a comprehensive sequential reading plan that covers the ENTIRE document from start to finish, with no gaps.${goalInstruction}
-    Include 5–12 sections in document order. Every page must be covered by exactly one section.
+    return `Create a comprehensive sequential reading plan that covers the SELECTED RANGE of the document from start to finish, with no gaps.${goalInstruction}
+    Include 3–12 sections in document order. Every page in the selected range must be covered by exactly one section.
     Return a JSON object with a 'nodes' array.
     Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
-    - pageNumber: the starting page of the section (first page of the document = page 1).
+    - pageNumber: the starting page of the section (relative to the original document).
     - pageEnd: the ending page of the section (inclusive). Must be >= pageNumber.
     - Sections must be contiguous: each section's pageEnd + 1 must equal the next section's pageNumber.
-    - Together, all nodes must span from the very first page to the very last page — no gaps, no overlaps.
+    - Together, all nodes must span exactly the range provided in the content context — no gaps, no overlaps.
     
     CONTENT CONTEXT:
     ${context}`;
@@ -261,7 +261,6 @@ ${notes}${imageString ? `\n\n${imageString}\n\nWeave these images naturally into
 
 DOCUMENT:
 - Title: ${metadata.title}
-- Total Pages: ${metadata.totalPages}
 - SELECTED RANGE: Pages ${start} to ${end}.
 - Source Type: ${sourceType}
 
@@ -291,19 +290,14 @@ Return JSON: { "sections": [ { "title": string, "description": string, "level": 
     const start = metadata.startPage || 1;
     const end = metadata.endPage || metadata.totalPages;
 
-    const outlineText = metadata.outline && metadata.outline.length > 0
-      ? `\nBOOKMARKS/OUTLINE FOR SELECTED RANGE:\n${JSON.stringify(metadata.outline.slice(0, 30))}\n`
-      : '';
-
     return `You are synthesizing the FINAL FLAT learning plan for a specific range of a document.${goalLine}
 
 Use the primary chunk insights and bookmarks below to build a structural roadmap.
 
 DOCUMENT METADATA:
 - Title: ${metadata.title}
-- Total Pages: ${metadata.totalPages}
 - SELECTED RANGE: Pages ${start} to ${end}.
-${outlineText}
+
 PRIMARY CHUNK INSIGHTS:
 ${JSON.stringify(chunkInsights, null, 2)}
 
@@ -323,7 +317,7 @@ Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "t
   /**
    * Section expansion loop: break down a single parent section into granular sub-sections.
    */
-  PLAN_EXPANSION_REFINE: (parentSection, chunkInsights, totalPages, goal) => {
+  PLAN_EXPANSION_REFINE: (parentSection, chunkInsights, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
     return `You are breaking down a single section of a document into more granular sub-sections.${goalLine}
 
@@ -355,7 +349,7 @@ Return JSON: { "nodes": [ { "id": string, "title": string, "description": string
    * Conversation agent loop — Step 1: select which chunk IDs are relevant to a query.
    */
   CHUNK_SELECTOR: (metadata, query, chatHistory, mindMap, availableChunks) => {
-    const outlineText = metadata.outline && metadata.outline.length > 0
+    const outlineText = (metadata.outline && metadata.outline.length > 0)
       ? JSON.stringify(metadata.outline.slice(0, 20))
       : '(none)';
     const planText = mindMap && mindMap.length > 0
@@ -772,17 +766,7 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId
   }
 
   if (!finalNodes || finalNodes.length === 0) {
-    // Basic fallback if synthesis fails: build a simple 1-node plan for the range
-    finalNodes = [{
-      id: "fallback-range",
-      title: "Document Content",
-      description: "Overview of the selected material.",
-      pageNumber: metadata.startPage || 1,
-      pageEnd: metadata.endPage || metadata.totalPages,
-      status: "locked",
-      depth: 1,
-      isInProgress: true
-    }];
+    throw new Error("AI failed to generate a valid learning plan from the document chunks.");
   }
 
   // Clear progress once finished
@@ -845,7 +829,7 @@ const expandPlanSection = async (parentSection, chunks, metadata, sourceType = '
   try {
     const expansionResp = await retryWithBackoff(() => ai.models.generateContent({
       model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.PLAN_EXPANSION_REFINE(parentSection, sectionInsights, metadata.totalPages, goal),
+      contents: PROMPTS.PLAN_EXPANSION_REFINE(parentSection, sectionInsights, goal),
       config: { responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
     }));
 
@@ -945,8 +929,6 @@ exports.aiCall = onRequest(
           }));
           const metadata = {
               title: params.metadata?.title || "Untitled Document",
-              totalPages: params.pages?.length || params.metadata?.totalPages || 1,
-            outline: params.metadata?.outline || [],
               sourceType: params.sourceType || 'pdf',
               goal: params.goal
           };
