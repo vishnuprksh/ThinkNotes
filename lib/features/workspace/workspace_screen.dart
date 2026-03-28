@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/session_provider.dart';
 import '../../models/app_models.dart';
+import '../pdf/pdf_viewer_screen.dart';
+import '../web/url_scraper_screen.dart';
 
 class WorkspaceScreen extends StatefulWidget {
   const WorkspaceScreen({super.key});
@@ -103,9 +105,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   Widget _buildCenterContent(SourceType type) {
     switch (type) {
       case SourceType.pdf:
-        return const Center(child: Text('PDF Viewer Placeholder (Phase 2)'));
+        return const PDFViewerScreen();
       case SourceType.url:
-        return const Center(child: Text('Web/YouTube Scraper Placeholder (Phase 2)'));
+      case SourceType.youtube:
+        return const URLScraperScreen();
       case SourceType.note:
         return _buildNoteEditorPlaceholder();
       case SourceType.brainstorm:

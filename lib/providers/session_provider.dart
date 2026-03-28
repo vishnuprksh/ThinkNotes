@@ -12,6 +12,10 @@ class SessionProvider extends ChangeNotifier {
   List<ChatMessage> _messages = [];
   List<MindMapNode> _mindMap = [];
   bool _isAILoading = false;
+  
+  // Document/Asset tracking
+  final Map<String, DocumentAsset> _loadedAssets = {};
+  List<DocumentChunk> _currentChunks = [];
 
   // Getters
   String? get activeDocumentId => _activeDocumentId;
@@ -19,16 +23,30 @@ class SessionProvider extends ChangeNotifier {
   List<ChatMessage> get messages => _messages;
   List<MindMapNode> get mindMap => _mindMap;
   bool get isAILoading => _isAILoading;
+  Map<String, DocumentAsset> get loadedAssets => _loadedAssets;
+  List<DocumentChunk> get currentChunks => _currentChunks;
 
   // Setters/Mutations
   void setActiveDocument(String? id, SourceType type) {
     _activeDocumentId = id;
     _activeSourceType = type;
+    
+    // Load chunks if document exists
+    if (id != null && _loadedAssets.containsKey(id)) {
+      _currentChunks = _loadedAssets[id]?.chunks ?? [];
+    }
+    
     notifyListeners();
   }
 
   void setSourceType(SourceType type) {
     _activeSourceType = type;
+    notifyListeners();
+  }
+  
+  // Add loaded asset to session
+  void addLoadedAsset(DocumentAsset asset) {
+    _loadedAssets[asset.id] = asset;
     notifyListeners();
   }
 
@@ -90,6 +108,9 @@ class SessionProvider extends ChangeNotifier {
     _activeSourceType = SourceType.note;
     _messages = [];
     _mindMap = [];
+    _loadedAssets.clear();
+    _currentChunks = [];
     notifyListeners();
   }
 }
+
