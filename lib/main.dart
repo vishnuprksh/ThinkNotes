@@ -5,6 +5,8 @@ import 'config/app_config.dart';
 import 'services/auth_service.dart';
 import 'models/user_model.dart';
 import 'screens/auth_screen.dart';
+import 'providers/session_provider.dart';
+import 'features/workspace/workspace_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,6 +35,7 @@ class MultiProviderApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<AuthService>(create: (_) => AuthService()),
+        ChangeNotifierProvider<SessionProvider>(create: (_) => SessionProvider()),
         StreamProvider<UserModel?>(
           create: (context) => Provider.of<AuthService>(context, listen: false).userStateStream,
           initialData: null,
@@ -53,7 +56,7 @@ class HelloWorldApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Hello World Auth',
+      title: 'ThinkNotes Flutter',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
@@ -75,51 +78,9 @@ class AuthWrapper extends StatelessWidget {
       // Not authenticated
       return const AuthScreen();
     } else {
-      // Authenticated
-      return const HomePage();
+      // Authenticated - Go to Workspace
+      return const WorkspaceScreen();
     }
-  }
-}
-
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final user = Provider.of<UserModel?>(context);
-    final authService = Provider.of<AuthService>(context, listen: false);
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Home Dashboard'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => authService.signOut(),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'Successfully Authenticated!',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 20),
-            Text('UID: ${user?.uid ?? "Unknown"}'),
-            Text('Email: ${user?.email ?? "N/A"}'),
-            Text('Display Name: ${user?.displayName ?? "User"}'),
-            const SizedBox(height: 40),
-            ElevatedButton(
-              onPressed: () => authService.signOut(),
-              child: const Text('Log Out'),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
