@@ -3,10 +3,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'config/app_config.dart';
 import 'services/auth_service.dart';
-import 'models/user_model.dart';
+import 'types.dart';
 import 'screens/auth_screen.dart';
 import 'providers/session_provider.dart';
-import 'features/workspace/workspace_screen.dart';
+import 'screens/main_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -36,7 +36,7 @@ class MultiProviderApp extends StatelessWidget {
       providers: [
         Provider<AuthService>(create: (_) => AuthService()),
         ChangeNotifierProvider<SessionProvider>(create: (_) => SessionProvider()),
-        StreamProvider<UserModel?>(
+        StreamProvider<User?>(
           create: (context) => Provider.of<AuthService>(context, listen: false).userStateStream,
           initialData: null,
           catchError: (context, error) {
@@ -72,14 +72,14 @@ class AuthWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Listen to current user state
-    final user = Provider.of<UserModel?>(context);
+    final user = Provider.of<User?>(context);
 
     if (user == null) {
       // Not authenticated
       return const AuthScreen();
     } else {
       // Authenticated - Go to Workspace
-      return const WorkspaceScreen();
+      return const MainScreen();
     }
   }
 }

@@ -40,7 +40,12 @@ dependencies:
   http: ^1.6.0
   flutter_dotenv: ^6.0.0
   pdfx: ^2.9.2
+  syncfusion_flutter_pdf: ^28.2.3
   file_picker: ^10.3.10
+  flutter_markdown: ^0.7.7+1
+  lucide_icons: ^0.257.0
+  google_fonts: ^8.0.2
+  cloud_firestore: ^6.2.0
 
 dev_dependencies:
   flutter_test:

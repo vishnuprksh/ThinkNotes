@@ -1,70 +1,86 @@
 import 'dart:typed_data';
 import 'dart:io';
-import '../models/app_models.dart';
+import 'package:syncfusion_flutter_pdf/pdf.dart' as sf;
+import '../types.dart';
 
 class DocumentService {
   /// Split text into ~5000 token chunks for AI processing
   /// Approximate: 1 token ≈ 4 characters (simplified calculation)
-  static const int TOKEN_LIMIT = 5000;
-  static const int CHAR_PER_TOKEN = 4;
-  static const int CHUNK_SIZE = TOKEN_LIMIT * CHAR_PER_TOKEN; // ~20,000 chars
+  static const int tokenLimit = 5000;
+  static const int charPerToken = 4;
+  static const int chunkSize = tokenLimit * charPerToken; // ~20,000 chars
 
-  /// Process PDF pages and create chunks
-  static List<DocumentChunk> createChunks(
-    List<PDFPageData> pages,
-    String sourceId,
-  ) {
+  /// Replicates React's chunkPagesByCharacters logic:
+  /// Group pages into chunks of max 50,000 characters while respecting page boundaries.
+  static List<DocumentChunk> chunkPagesByCharacters(List<PDFPageData> pages, {String sourceId = 'pdf'}) {
+    const int maxChars = 50000;
     final chunks = <DocumentChunk>[];
-    String accumulatedText = '';
+    String currentChunkText = '';
+    int startPage = 0;
     int chunkIdx = 0;
-    int pageStart = 0;
-    int pageEnd = 0;
 
-    for (final page in pages) {
-      accumulatedText += '--- Page ${page.pageNumber} ---\n${page.text}\n\n';
-      
-      if (pageStart == 0) pageStart = page.pageNumber;
-      pageEnd = page.pageNumber;
+    for (int i = 0; i < pages.length; i++) {
+      final page = pages[i];
+      if (startPage == 0) startPage = page.pageNumber;
 
-      // If accumulated text exceeds chunk size, create a chunk
-      if (accumulatedText.length >= CHUNK_SIZE) {
-        final chunk = DocumentChunk(
+      if ((currentChunkText.length + page.text.length) > maxChars && currentChunkText.isNotEmpty) {
+        // Push the current chunk
+        chunks.add(DocumentChunk(
           id: '$sourceId-chunk-${chunkIdx++}',
-          pageStart: pageStart,
-          pageEnd: pageEnd,
-          text: accumulatedText.substring(0, CHUNK_SIZE),
+          pageStart: startPage,
+          pageEnd: pages[i - 1].pageNumber,
+          text: currentChunkText,
           sourceId: sourceId,
-        );
-        chunks.add(chunk);
-
-        // Carry over the remainder to next chunk
-        accumulatedText = accumulatedText.substring(CHUNK_SIZE);
-        pageStart = pageEnd + 1;
+        ));
+        
+        // Start a new chunk with the current page
+        currentChunkText = page.text;
+        startPage = page.pageNumber;
+      } else {
+        // Append to the current chunk
+        if (currentChunkText.isNotEmpty) {
+          currentChunkText += '\n\n';
+        }
+        currentChunkText += page.text;
       }
     }
 
-    // Add final chunk if there's remaining text
-    if (accumulatedText.isNotEmpty) {
-      final chunk = DocumentChunk(
-        id: '$sourceId-chunk-${chunkIdx}',
-        pageStart: pageStart,
-        pageEnd: pageEnd,
-        text: accumulatedText,
+    // Add final chunk if it exists
+    if (currentChunkText.isNotEmpty) {
+      chunks.add(DocumentChunk(
+        id: '$sourceId-chunk-$chunkIdx',
+        pageStart: startPage,
+        pageEnd: pages.last.pageNumber,
+        text: currentChunkText,
         sourceId: sourceId,
-      );
-      chunks.add(chunk);
+      ));
     }
 
     return chunks;
   }
 
-  /// Extract text from raw PDF data (simplified - actual implementation would use PDF parsing)
-  static List<PDFPageData> extractPDFPages(Uint8List pdfData) {
-    // NOTE: This is a placeholder. In production, you would use:
-    // - `pdfx` package's PdfDocument to extract actual text
-    // - Or integrate with a Cloud Function that handles PDF text extraction
-    // For now, we return empty pages that will be populated by the cloud function
-    return [];
+  /// Create chunks (legacy/alternate method)
+  static List<DocumentChunk> createChunks(List<PDFPageData> pages, String sourceId) {
+     return chunkPagesByCharacters(pages, sourceId: sourceId);
+  }
+
+  /// Extract text from raw PDF data
+  static Future<List<PDFPageData>> extractPDFPages(Uint8List pdfData) async {
+    final sf.PdfDocument document = sf.PdfDocument(inputBytes: pdfData);
+    final pages = <PDFPageData>[];
+    
+    final sf.PdfTextExtractor extractor = sf.PdfTextExtractor(document);
+    
+    for (int i = 0; i < document.pages.count; i++) {
+      final text = extractor.extractText(startPageIndex: i, endPageIndex: i);
+      pages.add(PDFPageData(
+        pageNumber: i + 1,
+        text: text,
+      ));
+    }
+    
+    document.dispose();
+    return pages;
   }
 
   /// Create document metadata from pages
@@ -72,6 +88,7 @@ class DocumentService {
     String title,
     List<PDFPageData> pages,
     String sourceType,
+    List<PDFOutlineItem> outline,
   ) {
     return DocumentMetadata(
       title: title,
@@ -79,8 +96,13 @@ class DocumentService {
       subject: null,
       keywords: null,
       totalPages: pages.length,
-      outline: [],
-      chunkMap: [],
+      outline: outline,
+      chunkMap: pages.map((p) => ChunkMapEntry(
+        chunkId: 'p-${p.pageNumber}',
+        pageStart: p.pageNumber,
+        pageEnd: p.pageNumber,
+        sourceId: p.sourceId ?? 'default',
+      )).toList(),
       sourceType: sourceType,
     );
   }
@@ -90,19 +112,63 @@ class PDFService {
   /// Load PDF from file and extract pages
   static Future<List<PDFPageData>> loadPDFDocument(File file) async {
     try {
-      final bytes = await file.readAsBytes();
-      // This would be handled by a cloud function or pdfx package
-      // Placeholder for demonstration
-      return [];
+      final Uint8List bytes = await file.readAsBytes();
+      return await DocumentService.extractPDFPages(bytes);
     } catch (e) {
       rethrow;
     }
   }
 
-  /// Upload PDF to Firebase Storage and trigger backend processing
-  static Future<String> uploadPDFToStorage(Uint8List pdfData, String fileName) async {
-    // Placeholder - this would integrate with Firebase Storage
-    // In production: Use firebase_storage package
-    return 'gs://gen-lang-client-0163057543.firebasestorage.app/$fileName';
+  /// Extract outlines from PDF
+  static Future<List<PDFOutlineItem>> getOutline(Uint8List pdfData) async {
+    final sf.PdfDocument document = sf.PdfDocument(inputBytes: pdfData);
+    final sf.PdfBookmarkBase outline = document.bookmarks;
+    
+    final List<PDFOutlineItem> rootItems = [];
+    for (int i = 0; i < outline.count; i++) {
+      final bookmark = outline[i];
+      
+      int pageIndex = -1;
+      if (bookmark.destination != null) {
+        pageIndex = document.pages.indexOf(bookmark.destination!.page);
+      }
+      
+      rootItems.add(PDFOutlineItem(
+        title: bookmark.title,
+        pageNumber: pageIndex != -1 ? pageIndex + 1 : 1,
+        items: _recursiveMapBookmarks(bookmark, document),
+      ));
+    }
+
+    document.dispose();
+    return rootItems;
+  }
+
+  static List<PDFOutlineItem> _recursiveMapBookmarks(sf.PdfBookmark bookmark, sf.PdfDocument document) {
+    final List<PDFOutlineItem> items = [];
+    for (int i = 0; i < bookmark.count; i++) {
+      final child = bookmark[i];
+      int pageIndex = -1;
+      if (child.destination != null) {
+        pageIndex = document.pages.indexOf(child.destination!.page);
+      }
+      
+      items.add(PDFOutlineItem(
+        title: child.title,
+        pageNumber: pageIndex != -1 ? pageIndex + 1 : 1,
+        items: _recursiveMapBookmarks(child, document),
+      ));
+    }
+    return items;
+  }
+
+  /// Upload PDF to Storage (Simulated for now, would use firebase_storage in production)
+  static Future<String> uploadPDFToStorage(Uint8List pdfData, String userId, String sessionId) async {
+    // In production:
+    // final ref = FirebaseStorage.instance.ref().child('users/$userId/sessions/$sessionId/document.pdf');
+    // await ref.putData(pdfData);
+    // return await ref.getDownloadURL();
+    
+    return 'https://firebasestorage.googleapis.com/v0/b/gen-lang-client-0163057543.appspot.com/o/users%2F$userId%2Fsessions%2F$sessionId%2Fdocument.pdf?alt=media';
   }
 }

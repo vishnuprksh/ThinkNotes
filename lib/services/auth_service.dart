@@ -1,76 +1,54 @@
-import 'package:firebase_auth/firebase_auth.dart';
-import '../models/user_model.dart';
+import 'package:firebase_auth/firebase_auth.dart' as auth;
+import '../types.dart';
 
 class AuthService {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
+  final auth.FirebaseAuth _firebaseAuth = auth.FirebaseAuth.instance;
 
-  // Stream of UserModel that notifies of login/logout changes
-  Stream<UserModel?> get userStateStream {
-    return _auth.authStateChanges().map((User? firebaseUser) {
+  Future<User> signInWithEmail(String email, String password) async {
+    final cred = await _firebaseAuth.signInWithEmailAndPassword(
+        email: email, password: password);
+    return User(
+      id: cred.user!.uid,
+      name: cred.user!.displayName ?? 'User',
+      email: cred.user!.email ?? email,
+    );
+  }
+
+  Future<User> signUpWithEmail(String name, String email, String password) async {
+    final cred = await _firebaseAuth.createUserWithEmailAndPassword(
+        email: email, password: password);
+    await cred.user!.updateDisplayName(name);
+    return User(
+      id: cred.user!.uid,
+      name: name,
+      email: cred.user!.email ?? email,
+    );
+  }
+
+  Future<void> logout() async {
+    await _firebaseAuth.signOut();
+  }
+
+  Stream<User?> get userStateStream {
+    return _firebaseAuth.authStateChanges().map((firebaseUser) {
       if (firebaseUser == null) return null;
-      return UserModel(
-        uid: firebaseUser.uid,
-        email: firebaseUser.email,
-        displayName: firebaseUser.displayName,
-        photoURL: firebaseUser.photoURL,
+      return User(
+        id: firebaseUser.uid,
+        name: firebaseUser.displayName ?? 'User',
+        email: firebaseUser.email ?? '',
       );
     });
   }
 
-  // Get current user as UserModel
-  UserModel? get currentUser {
-    final firebaseUser = _auth.currentUser;
+  User? getCurrentUser() {
+    final firebaseUser = _firebaseAuth.currentUser;
     if (firebaseUser == null) return null;
-    return UserModel(
-      uid: firebaseUser.uid,
-      email: firebaseUser.email,
-      displayName: firebaseUser.displayName,
-      photoURL: firebaseUser.photoURL,
+    return User(
+      id: firebaseUser.uid,
+      name: firebaseUser.displayName ?? 'User',
+      email: firebaseUser.email ?? '',
     );
   }
-
-  // Sign in with email and password
-  Future<UserModel?> signInWithEmail(String email, String password) async {
-    try {
-      final credentials = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      return UserModel.fromFirebase(credentials.user);
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  // Sign up with email and password
-  Future<UserModel?> signUpWithEmail(String name, String email, String password) async {
-    try {
-      final credentials = await _auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-      
-      // Update display name
-      await credentials.user?.updateDisplayName(name);
-      
-      // Return updated user
-      return UserModel(
-        uid: credentials.user!.uid,
-        email: credentials.user!.email,
-        displayName: name,
-        photoURL: credentials.user!.photoURL,
-      );
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  // Sign out
-  Future<void> signOut() async {
-    try {
-      await _auth.signOut();
-    } catch (e) {
-      rethrow;
-    }
-  }
 }
+
+final authService = AuthService();

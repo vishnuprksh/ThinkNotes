@@ -1,116 +1,269 @@
 import 'package:flutter/material.dart';
-import '../models/app_models.dart';
-import '../services/ai_service.dart';
+import 'package:file_picker/file_picker.dart';
+import '../types.dart' hide User;
+import '../services/document_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class SessionProvider extends ChangeNotifier {
-  final AIService _aiService = AIService();
-  final ScraperService _scraperService = ScraperService();
+  final User? user;
 
-  // Current session state
-  String? _activeDocumentId;
-  SourceType _activeSourceType = SourceType.note;
-  List<ChatMessage> _messages = [];
-  List<MindMapNode> _mindMap = [];
-  bool _isAILoading = false;
-  
-  // Document/Asset tracking
-  final Map<String, DocumentAsset> _loadedAssets = {};
-  List<DocumentChunk> _currentChunks = [];
+  String? currentSessionId;
+  PDFDocumentData? pdfData;
+  List<ChatMessage> messages = [];
+  List<Map<String, dynamic>> highlights = [];
+  List<SessionNote> notes = [];
+  List<SessionImage> sessionImages = [];
+  String summary = "";
+  String sessionTitle = "";
+  String currentGroupId = "general";
+  String editorContent = "";
+  List<MindMapNode> mindMap = [];
+  SessionStatus sessionStatus = SessionStatus.idle;
+  String sessionGoal = "";
 
-  // Getters
-  String? get activeDocumentId => _activeDocumentId;
-  SourceType get activeSourceType => _activeSourceType;
-  List<ChatMessage> get messages => _messages;
-  List<MindMapNode> get mindMap => _mindMap;
-  bool get isAILoading => _isAILoading;
-  Map<String, DocumentAsset> get loadedAssets => _loadedAssets;
-  List<DocumentChunk> get currentChunks => _currentChunks;
+  int currentPage = 1;
+  int startPage = 1;
+  int endPage = 1;
+  bool isScreenshotMode = false;
+  String viewMode = 'single'; // 'single' | 'brainstorm'
+  bool isLoading = false;
+  bool isSaving = false;
+  double? progress;
+  String? statusMessage;
+  bool isImporting = false;
+  bool isSummaryLoading = false;
+  bool isMindMapLoading = false;
+  List<Session> allSessions = [];
+  List<SessionGroup> sessionGroups = [];
+  String? brainstormFocusedId;
+  bool isEditingNote = false;
 
-  // Setters/Mutations
-  void setActiveDocument(String? id, SourceType type) {
-    _activeDocumentId = id;
-    _activeSourceType = type;
-    
-    // Load chunks if document exists
-    if (id != null && _loadedAssets.containsKey(id)) {
-      _currentChunks = _loadedAssets[id]?.chunks ?? [];
-    }
-    
+  SessionProvider({this.user});
+
+  void setSessionTitle(String title) {
+    sessionTitle = title;
     notifyListeners();
   }
 
-  void setSourceType(SourceType type) {
-    _activeSourceType = type;
-    notifyListeners();
-  }
-  
-  // Add loaded asset to session
-  void addLoadedAsset(DocumentAsset asset) {
-    _loadedAssets[asset.id] = asset;
+  void setEditorContent(String content) {
+    editorContent = content;
     notifyListeners();
   }
 
-  // AI Chat interaction
-  Future<void> sendChatMessage(String text) async {
-    if (text.trim().isEmpty) return;
-
-    final userMessage = ChatMessage(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      role: 'user',
-      text: text,
-    );
-
-    _messages.add(userMessage);
-    _isAILoading = true;
+  void setCurrentPage(int page) {
+    currentPage = page;
     notifyListeners();
+  }
 
+  void setStartPage(int page) {
+    startPage = page;
+    notifyListeners();
+  }
+
+  void setEndPage(int page) {
+    endPage = page;
+    notifyListeners();
+  }
+
+  void setScreenshotMode(bool mode) {
+    isScreenshotMode = mode;
+    notifyListeners();
+  }
+
+  void setEditingNote(bool editing) {
+    isEditingNote = editing;
+    notifyListeners();
+  }
+
+  void clearSession() {
+    currentSessionId = null;
+    pdfData = null;
+    messages = [];
+    highlights = [];
+    notes = [];
+    sessionImages = [];
+    summary = "";
+    mindMap = [];
+    sessionTitle = "";
+    editorContent = "";
+    viewMode = 'single';
+    currentGroupId = 'general';
+    notifyListeners();
+  }
+
+  void setBrainstormFocusedId(String id) {
+    brainstormFocusedId = id;
+    notifyListeners();
+  }
+
+  Future<void> importUrl(String input, String serviceMode, String groupId) async {
+    isImporting = true;
+    notifyListeners();
+    // Stub
+    await Future.delayed(const Duration(seconds: 2));
+    isImporting = false;
+    notifyListeners();
+  }
+
+  Future<void> importFile(List<dynamic> files, String groupId) async {
     try {
-      final aiMessageId = (DateTime.now().millisecondsSinceEpoch + 1).toString();
-      String accumulatedResponse = "";
-
-      // Add placeholder for AI
-      final aiPlaceholder = ChatMessage(
-        id: aiMessageId,
-        role: 'model',
-        text: '...',
-        isThinking: true,
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['pdf'],
+        withData: true,
       );
-      _messages.add(aiPlaceholder);
-      notifyListeners();
 
-      // Simple streaming simulation for demo purposes
-      await for (final token in _aiService.streamAIResponse(text, _messages.sublist(0, _messages.length - 1))) {
-        accumulatedResponse += token;
+      if (result != null && result.files.single.bytes != null) {
+        isImporting = true;
+        statusMessage = "Processing PDF...";
+        notifyListeners();
+
+        final file = result.files.single;
+        final pdfBytes = file.bytes!;
         
-        // Update the last message (placeholder)
-        final lastIdx = _messages.indexWhere((m) => m.id == aiMessageId);
-        if (lastIdx != -1) {
-          _messages[lastIdx] = ChatMessage(
-            id: aiMessageId,
-            role: 'model',
-            text: accumulatedResponse,
-            isThinking: false,
-          );
-          notifyListeners();
-        }
+        // Extract text and chunks
+        final pages = await DocumentService.extractPDFPages(pdfBytes);
+        final outline = await PDFService.getOutline(pdfBytes);
+        final chunks = DocumentService.chunkPagesByCharacters(pages);
+        
+        // Create session metadata
+        pdfData = PDFDocumentData(
+          fileName: file.name,
+          totalPages: pages.length,
+          pages: pages,
+          fileData: pdfBytes,
+          sourceType: SourceType.pdf,
+          documents: [],
+          outline: outline,
+          chunks: chunks,
+        );
+        
+        sessionTitle = file.name.replaceAll(".pdf", "");
+        currentGroupId = groupId;
+        currentSessionId = "session_${DateTime.now().millisecondsSinceEpoch}";
+        messages = [
+          ChatMessage(
+            id: "msg_welcome",
+            role: MessageRole.model,
+            text: "I've loaded '${file.name}'. How can I help you with this document?",
+          )
+        ];
+        
+        currentPage = 1;
+        startPage = 1;
+        endPage = pages.length;
+        
+        isImporting = false;
+        statusMessage = null;
+        notifyListeners();
       }
     } catch (e) {
-      debugPrint('Error sending AI message: $e');
-    } finally {
-      _isAILoading = false;
+      print("Error importing file: $e");
+      isImporting = false;
+      statusMessage = "Error: $e";
       notifyListeners();
     }
   }
 
-  // Clear session
-  void clearSession() {
-    _activeDocumentId = null;
-    _activeSourceType = SourceType.note;
-    _messages = [];
-    _mindMap = [];
-    _loadedAssets.clear();
-    _currentChunks = [];
+  Future<void> restoreSession(Session sessionData) async {
+    isImporting = true;
+    notifyListeners();
+    
+    currentSessionId = sessionData.id;
+    currentGroupId = sessionData.groupId ?? 'general';
+    sessionTitle = sessionData.title;
+    pdfData = sessionData.pdfData;
+    messages = sessionData.messages;
+    highlights = sessionData.highlights;
+    notes = sessionData.notes;
+    sessionImages = sessionData.images ?? [];
+    summary = sessionData.summary;
+    editorContent = sessionData.editorContent ?? "";
+    mindMap = sessionData.mindMap ?? [];
+    sessionGoal = sessionData.sessionGoal ?? "";
+    
+    // Restore PDF specific page state if available
+    currentPage = sessionData.pdfData.startPage ?? 1;
+    startPage = sessionData.pdfData.startPage ?? 1;
+    endPage = sessionData.pdfData.endPage ?? sessionData.pdfData.totalPages;
+    
+    isImporting = false;
+    notifyListeners();
+  }
+
+  void enterBrainstormMode(String groupId) {
+    viewMode = 'brainstorm';
+    currentGroupId = groupId;
+    notifyListeners();
+  }
+
+  Future<SessionGroup?> handleCreateGroup(
+      String name, bool isPrivate, String? emoji, String? description, String? backgroundImage) async {
+    final group = SessionGroup(
+      id: "grp_${DateTime.now().millisecondsSinceEpoch}",
+      name: name,
+      isPrivate: isPrivate,
+      userId: user?.uid ?? "local",
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+      emoji: emoji,
+      description: description,
+      backgroundImage: backgroundImage,
+    );
+    sessionGroups.add(group);
+    notifyListeners();
+    return group;
+  }
+
+  void createNote(String groupId) {
+    clearSession();
+    currentGroupId = groupId;
+    isEditingNote = true;
+    notifyListeners();
+  }
+
+  void startNewChat() {
+    messages = [];
+    notifyListeners();
+  }
+
+  void setHighlights(List<Map<String, dynamic>> highlightsList) {
+    highlights = highlightsList;
+    notifyListeners();
+  }
+
+  void addSessionImage(SessionImage image) {
+    sessionImages.add(image);
+    notifyListeners();
+  }
+
+  void addNote(String text) {
+    notes.add(SessionNote(
+      id: "note_${DateTime.now().millisecondsSinceEpoch}",
+      text: text,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    ));
+    notifyListeners();
+  }
+
+  void deleteNote(String id) {
+    notes.removeWhere((note) => note.id == id);
+    notifyListeners();
+  }
+
+  Future<void> createLearningPlan() async {
+    isMindMapLoading = true;
+    notifyListeners();
+    await Future.delayed(const Duration(seconds: 2));
+    isMindMapLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> recreateSummary() async {
+    isSummaryLoading = true;
+    notifyListeners();
+    await Future.delayed(const Duration(seconds: 2));
+    isSummaryLoading = false;
     notifyListeners();
   }
 }
-
