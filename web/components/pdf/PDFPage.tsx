@@ -638,7 +638,7 @@ export const PDFPage = React.memo(({
                     style={{ left: selectionMenu.x, top: selectionMenu.y - 12 }}
                 >
                     <div className="flex flex-col items-center">
-                        <div className="flex bg-brand-teal rounded-lg shadow-xl border border-white/20 overflow-hidden">
+                        <div className="flex bg-zinc-900 rounded-lg shadow-xl border border-white/20 overflow-hidden">
                             <button
                                 onClick={handleCopyText}
                                 className="text-white text-[11px] font-bold px-3 py-1.5 hover:bg-white/10 transition-all flex items-center gap-1.5 border-r border-white/10 whitespace-nowrap active:scale-95"
@@ -660,7 +660,7 @@ export const PDFPage = React.memo(({
                                 HIGHLIGHT
                             </button>
                         </div>
-                        <div className="w-2.5 h-2.5 bg-brand-teal rotate-45 -mt-1.5 shadow-sm border-r border-b border-white/10"></div>
+                        <div className="w-2.5 h-2.5 bg-zinc-900 rotate-45 -mt-1.5 shadow-sm border-r border-b border-white/10"></div>
                     </div>
                 </div>
             )}

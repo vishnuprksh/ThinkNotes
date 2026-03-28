@@ -156,9 +156,9 @@
         /* Violet-400 */
         --theme-accent: #34D399;
         /* Emerald-400 */
-        --theme-highlight: rgba(129, 140, 248, 0.25);
+        --theme-highlight: rgba(129, 140, 248, 0.4);
         /* Refined Indigo Highlight */
-        --theme-selection: rgba(129, 140, 248, 0.15);
+        --theme-selection: rgba(129, 140, 248, 0.4);
     }
 
     body {
@@ -228,12 +228,12 @@
 }
 @keyframes pulse-highlight {
   0%, 100% {
-    background-color: rgba(59, 130, 246, 0.35);
-    box-shadow: 0 0 15px rgba(59, 130, 246, 0.6);
+    background-color: var(--color-brand-highlight);
+    box-shadow: 0 0 15px var(--color-brand-primary);
   }
   50% {
-    background-color: rgba(59, 130, 246, 0.15);
-    box-shadow: 0 0 8px rgba(59, 130, 246, 0.3);
+    background-color: transparent;
+    box-shadow: 0 0 5px transparent;
   }
 }
 
