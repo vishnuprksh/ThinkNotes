@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
-import '../types.dart' hide User;
+import 'dart:convert';
+import '../types.dart';
 import '../services/document_service.dart';
+import '../services/ai_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart' as auth;
+import '../services/storage_service.dart';
 
 class SessionProvider extends ChangeNotifier {
-  final User? user;
+  User? user;
+  final StorageService _storageService = StorageService();
+  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
 
   String? currentSessionId;
   PDFDocumentData? pdfData;
@@ -39,7 +44,156 @@ class SessionProvider extends ChangeNotifier {
   String? brainstormFocusedId;
   bool isEditingNote = false;
 
-  SessionProvider({this.user});
+  SessionProvider({this.user}) {
+    if (user != null) {
+      _fetchData();
+    }
+  }
+
+  void updateUser(User? newUser) {
+    if (user?.id != newUser?.id) {
+      user = newUser;
+      if (user != null) {
+        _fetchData();
+      } else {
+        allSessions = [];
+        sessionGroups = [];
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> _fetchData() async {
+    isLoading = true;
+    notifyListeners();
+    await Future.wait([
+      fetchGroups(),
+      fetchSessions(),
+    ]);
+    isLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> fetchGroups() async {
+    if (user == null) return;
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(user!.id)
+          .collection('groups')
+          .orderBy('createdAt', descending: false)
+          .get();
+      sessionGroups = snapshot.docs.map((doc) => SessionGroup.fromMap(doc.data(), id: doc.id)).toList();
+      notifyListeners();
+    } catch (e) {
+      print("Error fetching groups: $e");
+    }
+  }
+
+  Future<void> fetchSessions() async {
+    if (user == null) return;
+    try {
+      final snapshot = await _firestore
+          .collection('users')
+          .doc(user!.id)
+          .collection('sessions')
+          .orderBy('updatedAt', descending: true)
+          .get();
+      allSessions = snapshot.docs.map((doc) => Session.fromMap(doc.data(), id: doc.id)).toList();
+      notifyListeners();
+    } catch (e) {
+      print("Error fetching sessions: $e");
+    }
+  }
+
+  Future<void> saveGroup(SessionGroup group) async {
+    if (user == null) return;
+    try {
+      await _firestore
+          .collection('users')
+          .doc(user!.id)
+          .collection('groups')
+          .doc(group.id)
+          .set(group.toMap());
+    } catch (e) {
+      print("Error saving group: $e");
+    }
+  }
+
+  Future<void> saveSession(Session session) async {
+    if (user == null) return;
+    try {
+      isSaving = true;
+      notifyListeners();
+
+      // If there is new local PDF data, upload it
+      String? pdfUrl;
+      String? extTextUrl;
+      String? thumbUrl;
+
+      if (session.pdfData.fileData != null) {
+        pdfUrl = await _storageService.uploadSessionPDF(user!.id, session.id, session.pdfData.fileData!);
+        // Upload extracted pages
+        extTextUrl = await _storageService.uploadExtractedPages(user!.id, session.id, session.pdfData.pages);
+      }
+
+      // Handle MindMap upload if needed
+      String? mindMapUrl;
+      if (session.mindMap != null && session.mindMap!.isNotEmpty) {
+        mindMapUrl = await _storageService.uploadMindMap(user!.id, session.id, session.mindMap!);
+      }
+
+      final sessionToSave = Session(
+        id: session.id,
+        userId: session.userId,
+        groupId: session.groupId,
+        title: session.title,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        pdfData: PDFDocumentData(
+          fileName: session.pdfData.fileName,
+          totalPages: session.pdfData.totalPages,
+          pages: [], // Don't store in Firestore
+          documents: session.pdfData.documents.map((d) => DocumentAsset(
+            id: d.id,
+            name: d.name,
+            type: d.type,
+            thumbnailUrl: d.thumbnailUrl,
+            pageCount: d.pageCount,
+            isIndexed: d.isIndexed,
+            outline: d.outline,
+            language: d.language,
+          )).toList(),
+          extractedTextStoragePath: extTextUrl ?? session.pdfData.extractedTextStoragePath,
+          storagePath: pdfUrl ?? session.pdfData.storagePath,
+          thumbnailUrl: thumbUrl ?? session.pdfData.thumbnailUrl,
+          outline: session.pdfData.outline,
+          metadata: session.pdfData.metadata,
+        ),
+        messages: session.messages,
+        highlights: session.highlights,
+        notes: session.notes,
+        summary: session.summary,
+        mindMapUrl: mindMapUrl ?? session.mindMapUrl,
+        editorContent: session.editorContent,
+        sessionGoal: session.sessionGoal,
+        status: session.status,
+      );
+
+      await _firestore
+          .collection('users')
+          .doc(user!.id)
+          .collection('sessions')
+          .doc(session.id)
+          .set(sessionToSave.toMap(), SetOptions(merge: true));
+      
+      isSaving = false;
+      notifyListeners();
+    } catch (e) {
+      print("Error saving session: $e");
+      isSaving = false;
+      notifyListeners();
+    }
+  }
 
   void setSessionTitle(String title) {
     sessionTitle = title;
@@ -154,6 +308,22 @@ class SessionProvider extends ChangeNotifier {
         startPage = 1;
         endPage = pages.length;
         
+        final session = Session(
+          id: currentSessionId!,
+          userId: user?.id ?? "local",
+          groupId: currentGroupId,
+          title: sessionTitle,
+          updatedAt: DateTime.now().millisecondsSinceEpoch,
+          pdfData: pdfData!,
+          messages: messages,
+          highlights: highlights,
+          notes: notes,
+          summary: summary,
+          status: SessionStatus.ready,
+        );
+        allSessions.insert(0, session);
+        saveSession(session);
+        
         isImporting = false;
         statusMessage = null;
         notifyListeners();
@@ -204,13 +374,14 @@ class SessionProvider extends ChangeNotifier {
       id: "grp_${DateTime.now().millisecondsSinceEpoch}",
       name: name,
       isPrivate: isPrivate,
-      userId: user?.uid ?? "local",
+      userId: user?.id ?? "local",
       createdAt: DateTime.now().millisecondsSinceEpoch,
       emoji: emoji,
       description: description,
       backgroundImage: backgroundImage,
     );
     sessionGroups.add(group);
+    saveGroup(group);
     notifyListeners();
     return group;
   }
@@ -252,11 +423,229 @@ class SessionProvider extends ChangeNotifier {
   }
 
   Future<void> createLearningPlan() async {
+    if (pdfData == null || pdfData!.pages.isEmpty) return;
+
     isMindMapLoading = true;
     notifyListeners();
-    await Future.delayed(const Duration(seconds: 2));
-    isMindMapLoading = false;
-    notifyListeners();
+
+    try {
+      final aiService = AIService();
+      
+      // Build context from pages
+      final context = pdfData!.pages
+          .map((p) => "--- Page ${p.pageNumber} ---\n${p.text}")
+          .join('\n\n');
+
+      final promptText = '''
+Create a comprehensive sequential reading plan that covers the SELECTED RANGE of the document from start to finish, with no gaps.
+Include 3–12 sections in document order. Every page in the selected range must be covered by exactly one section.
+Return a JSON object with a 'nodes' array.
+Each node: { "id": "...", "title": "...", "description": "...", "pageNumber": 1, "pageEnd": 2 }.
+- pageNumber: the starting page of the section (relative to the original document).
+- pageEnd: the ending page of the section (inclusive). Must be >= pageNumber.
+- Sections must be contiguous: each section's pageEnd + 1 must equal the next section's pageNumber.
+- Together, all nodes must span exactly the range provided in the content context — no gaps, no overlaps.
+
+OUTPUT STRICTLY VALID JSON. DO NOT WRAP IN MARKDOWN BACKTICKS OR ```json.
+
+CONTENT CONTEXT:
+\${context.length > 50000 ? context.substring(0, 50000) : context}
+''';
+
+      final response = await aiService.generateAIResponse(promptText, []);
+      final responseText = response['text']?.toString() ?? '{}';
+      
+      // Extract JSON from responseText
+      String jsonStr = responseText.trim();
+      if (jsonStr.startsWith('```json')) {
+        jsonStr = jsonStr.substring(7);
+      } else if (jsonStr.startsWith('```')) {
+        jsonStr = jsonStr.substring(3);
+      }
+      if (jsonStr.endsWith('```')) {
+        jsonStr = jsonStr.substring(0, jsonStr.length - 3);
+      }
+      
+      final parsed = jsonDecode(jsonStr.trim());
+      final List<dynamic> rawNodes = parsed['nodes'] ?? (parsed is List ? parsed : []);
+      
+      mindMap = rawNodes.map((n) => MindMapNode(
+        id: n['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
+        title: n['title']?.toString() ?? 'Section',
+        description: n['description']?.toString() ?? '',
+        pageNumber: (n['pageNumber'] as num?)?.toInt() ?? 1,
+        pageEnd: (n['pageEnd'] as num?)?.toInt(),
+        children: [],
+        isGenerated: false,
+        isInProgress: false,
+      )).toList();
+
+    } catch (e) {
+      print("Error generating learning plan: \$e");
+    } finally {
+      isMindMapLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteSession(String sessionId) async {
+    if (user == null) return;
+    try {
+      await _firestore
+          .collection('users')
+          .doc(user!.id)
+          .collection('sessions')
+          .doc(sessionId)
+          .delete();
+      // Best-effort delete of storage files
+      try {
+        await _storageService.deleteSessionFiles(user!.id, sessionId);
+      } catch (_) {}
+      allSessions.removeWhere((s) => s.id == sessionId);
+      if (currentSessionId == sessionId) {
+        clearSession();
+      } else {
+        notifyListeners();
+      }
+    } catch (e) {
+      print("Error deleting session: $e");
+    }
+  }
+
+  Future<void> deleteGroup(String groupId) async {
+    if (user == null) return;
+    try {
+      await _firestore
+          .collection('users')
+          .doc(user!.id)
+          .collection('groups')
+          .doc(groupId)
+          .delete();
+      sessionGroups.removeWhere((g) => g.id == groupId);
+      // Move sessions in this group to general
+      final batch = _firestore.batch();
+      for (int i = 0; i < allSessions.length; i++) {
+        if (allSessions[i].groupId == groupId) {
+          final ref = _firestore
+              .collection('users')
+              .doc(user!.id)
+              .collection('sessions')
+              .doc(allSessions[i].id);
+          batch.update(ref, {'groupId': 'general'});
+          allSessions[i] = Session(
+            id: allSessions[i].id,
+            userId: allSessions[i].userId,
+            groupId: 'general',
+            title: allSessions[i].title,
+            updatedAt: allSessions[i].updatedAt,
+            pdfData: allSessions[i].pdfData,
+            messages: allSessions[i].messages,
+            highlights: allSessions[i].highlights,
+            notes: allSessions[i].notes,
+            images: allSessions[i].images,
+            summary: allSessions[i].summary,
+            editorContent: allSessions[i].editorContent,
+            mindMap: allSessions[i].mindMap,
+            mindMapUrl: allSessions[i].mindMapUrl,
+            status: allSessions[i].status,
+            sessionGoal: allSessions[i].sessionGoal,
+            thumbnailUrl: allSessions[i].thumbnailUrl,
+          );
+        }
+      }
+      await batch.commit();
+      notifyListeners();
+    } catch (e) {
+      print("Error deleting group: $e");
+    }
+  }
+
+  Future<void> moveSessionToGroup(String sessionId, String? newGroupId) async {
+    if (user == null) return;
+    final targetGroupId = newGroupId ?? 'general';
+    try {
+      await _firestore
+          .collection('users')
+          .doc(user!.id)
+          .collection('sessions')
+          .doc(sessionId)
+          .update({'groupId': targetGroupId});
+      final idx = allSessions.indexWhere((s) => s.id == sessionId);
+      if (idx != -1) {
+        allSessions[idx] = Session(
+          id: allSessions[idx].id,
+          userId: allSessions[idx].userId,
+          groupId: targetGroupId,
+          title: allSessions[idx].title,
+          updatedAt: allSessions[idx].updatedAt,
+          pdfData: allSessions[idx].pdfData,
+          messages: allSessions[idx].messages,
+          highlights: allSessions[idx].highlights,
+          notes: allSessions[idx].notes,
+          images: allSessions[idx].images,
+          summary: allSessions[idx].summary,
+          editorContent: allSessions[idx].editorContent,
+          mindMap: allSessions[idx].mindMap,
+          mindMapUrl: allSessions[idx].mindMapUrl,
+          status: allSessions[idx].status,
+          sessionGoal: allSessions[idx].sessionGoal,
+          thumbnailUrl: allSessions[idx].thumbnailUrl,
+        );
+      }
+      if (currentSessionId == sessionId) {
+        currentGroupId = targetGroupId;
+      }
+      notifyListeners();
+    } catch (e) {
+      print("Error moving session: $e");
+    }
+  }
+
+  Future<void> toggleGroupPrivacy(String groupId) async {
+    if (user == null) return;
+    final idx = sessionGroups.indexWhere((g) => g.id == groupId);
+    if (idx != -1) {
+      final updatedGroup = SessionGroup(
+        id: sessionGroups[idx].id,
+        name: sessionGroups[idx].name,
+        isPrivate: !sessionGroups[idx].isPrivate,
+        userId: sessionGroups[idx].userId,
+        createdAt: sessionGroups[idx].createdAt,
+        emoji: sessionGroups[idx].emoji,
+        description: sessionGroups[idx].description,
+        backgroundImage: sessionGroups[idx].backgroundImage,
+      );
+      sessionGroups[idx] = updatedGroup;
+      await saveGroup(updatedGroup);
+      notifyListeners();
+    }
+  }
+
+  Future<void> updateGroup(
+    String groupId, {
+    String? name,
+    bool? isPrivate,
+    String? emoji,
+    String? description,
+    String? backgroundImage,
+  }) async {
+    if (user == null) return;
+    final idx = sessionGroups.indexWhere((g) => g.id == groupId);
+    if (idx != -1) {
+      final updatedGroup = SessionGroup(
+        id: sessionGroups[idx].id,
+        name: name ?? sessionGroups[idx].name,
+        isPrivate: isPrivate ?? sessionGroups[idx].isPrivate,
+        userId: sessionGroups[idx].userId,
+        createdAt: sessionGroups[idx].createdAt,
+        emoji: emoji ?? sessionGroups[idx].emoji,
+        description: description ?? sessionGroups[idx].description,
+        backgroundImage: backgroundImage ?? sessionGroups[idx].backgroundImage,
+      );
+      sessionGroups[idx] = updatedGroup;
+      await saveGroup(updatedGroup);
+      notifyListeners();
+    }
   }
 
   Future<void> recreateSummary() async {

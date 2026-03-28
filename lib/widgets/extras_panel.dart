@@ -190,10 +190,114 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
       );
     }
     
-    return Center(
-      child: session.isMindMapLoading 
-        ? const CircularProgressIndicator()
-        : const Text('MindMapViewer (Placeholder)'),
+    if (session.isMindMapLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.all(16),
+      itemCount: session.mindMap.length,
+      itemBuilder: (context, index) {
+        final node = session.mindMap[index];
+        final isActive = node.isInProgress;
+        
+        return Container(
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isActive 
+                ? theme.colorScheme.primary.withValues(alpha: 0.1) 
+                : theme.colorScheme.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isActive 
+                  ? theme.colorScheme.primary 
+                  : theme.dividerColor.withValues(alpha: 0.1),
+              width: isActive ? 2 : 1,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.02),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              )
+            ]
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: isActive 
+                          ? theme.colorScheme.primary 
+                          : theme.dividerColor.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        node.numberLabel ?? '\${index + 1}',
+                        style: TextStyle(
+                          color: isActive ? Colors.white : theme.disabledColor,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          node.title,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          node.description,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.8) ?? theme.disabledColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: theme.dividerColor.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'Pages \${node.pageNumber} - \${node.pageEnd ?? node.pageNumber}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.disabledColor,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

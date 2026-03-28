@@ -69,7 +69,7 @@ class _SessionListState extends State<SessionList> with SingleTickerProviderStat
     final provider = context.read<SessionProvider>();
     showDialog(
       context: context,
-      builder: (context) {
+      builder: (ctx) {
         return AlertDialog(
           title: const Text("Move to Group", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
           content: Column(
@@ -78,14 +78,15 @@ class _SessionListState extends State<SessionList> with SingleTickerProviderStat
               ListTile(
                 title: const Text("General", style: TextStyle(fontSize: 14)),
                 onTap: () {
-                  // In a real app we'd update via service here
-                  Navigator.pop(context);
+                  provider.moveSessionToGroup(session.id, 'general');
+                  Navigator.pop(ctx);
                 },
               ),
               ...provider.sessionGroups.map((g) => ListTile(
                     title: Text(g.name, style: const TextStyle(fontSize: 14)),
                     onTap: () {
-                      Navigator.pop(context);
+                      provider.moveSessionToGroup(session.id, g.id);
+                      Navigator.pop(ctx);
                     },
                   )),
             ],
@@ -96,11 +97,43 @@ class _SessionListState extends State<SessionList> with SingleTickerProviderStat
   }
 
   void _deleteSession(Session session) {
-    // Stub
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Session'),
+        content: Text('Delete "${session.title.isEmpty ? 'Untitled' : session.title}"? This cannot be undone.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              context.read<SessionProvider>().deleteSession(session.id);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
   }
 
   void _deleteGroup(String groupId) {
-    // Stub
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Group'),
+        content: const Text('Delete this group? Sessions inside will be moved to General.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () {
+              context.read<SessionProvider>().deleteGroup(groupId);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildGroupSection(

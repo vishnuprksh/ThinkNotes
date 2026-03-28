@@ -35,7 +35,6 @@ class MultiProviderApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<AuthService>(create: (_) => AuthService()),
-        ChangeNotifierProvider<SessionProvider>(create: (_) => SessionProvider()),
         StreamProvider<User?>(
           create: (context) => Provider.of<AuthService>(context, listen: false).userStateStream,
           initialData: null,
@@ -43,6 +42,10 @@ class MultiProviderApp extends StatelessWidget {
             debugPrint('Auth Stream error: $error');
             return null;
           },
+        ),
+        ChangeNotifierProxyProvider<User?, SessionProvider>(
+          create: (context) => SessionProvider(user: Provider.of<User?>(context, listen: false)),
+          update: (context, user, previous) => (previous ?? SessionProvider(user: user))..updateUser(user),
         ),
       ],
       child: const HelloWorldApp(),

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/session_provider.dart';
 import '../services/auth_service.dart';
 import '../services/document_service.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import '../widgets/workspace_renderer.dart';
 import '../widgets/chat_interface.dart';
 import '../widgets/extras_panel.dart';
@@ -43,7 +44,7 @@ class _MainScreenState extends State<MainScreen> {
           value: 'note',
           child: Row(
             children: [
-              Icon(Icons.edit_note, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              Icon(LucideIcons.edit3, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 12),
               const Text("Note"),
             ],
@@ -53,7 +54,7 @@ class _MainScreenState extends State<MainScreen> {
           value: 'pdf',
           child: Row(
             children: [
-              Icon(Icons.picture_as_pdf, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              Icon(LucideIcons.fileText, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 12),
               const Text("PDF Document"),
             ],
@@ -63,7 +64,7 @@ class _MainScreenState extends State<MainScreen> {
           value: 'url',
           child: Row(
             children: [
-              Icon(Icons.link, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              Icon(LucideIcons.link, size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
               const SizedBox(width: 12),
               const Text("Web Page"),
             ],
@@ -73,7 +74,7 @@ class _MainScreenState extends State<MainScreen> {
           value: 'youtube',
           child: Row(
             children: [
-              Icon(Icons.video_library, color: Theme.of(context).colorScheme.error),
+              Icon(LucideIcons.playCircle, size: 18, color: Theme.of(context).colorScheme.error),
               const SizedBox(width: 12),
               const Text("YouTube Video"),
             ],
@@ -84,7 +85,7 @@ class _MainScreenState extends State<MainScreen> {
           value: 'brainstorm',
           child: Row(
             children: [
-              Icon(Icons.lightbulb_outline, color: Theme.of(context).colorScheme.primary),
+              Icon(LucideIcons.zap, size: 18, color: Theme.of(context).colorScheme.primary),
               const SizedBox(width: 12),
               Text("Brainstorm", style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.bold)),
             ],
@@ -131,17 +132,17 @@ class _MainScreenState extends State<MainScreen> {
                     color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.note, size: 20),
+                  child: const Icon(LucideIcons.bookOpen, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("ThinkNotes", style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
+                    Text("ThinkNotes", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18, letterSpacing: -0.5, color: Theme.of(context).colorScheme.onSurface)),
                     Text(
                       session.viewMode == 'brainstorm' ? 'Brainstorming' : (session.sessionTitle.isNotEmpty ? session.sessionTitle : 'Intelligent Workspace'),
-                      style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -153,15 +154,19 @@ class _MainScreenState extends State<MainScreen> {
               if (!isMobile)
                 ElevatedButton.icon(
                   onPressed: () => _showStartSessionMenu(context),
-                  icon: const Icon(Icons.add, size: 16),
+                  icon: const Icon(LucideIcons.plus, size: 16),
                   label: const Text("START A SESSION"),
                   style: ElevatedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
                   ),
                 ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 16),
               IconButton(
-                icon: const Icon(Icons.settings),
+                icon: const Icon(LucideIcons.settings, size: 20),
                 onPressed: () {
                   showDialog(
                     context: context,

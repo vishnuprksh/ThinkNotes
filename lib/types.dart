@@ -6,6 +6,18 @@ class PDFPageData {
   final String? sourceId;
 
   PDFPageData({required this.pageNumber, required this.text, this.sourceId});
+
+  Map<String, dynamic> toMap() => {
+    'pageNumber': pageNumber,
+    'text': text,
+    'sourceId': sourceId,
+  };
+
+  factory PDFPageData.fromMap(Map<String, dynamic> map) => PDFPageData(
+    pageNumber: map['pageNumber'] ?? 0,
+    text: map['text'] ?? '',
+    sourceId: map['sourceId'],
+  );
 }
 
 class PDFOutlineItem {
@@ -14,6 +26,18 @@ class PDFOutlineItem {
   final List<PDFOutlineItem> items;
 
   PDFOutlineItem({required this.title, this.pageNumber, this.items = const []});
+
+  Map<String, dynamic> toMap() => {
+    'title': title,
+    'pageNumber': pageNumber,
+    'items': items.map((e) => e.toMap()).toList(),
+  };
+
+  factory PDFOutlineItem.fromMap(Map<String, dynamic> map) => PDFOutlineItem(
+    title: map['title'] ?? '',
+    pageNumber: map['pageNumber'],
+    items: (map['items'] as List?)?.map((e) => PDFOutlineItem.fromMap(e)).toList() ?? [],
+  );
 }
 
 class DocumentChunk {
@@ -30,6 +54,22 @@ class DocumentChunk {
     required this.text,
     required this.sourceId,
   });
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'pageStart': pageStart,
+    'pageEnd': pageEnd,
+    'text': text,
+    'sourceId': sourceId,
+  };
+
+  factory DocumentChunk.fromMap(Map<String, dynamic> map) => DocumentChunk(
+    id: map['id'] ?? '',
+    pageStart: map['pageStart'] ?? 0,
+    pageEnd: map['pageEnd'] ?? 0,
+    text: map['text'] ?? '',
+    sourceId: map['sourceId'] ?? '',
+  );
 }
 
 class ChunkMapEntry {
@@ -44,6 +84,20 @@ class ChunkMapEntry {
     required this.pageEnd,
     required this.sourceId,
   });
+
+  Map<String, dynamic> toMap() => {
+    'chunkId': chunkId,
+    'pageStart': pageStart,
+    'pageEnd': pageEnd,
+    'sourceId': sourceId,
+  };
+
+  factory ChunkMapEntry.fromMap(Map<String, dynamic> map) => ChunkMapEntry(
+    chunkId: map['chunkId'] ?? '',
+    pageStart: map['pageStart'] ?? 0,
+    pageEnd: map['pageEnd'] ?? 0,
+    sourceId: map['sourceId'] ?? '',
+  );
 }
 
 class DocumentMetadata {
@@ -68,6 +122,30 @@ class DocumentMetadata {
     this.sourceType,
     this.documents,
   });
+
+  Map<String, dynamic> toMap() => {
+    'title': title,
+    'author': author,
+    'subject': subject,
+    'keywords': keywords,
+    'totalPages': totalPages,
+    'outline': outline.map((e) => e.toMap()).toList(),
+    'chunkMap': chunkMap.map((e) => e.toMap()).toList(),
+    'sourceType': sourceType,
+    'documents': documents,
+  };
+
+  factory DocumentMetadata.fromMap(Map<String, dynamic> map) => DocumentMetadata(
+    title: map['title'] ?? '',
+    author: map['author'],
+    subject: map['subject'],
+    keywords: map['keywords'],
+    totalPages: map['totalPages'] ?? 0,
+    outline: (map['outline'] as List?)?.map((e) => PDFOutlineItem.fromMap(e)).toList() ?? [],
+    chunkMap: (map['chunkMap'] as List?)?.map((e) => ChunkMapEntry.fromMap(e)).toList() ?? [],
+    sourceType: map['sourceType'],
+    documents: (map['documents'] as List?)?.cast<Map<String, dynamic>>(),
+  );
 }
 
 class RepoFile {
@@ -82,6 +160,20 @@ class RepoFile {
     required this.content,
     required this.language,
   });
+
+  Map<String, dynamic> toMap() => {
+    'path': path,
+    'name': name,
+    'content': content,
+    'language': language,
+  };
+
+  factory RepoFile.fromMap(Map<String, dynamic> map) => RepoFile(
+    path: map['path'] ?? '',
+    name: map['name'] ?? '',
+    content: map['content'] ?? '',
+    language: map['language'] ?? '',
+  );
 }
 
 enum SourceType { pdf, url, youtube, note, brainstorm, code, repo }
@@ -122,6 +214,37 @@ class DocumentAsset {
     this.thumbnailUrl,
     this.documentMetadata,
   });
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'type': type.name,
+    'content': content,
+    'url': url,
+    'pageCount': pageCount,
+    'language': language,
+    'isIndexed': isIndexed,
+    'isProcessing': isProcessing,
+    'outline': outline?.map((e) => e.toMap()).toList(),
+    'thumbnailUrl': thumbnailUrl,
+    'documentMetadata': documentMetadata?.toMap(),
+    // Exclude fileData, pages, chunks, thumbnailData (too large for Firestore)
+  };
+
+  factory DocumentAsset.fromMap(Map<String, dynamic> map) => DocumentAsset(
+    id: map['id'] ?? '',
+    name: map['name'] ?? '',
+    type: SourceType.values.firstWhere((e) => e.name == map['type'], orElse: () => SourceType.pdf),
+    content: map['content'],
+    url: map['url'],
+    pageCount: map['pageCount'],
+    language: map['language'],
+    isIndexed: map['isIndexed'],
+    isProcessing: map['isProcessing'],
+    outline: (map['outline'] as List?)?.map((e) => PDFOutlineItem.fromMap(e)).toList(),
+    thumbnailUrl: map['thumbnailUrl'],
+    documentMetadata: map['documentMetadata'] != null ? DocumentMetadata.fromMap(map['documentMetadata']) : null,
+  );
 }
 
 class TextChunk {
@@ -186,6 +309,48 @@ class PDFDocumentData {
     this.startPage,
     this.endPage,
   });
+
+  Map<String, dynamic> toMap() => {
+    'sourceType': sourceType?.name,
+    'url': url,
+    'fileName': fileName,
+    'totalPages': totalPages,
+    'storagePath': storagePath,
+    'extractedTextStoragePath': extractedTextStoragePath,
+    'codeLanguage': codeLanguage,
+    'files': files?.map((e) => e.toMap()).toList(),
+    'activeFileIndex': activeFileIndex,
+    'outline': outline?.map((e) => e.toMap()).toList(),
+    'documents': documents.map((e) => e.toMap()).toList(),
+    'activeDocumentId': activeDocumentId,
+    'sessionGoal': sessionGoal,
+    'metadata': metadata?.toMap(),
+    'thumbnailUrl': thumbnailUrl,
+    'startPage': startPage,
+    'endPage': endPage,
+    // Exclude fileData, pages, chunks, thumbnailData
+  };
+
+  factory PDFDocumentData.fromMap(Map<String, dynamic> map) => PDFDocumentData(
+    sourceType: map['sourceType'] != null ? SourceType.values.firstWhere((e) => e.name == map['sourceType']) : null,
+    url: map['url'],
+    fileName: map['fileName'] ?? '',
+    totalPages: map['totalPages'] ?? 0,
+    pages: [], // Will be loaded from storage
+    storagePath: map['storagePath'],
+    extractedTextStoragePath: map['extractedTextStoragePath'],
+    codeLanguage: map['codeLanguage'],
+    files: (map['files'] as List?)?.map((e) => RepoFile.fromMap(e)).toList(),
+    activeFileIndex: map['activeFileIndex'],
+    outline: (map['outline'] as List?)?.map((e) => PDFOutlineItem.fromMap(e)).toList(),
+    documents: (map['documents'] as List?)?.map((e) => DocumentAsset.fromMap(e)).toList() ?? [],
+    activeDocumentId: map['activeDocumentId'],
+    sessionGoal: map['sessionGoal'],
+    metadata: map['metadata'] != null ? DocumentMetadata.fromMap(map['metadata']) : null,
+    thumbnailUrl: map['thumbnailUrl'],
+    startPage: map['startPage'],
+    endPage: map['endPage'],
+  );
 }
 
 enum MessageRole { user, model, system }
@@ -211,6 +376,13 @@ class ChatMessage {
       if (isThinking != null) 'isThinking': isThinking,
     };
   }
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
+    id: json['id'] ?? '',
+    role: MessageRole.values.firstWhere((e) => e.name == json['role'], orElse: () => MessageRole.user),
+    text: json['text'] ?? '',
+    isThinking: json['isThinking'],
+  );
 }
 
 class GeminiConfig {
@@ -227,6 +399,18 @@ class User {
   final String name;
 
   User({required this.id, required this.email, required this.name});
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'email': email,
+    'name': name,
+  };
+
+  factory User.fromMap(Map<String, dynamic> map) => User(
+    id: map['id'] ?? '',
+    email: map['email'] ?? '',
+    name: map['name'] ?? '',
+  );
 }
 
 class SessionNote {
@@ -235,6 +419,18 @@ class SessionNote {
   final int createdAt;
 
   SessionNote({required this.id, required this.text, required this.createdAt});
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'text': text,
+    'createdAt': createdAt,
+  };
+
+  factory SessionNote.fromMap(Map<String, dynamic> map) => SessionNote(
+    id: map['id'] ?? '',
+    text: map['text'] ?? '',
+    createdAt: map['createdAt'] ?? 0,
+  );
 }
 
 class SessionImage {
@@ -251,6 +447,22 @@ class SessionImage {
     this.pageNumber,
     required this.timestamp,
   });
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'imageUrl': imageUrl,
+    'description': description,
+    'pageNumber': pageNumber,
+    'timestamp': timestamp,
+  };
+
+  factory SessionImage.fromMap(Map<String, dynamic> map) => SessionImage(
+    id: map['id'] ?? '',
+    imageUrl: map['imageUrl'] ?? '',
+    description: map['description'] ?? '',
+    pageNumber: map['pageNumber'],
+    timestamp: map['timestamp'] ?? 0,
+  );
 }
 
 class MindMapNode {
@@ -277,6 +489,32 @@ class MindMapNode {
     required this.isGenerated,
     required this.isInProgress,
   });
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'numberLabel': numberLabel,
+    'depth': depth,
+    'title': title,
+    'description': description,
+    'pageNumber': pageNumber,
+    'pageEnd': pageEnd,
+    'children': children.map((e) => e.toMap()).toList(),
+    'isGenerated': isGenerated,
+    'isInProgress': isInProgress,
+  };
+
+  factory MindMapNode.fromMap(Map<String, dynamic> map) => MindMapNode(
+    id: map['id'] ?? '',
+    numberLabel: map['numberLabel'],
+    depth: map['depth'],
+    title: map['title'] ?? '',
+    description: map['description'] ?? '',
+    pageNumber: map['pageNumber'] ?? 1,
+    pageEnd: map['pageEnd'],
+    children: (map['children'] as List?)?.map((e) => MindMapNode.fromMap(e)).toList() ?? [],
+    isGenerated: map['isGenerated'] ?? false,
+    isInProgress: map['isInProgress'] ?? false,
+  );
 }
 
 class SessionGroup {
@@ -299,6 +537,28 @@ class SessionGroup {
     this.backgroundImage,
     this.description,
   });
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'name': name,
+    'isPrivate': isPrivate,
+    'userId': userId,
+    'createdAt': createdAt,
+    'emoji': emoji,
+    'backgroundImage': backgroundImage,
+    'description': description,
+  };
+
+  factory SessionGroup.fromMap(Map<String, dynamic> map, {String? id}) => SessionGroup(
+    id: id ?? map['id'] ?? '',
+    name: map['name'] ?? '',
+    isPrivate: map['isPrivate'] ?? false,
+    userId: map['userId'] ?? '',
+    createdAt: map['createdAt'] ?? 0,
+    emoji: map['emoji'],
+    backgroundImage: map['backgroundImage'],
+    description: map['description'],
+  );
 }
 
 enum SessionStatus { uploading, idle, analyzing, ready }
@@ -341,4 +601,45 @@ class Session {
     this.sessionGoal,
     this.thumbnailUrl,
   });
+
+  Map<String, dynamic> toMap() => {
+    'id': id,
+    'userId': userId,
+    'groupId': groupId ?? 'general',
+    'title': title,
+    'updatedAt': updatedAt,
+    'pdfData': pdfData.toMap(),
+    'messages': messages.map((e) => e.toJson()).toList(),
+    'highlights': highlights,
+    'notes': notes.map((e) => e.toMap()).toList(),
+    'images': images?.map((e) => e.toMap()).toList(),
+    'summary': summary,
+    'editorContent': editorContent,
+    'mindMapUrl': mindMapUrl,
+    'status': status?.name,
+    'sessionGoal': sessionGoal,
+    'thumbnailUrl': thumbnailUrl,
+    // mindMap is usually stored in Storage or optionally here
+    if (mindMap != null) 'mindMap': mindMap!.map((e) => e.toMap()).toList(),
+  };
+
+  factory Session.fromMap(Map<String, dynamic> map, {String? id}) => Session(
+    id: id ?? map['id'] ?? '',
+    userId: map['userId'] ?? '',
+    groupId: map['groupId'] ?? 'general',
+    title: map['title'] ?? '',
+    updatedAt: map['updatedAt'] ?? 0,
+    pdfData: PDFDocumentData.fromMap(map['pdfData'] ?? {}),
+    messages: (map['messages'] as List?)?.map((e) => ChatMessage.fromJson(e)).toList() ?? [],
+    highlights: (map['highlights'] as List?)?.cast<Map<String, dynamic>>() ?? [],
+    notes: (map['notes'] as List?)?.map((e) => SessionNote.fromMap(e)).toList() ?? [],
+    images: (map['images'] as List?)?.map((e) => SessionImage.fromMap(e)).toList(),
+    summary: map['summary'] ?? '',
+    editorContent: map['editorContent'],
+    mindMap: (map['mindMap'] as List?)?.map((e) => MindMapNode.fromMap(e)).toList(),
+    mindMapUrl: map['mindMapUrl'],
+    status: map['status'] != null ? SessionStatus.values.firstWhere((e) => e.name == map['status']) : null,
+    sessionGoal: map['sessionGoal'],
+    thumbnailUrl: map['thumbnailUrl'],
+  );
 }
