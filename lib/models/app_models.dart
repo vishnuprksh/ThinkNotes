@@ -240,3 +240,77 @@ class MindMapNode {
     'isInProgress': isInProgress,
   };
 }
+
+class DocumentAsset {
+  final String id;
+  final String name;
+  final SourceType type;
+  final String? content;
+  final String? url;
+  final List<PDFPageData>? pages;
+  final int? pageCount;
+  final String? language;
+  final bool? isIndexed;
+  final bool? isProcessing;
+  final List<PDFOutlineItem>? outline;
+  final List<DocumentChunk>? chunks;
+  final String? thumbnailData;
+  final String? thumbnailUrl;
+
+  DocumentAsset({
+    required this.id,
+    required this.name,
+    required this.type,
+    this.content,
+    this.url,
+    this.pages,
+    this.pageCount,
+    this.language,
+    this.isIndexed,
+    this.isProcessing,
+    this.outline,
+    this.chunks,
+    this.thumbnailData,
+    this.thumbnailUrl,
+  });
+
+  factory DocumentAsset.fromJson(Map<String, dynamic> json) => DocumentAsset(
+    id: json['id'],
+    name: json['name'],
+    type: SourceType.values.firstWhere((e) => e.name == json['type']),
+    content: json['content'],
+    url: json['url'],
+    pages: (json['pages'] as List?)
+        ?.map((e) => PDFPageData.fromJson(e))
+        .toList(),
+    pageCount: json['pageCount'],
+    language: json['language'],
+    isIndexed: json['isIndexed'],
+    isProcessing: json['isProcessing'],
+    outline: (json['outline'] as List?)
+        ?.map((e) => PDFOutlineItem.fromJson(e))
+        .toList(),
+    chunks: (json['chunks'] as List?)
+        ?.map((e) => DocumentChunk.fromJson(e))
+        .toList(),
+    thumbnailData: json['thumbnailData'],
+    thumbnailUrl: json['thumbnailUrl'],
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'type': type.name,
+    'content': content,
+    'url': url,
+    'pages': pages?.map((e) => e.toJson()).toList(),
+    'pageCount': pageCount,
+    'language': language,
+    'isIndexed': isIndexed,
+    'isProcessing': isProcessing,
+    'outline': outline?.map((e) => e.toJson()).toList(),
+    'chunks': chunks?.map((e) => e.toJson()).toList(),
+    'thumbnailData': thumbnailData,
+    'thumbnailUrl': thumbnailUrl,
+  };
+}
