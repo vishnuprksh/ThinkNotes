@@ -29,14 +29,18 @@ class _PDFViewerState extends State<PDFViewer> {
   void _initController() {
     final session = context.read<SessionProvider>();
     _currentFileData = session.pdfData?.fileData;
-    _pdfController = PdfControllerPinch(
-      document: _currentFileData != null
-          ? PdfDocument.openData(_currentFileData!)
-          : PdfDocument.openAsset('assets/sample.pdf'),
-      initialPage: session.currentPage,
-    );
+    
+    if (_currentFileData != null) {
+      _pdfController = PdfControllerPinch(
+        document: PdfDocument.openData(_currentFileData!),
+        initialPage: session.currentPage,
+      );
+    } else {
+      // If no data, we'll wait for it or show a placeholder in build
+      _pdfController = null;
+    }
 
-    _pdfController!.addListener(() {
+    _pdfController?.addListener(() {
       if (_pdfController != null && _pdfController!.page != session.currentPage) {
         session.setCurrentPage(_pdfController!.page);
       }
@@ -259,8 +263,22 @@ class _PDFViewerState extends State<PDFViewer> {
                           controller: _pdfController!,
                           scrollDirection: Axis.vertical,
                         )
+                      else if (session.isImporting)
+                        const Center(child: CircularProgressIndicator())
                       else
-                        const Center(child: CircularProgressIndicator()),
+                        Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.picture_as_pdf_outlined, size: 64, color: colors.brandGrey.withValues(alpha: 0.5)),
+                              const SizedBox(height: 16),
+                              Text(
+                                session.statusMessage ?? "No PDF data available.",
+                                style: TextStyle(color: colors.brandGrey),
+                              ),
+                            ],
+                          ),
+                        ),
                       // Highlights layer
                       _buildHighlightsLayer(session, colors),
                     ],

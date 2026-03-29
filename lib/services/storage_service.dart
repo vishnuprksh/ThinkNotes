@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import '../types.dart';
 
@@ -23,13 +24,16 @@ class StorageService {
     // However, if we have the URL, we can use a simple http get or Firebase's getData.
     // For simplicity, let's assume we can fetch it via HTTP or use the storage ref if we can derive it.
     try {
+      debugPrint("StorageService: Fetching extracted pages from $url");
       final ref = _storage.refFromURL(url);
       final data = await ref.getData();
       if (data == null) return [];
       final List<dynamic> jsonList = jsonDecode(utf8.decode(data));
-      return jsonList.map((e) => PDFPageData.fromMap(e)).toList();
+      final pages = jsonList.map((e) => PDFPageData.fromMap(e)).toList();
+      debugPrint("StorageService: Fetched ${pages.length} pages");
+      return pages;
     } catch (e) {
-      print("Error fetching extracted pages: $e");
+      debugPrint("Error fetching extracted pages: $e");
       return [];
     }
   }
@@ -56,6 +60,18 @@ class StorageService {
     } catch (e) {
       print("Error fetching mind map: $e");
       return [];
+    }
+  }
+
+  Future<Uint8List?> getBlob(String path) async {
+    try {
+      debugPrint("StorageService: Fetching blob at $path");
+      final ref = _storage.ref().child(path);
+      final data = await ref.getData();
+      return data;
+    } catch (e) {
+      debugPrint("Error fetching blob at $path: $e");
+      return null;
     }
   }
 

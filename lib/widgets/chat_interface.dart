@@ -28,7 +28,8 @@ class _ChatInterfaceState extends State<ChatInterface> {
   void _handleSubmit() {
     final text = _inputController.text.trim();
     if (text.isNotEmpty) {
-      // sessionProvider.sendMessage(text);
+      final sessionProvider = context.read<SessionProvider>();
+      sessionProvider.sendMessage(text);
       _inputController.clear();
       Future.delayed(const Duration(milliseconds: 100), _scrollToBottom);
     }

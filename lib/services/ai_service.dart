@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../types.dart';
 
@@ -9,6 +10,7 @@ class AIService {
   // Standard AI Call (POST)
   Future<Map<String, dynamic>> generateAIResponse(String prompt, List<ChatMessage> history) async {
     try {
+      debugPrint("AIService: Calling generateAIResponse");
       final response = await http.post(
         Uri.parse(_aiServiceUrl),
         headers: {'Content-Type': 'application/json'},
@@ -18,12 +20,15 @@ class AIService {
         }),
       );
 
+      debugPrint("AIService: generateAIResponse status ${response.statusCode}");
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
+        debugPrint("AIService: Error body: ${response.body}");
         throw Exception('Failed to generate AI response: ${response.statusCode}');
       }
     } catch (e) {
+      debugPrint("AIService: Exception in generateAIResponse: $e");
       rethrow;
     }
   }

@@ -84,12 +84,12 @@ class SessionProvider extends ChangeNotifier {
           .orderBy('createdAt', descending: false)
           .get();
       
-      print("[SessionProvider] fetchGroups: user.id=${user!.id}, found ${snapshot.docs.length} groups");
+      // print("[SessionProvider] fetchGroups: user.id=${user!.id}, found ${snapshot.docs.length} groups");
       
       sessionGroups = snapshot.docs.map((doc) => SessionGroup.fromMap(doc.data(), id: doc.id)).toList();
       notifyListeners();
     } catch (e) {
-      print("Error fetching groups: $e");
+      debugPrint("Error fetching groups: $e");
     }
   }
 
@@ -102,7 +102,7 @@ class SessionProvider extends ChangeNotifier {
           .collection('sessions')
           .get();
           
-      print("[SessionProvider] fetchSessions: user.id=${user!.id}, found ${snapshot.docs.length} sessions");
+      // print("[SessionProvider] fetchSessions: user.id=${user!.id}, found ${snapshot.docs.length} sessions");
       
       allSessions = snapshot.docs.map((doc) => Session.fromMap(doc.data(), id: doc.id)).toList();
       
@@ -111,7 +111,7 @@ class SessionProvider extends ChangeNotifier {
       
       notifyListeners();
     } catch (e) {
-      print("Error fetching sessions: $e");
+      debugPrint("Error fetching sessions: $e");
     }
   }
 
@@ -338,7 +338,7 @@ class SessionProvider extends ChangeNotifier {
         notifyListeners();
       }
     } catch (e) {
-      print("Error importing file: $e");
+      debugPrint("Error importing file: $e");
       isImporting = false;
       statusMessage = "Error: $e";
       notifyListeners();
@@ -366,6 +366,41 @@ class SessionProvider extends ChangeNotifier {
     currentPage = sessionData.pdfData.startPage ?? 1;
     startPage = sessionData.pdfData.startPage ?? 1;
     endPage = sessionData.pdfData.endPage ?? sessionData.pdfData.totalPages;
+
+    // Fetch PDF bytes if it is from Firebase Storage
+    if (pdfData?.storagePath != null && pdfData?.fileData == null) {
+      try {
+        final storage = StorageService();
+        final bytes = await storage.getBlob(pdfData!.storagePath!);
+        if (bytes != null) {
+          pdfData = PDFDocumentData(
+            sourceType: pdfData!.sourceType,
+            url: pdfData!.url,
+            fileName: pdfData!.fileName,
+            totalPages: pdfData!.totalPages,
+            pages: pdfData!.pages,
+            fileData: bytes, // Successfully fetched bytes
+            storagePath: pdfData!.storagePath,
+            extractedTextStoragePath: pdfData!.extractedTextStoragePath,
+            codeLanguage: pdfData!.codeLanguage,
+            files: pdfData!.files,
+            activeFileIndex: pdfData!.activeFileIndex,
+            outline: pdfData!.outline,
+            documents: pdfData!.documents,
+            activeDocumentId: pdfData!.activeDocumentId,
+            sessionGoal: pdfData!.sessionGoal,
+            chunks: pdfData!.chunks,
+            metadata: pdfData!.metadata,
+            thumbnailData: pdfData!.thumbnailData,
+            thumbnailUrl: pdfData!.thumbnailUrl,
+            startPage: pdfData!.startPage,
+            endPage: pdfData!.endPage,
+          );
+        }
+      } catch (e) {
+        debugPrint("Error fetching PDF bytes during restore: $e");
+      }
+    }
     
     isImporting = false;
     notifyListeners();
@@ -407,6 +442,39 @@ class SessionProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> sendMessage(String text) async {
+    if (text.isEmpty) return;
+
+    final userMessage = ChatMessage(
+      id: "msg_${DateTime.now().millisecondsSinceEpoch}",
+      role: MessageRole.user,
+      text: text,
+    );
+    messages.add(userMessage);
+    notifyListeners();
+
+    try {
+      final aiService = AIService();
+      final response = await aiService.generateAIResponse(text, messages);
+
+      final modelText = response['text']?.toString() ?? 'Sorry, I couldn\'t generate a response.';
+      final modelMessage = ChatMessage(
+        id: "msg_${DateTime.now().millisecondsSinceEpoch}_res",
+        role: MessageRole.model,
+        text: modelText,
+      );
+      messages.add(modelMessage);
+    } catch (e) {
+      debugPrint("Error in sendMessage: $e");
+      messages.add(ChatMessage(
+        id: "msg_err_${DateTime.now().millisecondsSinceEpoch}",
+        role: MessageRole.model,
+        text: "Error: $e",
+      ));
+    }
+    notifyListeners();
+  }
+
   void setHighlights(List<Map<String, dynamic>> highlightsList) {
     highlights = highlightsList;
     notifyListeners();
@@ -432,18 +500,27 @@ class SessionProvider extends ChangeNotifier {
   }
 
   Future<void> createLearningPlan() async {
-    if (pdfData == null || pdfData!.pages.isEmpty) return;
+    if (pdfData == null || (pdfData!.pages.isEmpty && pdfData!.sourceType == SourceType.pdf)) {
+      debugPrint("SessionProvider: No PDF data or pages available for learning plan.");
+      return;
+    }
 
     isMindMapLoading = true;
     notifyListeners();
 
     try {
+      debugPrint("SessionProvider: Creating learning plan");
       final aiService = AIService();
       
-      // Build context from pages
-      final context = pdfData!.pages
+      // Build context from pages if we have them, otherwise just use filename
+      String contentContext = "Document Title: ${pdfData!.fileName}\n";
+      if (pdfData!.pages.isNotEmpty) {
+        contentContext += pdfData!.pages
           .map((p) => "--- Page ${p.pageNumber} ---\n${p.text}")
           .join('\n\n');
+      } else {
+        contentContext += "No extracted text available.";
+      }
 
       final promptText = '''
 Create a comprehensive sequential reading plan that covers the SELECTED RANGE of the document from start to finish, with no gaps.
@@ -458,11 +535,12 @@ Each node: { "id": "...", "title": "...", "description": "...", "pageNumber": 1,
 OUTPUT STRICTLY VALID JSON. DO NOT WRAP IN MARKDOWN BACKTICKS OR ```json.
 
 CONTENT CONTEXT:
-\${context.length > 50000 ? context.substring(0, 50000) : context}
+${contentContext.length > 50000 ? contentContext.substring(0, 50000) : contentContext}
 ''';
 
       final response = await aiService.generateAIResponse(promptText, []);
       final responseText = response['text']?.toString() ?? '{}';
+      debugPrint("SessionProvider: Received AI response for learning plan");
       
       // Extract JSON from responseText
       String jsonStr = responseText.trim();
@@ -488,9 +566,10 @@ CONTENT CONTEXT:
         isGenerated: false,
         isInProgress: false,
       )).toList();
+      debugPrint("SessionProvider: Mind map updated with ${mindMap.length} nodes");
 
     } catch (e) {
-      print("Error generating learning plan: \$e");
+      debugPrint("Error generating learning plan: $e");
     } finally {
       isMindMapLoading = false;
       notifyListeners();
