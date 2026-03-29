@@ -453,31 +453,55 @@ class SessionProvider extends ChangeNotifier {
     messages.add(userMessage);
     notifyListeners();
 
+    final modelMsgId = "msg_${DateTime.now().millisecondsSinceEpoch}_res";
+    final modelMessage = ChatMessage(
+      id: modelMsgId,
+      role: MessageRole.model,
+      text: "",
+    );
+    messages.add(modelMessage);
+    notifyListeners();
+
     try {
       final aiService = AIService();
-      final response = await aiService.generateAIResponse(
+      final stream = aiService.streamAIResponse(
         text, 
-        messages,
+        messages.sublist(0, messages.length - 1), // Exclude the empty model message
         pages: pdfData?.pages ?? [],
         currentMindMap: mindMap,
       );
 
-      final modelText = response['text']?.toString() ?? response['response']?.toString() ?? 'Sorry, I couldn\'t generate a response.';
-      final modelMessage = ChatMessage(
-        id: "msg_${DateTime.now().millisecondsSinceEpoch}_res",
-        role: MessageRole.model,
-        text: modelText,
-      );
-      messages.add(modelMessage);
+      String fullResponse = "";
+      await for (final chunk in stream) {
+        fullResponse += chunk;
+        final index = messages.indexWhere((m) => m.id == modelMsgId);
+        if (index != -1) {
+          messages[index] = ChatMessage(
+            id: modelMsgId,
+            role: MessageRole.model,
+            text: fullResponse,
+          );
+          notifyListeners();
+        }
+      }
     } catch (e) {
       debugPrint("Error in sendMessage: $e");
-      messages.add(ChatMessage(
-        id: "msg_err_${DateTime.now().millisecondsSinceEpoch}",
-        role: MessageRole.model,
-        text: "Error: $e",
-      ));
+      final index = messages.indexWhere((m) => m.id == modelMsgId);
+      if (index != -1) {
+        messages[index] = ChatMessage(
+          id: modelMsgId,
+          role: MessageRole.model,
+          text: "Error: $e",
+        );
+      } else {
+        messages.add(ChatMessage(
+          id: "msg_err_${DateTime.now().millisecondsSinceEpoch}",
+          role: MessageRole.model,
+          text: "Error: $e",
+        ));
+      }
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   void setHighlights(List<Map<String, dynamic>> highlightsList) {

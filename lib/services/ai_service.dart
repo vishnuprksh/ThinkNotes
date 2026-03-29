@@ -34,10 +34,11 @@ class AIService {
 
   // Standard AI Call (POST)
   Future<Map<String, dynamic>> generateAIResponse(String prompt, List<ChatMessage> history, {List<PDFPageData> pages = const [], List<MindMapNode> currentMindMap = const []}) async {
-    // Note: The Firebase Function 'generateResponse' is normally streamed.
-    // We'll use callAI (unary) if the backend supports it, or we may need to adapt.
-    // Based on the React code, chat-like behavior uses 'generateResponse'.
-    return callAI('generateResponse', {
+    // Note: The Firebase Function 'generateResponse' is only available on accurately named aiCallStream.
+    // However, some backends may have a non-streaming version of 'generateResponse'.
+    // If the 400 persists, it means we MUST use the streaming endpoint for chat.
+    // For now, let's try 'chat' as it was seen in the function's if condition.
+    return callAI('chat', {
       'messages': history.map((m) => ({'role': m.role.name, 'text': m.text})).toList(),
       'allPages': pages.map((p) => p.toMap()).toList(),
       'currentMindMap': currentMindMap.map((m) => m.toMap()).toList(),
@@ -49,22 +50,45 @@ class AIService {
   }
 
   // Streaming AI Call (Server-Sent Events)
-  Stream<String> streamAIResponse(String prompt, List<ChatMessage> history) async* {
+  Stream<String> streamAIResponse(String prompt, List<ChatMessage> history, {List<PDFPageData> pages = const [], List<MindMapNode> currentMindMap = const []}) async* {
     final client = http.Client();
     final request = http.Request('POST', Uri.parse(_aiStreamServiceUrl));
     request.headers['Content-Type'] = 'application/json';
     request.body = jsonEncode({
-      'prompt': prompt,
-      'history': history.map((m) => m.toJson()).toList(),
+      'action': 'generateResponse',
+      'params': {
+        'messages': history.map((m) => ({'role': m.role.name, 'text': m.text})).toList(),
+        'allPages': pages.map((p) => p.toMap()).toList(),
+        'currentMindMap': currentMindMap.map((m) => m.toMap()).toList(),
+        'sourceType': 'pdf',
+        'sessionGoal': '',
+        'simplifyMode': false,
+        'isKeywordSearch': true
+      }
     });
 
     final response = await client.send(request);
 
     if (response.statusCode == 200) {
+      String buffer = "";
       await for (final chunk in response.stream.transform(utf8.decoder)) {
-        // Here you would parse SSE format "data: { ... }"
-        // Simplified for HelloWorld scope
-        yield chunk;
+        buffer += chunk;
+        final lines = buffer.split('\n');
+        buffer = lines.removeLast();
+        
+        for (final line in lines) {
+          if (line.trim().isEmpty) continue;
+          try {
+            final event = jsonDecode(line);
+            if (event['type'] == 'chunk') {
+              yield event['delta']?.toString() ?? "";
+            } else if (event['type'] == 'error') {
+              throw Exception(event['message']);
+            }
+          } catch (e) {
+            // Ignore incomplete JSON or other structures for now
+          }
+        }
       }
     } else {
       throw Exception('Failed to start AI stream: ${response.statusCode}');
