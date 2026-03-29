@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class PDFPageData {
   final int pageNumber;
@@ -426,11 +427,25 @@ class SessionNote {
     'createdAt': createdAt,
   };
 
-  factory SessionNote.fromMap(Map<String, dynamic> map) => SessionNote(
-    id: map['id'] ?? '',
-    text: map['text'] ?? '',
-    createdAt: map['createdAt'] ?? 0,
-  );
+  factory SessionNote.fromMap(Map<String, dynamic> map) {
+    dynamic createdAt = map['createdAt'];
+    int timestamp = 0;
+    if (createdAt is int) {
+      timestamp = createdAt;
+    } else if (createdAt is num) {
+      timestamp = createdAt.toInt();
+    } else if (createdAt is Timestamp) {
+      timestamp = createdAt.millisecondsSinceEpoch;
+    } else if (createdAt is String) {
+      timestamp = DateTime.tryParse(createdAt)?.millisecondsSinceEpoch ?? 0;
+    }
+
+    return SessionNote(
+      id: map['id'] ?? '',
+      text: map['text'] ?? '',
+      createdAt: timestamp,
+    );
+  }
 }
 
 class SessionImage {
@@ -456,13 +471,23 @@ class SessionImage {
     'timestamp': timestamp,
   };
 
-  factory SessionImage.fromMap(Map<String, dynamic> map) => SessionImage(
-    id: map['id'] ?? '',
-    imageUrl: map['imageUrl'] ?? '',
-    description: map['description'] ?? '',
-    pageNumber: map['pageNumber'],
-    timestamp: map['timestamp'] ?? 0,
-  );
+  factory SessionImage.fromMap(Map<String, dynamic> map) {
+    dynamic timestamp = map['timestamp'];
+    int ts = 0;
+    if (timestamp is int) {
+      ts = timestamp;
+    } else if (timestamp is Timestamp) {
+      ts = timestamp.millisecondsSinceEpoch;
+    }
+
+    return SessionImage(
+      id: map['id'] ?? '',
+      imageUrl: map['imageUrl'] ?? '',
+      description: map['description'] ?? '',
+      pageNumber: map['pageNumber'],
+      timestamp: ts,
+    );
+  }
 }
 
 class MindMapNode {
@@ -549,16 +574,26 @@ class SessionGroup {
     'description': description,
   };
 
-  factory SessionGroup.fromMap(Map<String, dynamic> map, {String? id}) => SessionGroup(
-    id: id ?? map['id'] ?? '',
-    name: map['name'] ?? '',
-    isPrivate: map['isPrivate'] ?? false,
-    userId: map['userId'] ?? '',
-    createdAt: map['createdAt'] ?? 0,
-    emoji: map['emoji'],
-    backgroundImage: map['backgroundImage'],
-    description: map['description'],
-  );
+  factory SessionGroup.fromMap(Map<String, dynamic> map, {String? id}) {
+    dynamic createdAt = map['createdAt'];
+    int ts = 0;
+    if (createdAt is int) {
+      ts = createdAt;
+    } else if (createdAt is Timestamp) {
+      ts = createdAt.millisecondsSinceEpoch;
+    }
+
+    return SessionGroup(
+      id: id ?? map['id'] ?? '',
+      name: map['name'] ?? '',
+      isPrivate: map['isPrivate'] ?? false,
+      userId: map['userId'] ?? '',
+      createdAt: ts,
+      emoji: map['emoji'],
+      backgroundImage: map['backgroundImage'],
+      description: map['description'],
+    );
+  }
 }
 
 enum SessionStatus { uploading, idle, analyzing, ready }
@@ -623,23 +658,39 @@ class Session {
     if (mindMap != null) 'mindMap': mindMap!.map((e) => e.toMap()).toList(),
   };
 
-  factory Session.fromMap(Map<String, dynamic> map, {String? id}) => Session(
-    id: id ?? map['id'] ?? '',
-    userId: map['userId'] ?? '',
-    groupId: map['groupId'] ?? 'general',
-    title: map['title'] ?? '',
-    updatedAt: map['updatedAt'] ?? 0,
-    pdfData: PDFDocumentData.fromMap(map['pdfData'] ?? {}),
-    messages: (map['messages'] as List?)?.map((e) => ChatMessage.fromJson(e)).toList() ?? [],
-    highlights: (map['highlights'] as List?)?.cast<Map<String, dynamic>>() ?? [],
-    notes: (map['notes'] as List?)?.map((e) => SessionNote.fromMap(e)).toList() ?? [],
-    images: (map['images'] as List?)?.map((e) => SessionImage.fromMap(e)).toList(),
-    summary: map['summary'] ?? '',
-    editorContent: map['editorContent'],
-    mindMap: (map['mindMap'] as List?)?.map((e) => MindMapNode.fromMap(e)).toList(),
-    mindMapUrl: map['mindMapUrl'],
-    status: map['status'] != null ? SessionStatus.values.firstWhere((e) => e.name == map['status']) : null,
-    sessionGoal: map['sessionGoal'],
-    thumbnailUrl: map['thumbnailUrl'],
-  );
+  factory Session.fromMap(Map<String, dynamic> map, {String? id}) {
+    dynamic updatedAt = map['updatedAt'];
+    int ts = 0;
+    if (updatedAt is int) {
+      ts = updatedAt;
+    } else if (updatedAt is num) {
+      ts = updatedAt.toInt();
+    } else if (updatedAt is Timestamp) {
+      ts = updatedAt.millisecondsSinceEpoch;
+    } else if (updatedAt is String) {
+      ts = DateTime.tryParse(updatedAt)?.millisecondsSinceEpoch ?? 0;
+    }
+
+    return Session(
+      id: id ?? map['id'] ?? '',
+      userId: map['userId'] ?? '',
+      groupId: map['groupId'] ?? 'general',
+      title: map['title'] ?? '',
+      updatedAt: ts,
+      pdfData: PDFDocumentData.fromMap(map['pdfData'] ?? {}),
+      messages: (map['messages'] as List?)?.map((e) => ChatMessage.fromJson(e)).toList() ?? [],
+      highlights: (map['highlights'] as List?)?.cast<Map<String, dynamic>>() ?? [],
+      notes: (map['notes'] as List?)?.map((e) => SessionNote.fromMap(e)).toList() ?? [],
+      images: (map['images'] as List?)?.map((e) => SessionImage.fromMap(e)).toList(),
+      summary: map['summary'] ?? '',
+      editorContent: map['editorContent'],
+      mindMap: map['mindMap'] is List 
+          ? (map['mindMap'] as List).map((e) => MindMapNode.fromMap(e)).toList()
+          : null,
+      mindMapUrl: map['mindMapUrl'],
+      status: map['status'] != null ? SessionStatus.values.firstWhere((e) => e.name == map['status']) : null,
+      sessionGoal: map['sessionGoal'],
+      thumbnailUrl: map['thumbnailUrl'],
+    );
+  }
 }

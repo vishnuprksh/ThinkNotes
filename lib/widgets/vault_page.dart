@@ -42,6 +42,8 @@ class _VaultPageState extends State<VaultPage> {
       if (groupedSessions.containsKey(gid)) {
         groupedSessions[gid]!.add(s);
       } else {
+        // Log mismatch for debugging
+        print("[VaultPage] Session ${s.id} has unknown groupId: $gid. Fallback to general.");
         groupedSessions['general']!.add(s);
       }
     }
@@ -55,59 +57,72 @@ class _VaultPageState extends State<VaultPage> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           double horizontalPadding = constraints.maxWidth > 1200 ? 64 : (constraints.maxWidth > 768 ? 48 : 24);
+          
+          final List<Widget> sections = [];
+          
+          // Only add general if it has sessions or there are no other groups
+          if (groupedSessions['general']!.isNotEmpty || sessionProvider.sessionGroups.isEmpty) {
+            sections.add(
+              _buildGroupSection(
+                'general',
+                'General',
+                false,
+                null,
+                groupedSessions['general']!,
+                context,
+              ),
+            );
+          }
+          
+          for (var g in sessionProvider.sessionGroups) {
+            sections.add(
+              _buildGroupSection(
+                g.id,
+                g.name,
+                g.isPrivate,
+                g,
+                groupedSessions[g.id] ?? [],
+                context,
+              ),
+            );
+          }
+
           return ListView(
             padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 64),
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Stored Knowledge',
-                style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: theme.colorScheme.onSurface,
-                  letterSpacing: -0.5,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Stored Knowledge',
+                    style: theme.textTheme.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: theme.colorScheme.onSurface,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  ElevatedButton.icon(
+                    onPressed: () => _showNewGroupDialog(context, sessionProvider),
+                    icon: const Icon(LucideIcons.plus, size: 18),
+                    label: const Text('New Group'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.brandSurface,
+                      foregroundColor: colors.brandPrimary,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      side: BorderSide(color: colors.border.withValues(alpha: 0.5)),
+                    ),
+                  ),
+                ],
               ),
-              ElevatedButton.icon(
-                onPressed: () => _showNewGroupDialog(context, sessionProvider),
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: const Text('New Group'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: colors.brandSurface,
-                  foregroundColor: colors.brandPrimary,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  side: BorderSide(color: colors.border.withValues(alpha: 0.5)),
-                ),
-              ),
+              const SizedBox(height: 48),
+              ...sections,
             ],
-          ),
-          const SizedBox(height: 48),
-          _buildGroupSection(
-            'general',
-            'General',
-            false,
-            null,
-            groupedSessions['general'] ?? [],
-            context,
-          ),
-          ...sessionProvider.sessionGroups.map((g) {
-            return _buildGroupSection(
-              g.id,
-              g.name,
-              g.isPrivate,
-              g,
-              groupedSessions[g.id] ?? [],
-              context,
-            );
-          }),
-        ],
-      );
-    },
-  ),
-);
-}
+          );
+        },
+      ),
+    );
+  }
 
   Widget _buildGroupSection(
     String id,

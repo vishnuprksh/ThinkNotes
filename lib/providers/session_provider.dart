@@ -83,6 +83,9 @@ class SessionProvider extends ChangeNotifier {
           .collection('groups')
           .orderBy('createdAt', descending: false)
           .get();
+      
+      print("[SessionProvider] fetchGroups: user.id=${user!.id}, found ${snapshot.docs.length} groups");
+      
       sessionGroups = snapshot.docs.map((doc) => SessionGroup.fromMap(doc.data(), id: doc.id)).toList();
       notifyListeners();
     } catch (e) {
@@ -97,9 +100,15 @@ class SessionProvider extends ChangeNotifier {
           .collection('users')
           .doc(user!.id)
           .collection('sessions')
-          .orderBy('updatedAt', descending: true)
           .get();
+          
+      print("[SessionProvider] fetchSessions: user.id=${user!.id}, found ${snapshot.docs.length} sessions");
+      
       allSessions = snapshot.docs.map((doc) => Session.fromMap(doc.data(), id: doc.id)).toList();
+      
+      // Sort manually to handle mixed timestamp/millisecond types from React
+      allSessions.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+      
       notifyListeners();
     } catch (e) {
       print("Error fetching sessions: $e");
