@@ -512,49 +512,13 @@ class SessionProvider extends ChangeNotifier {
       debugPrint("SessionProvider: Creating learning plan");
       final aiService = AIService();
       
-      // Build context from pages if we have them, otherwise just use filename
-      String contentContext = "Document Title: ${pdfData!.fileName}\n";
-      if (pdfData!.pages.isNotEmpty) {
-        contentContext += pdfData!.pages
-          .map((p) => "--- Page ${p.pageNumber} ---\n${p.text}")
-          .join('\n\n');
-      } else {
-        contentContext += "No extracted text available.";
-      }
-
-      final promptText = '''
-Create a comprehensive sequential reading plan that covers the SELECTED RANGE of the document from start to finish, with no gaps.
-Include 3–12 sections in document order. Every page in the selected range must be covered by exactly one section.
-Return a JSON object with a 'nodes' array.
-Each node: { "id": "...", "title": "...", "description": "...", "pageNumber": 1, "pageEnd": 2 }.
-- pageNumber: the starting page of the section (relative to the original document).
-- pageEnd: the ending page of the section (inclusive). Must be >= pageNumber.
-- Sections must be contiguous: each section's pageEnd + 1 must equal the next section's pageNumber.
-- Together, all nodes must span exactly the range provided in the content context — no gaps, no overlaps.
-
-OUTPUT STRICTLY VALID JSON. DO NOT WRAP IN MARKDOWN BACKTICKS OR ```json.
-
-CONTENT CONTEXT:
-${contentContext.length > 50000 ? contentContext.substring(0, 50000) : contentContext}
-''';
-
-      final response = await aiService.generateAIResponse(promptText, []);
-      final responseText = response['text']?.toString() ?? '{}';
-      debugPrint("SessionProvider: Received AI response for learning plan");
+      final response = await aiService.callAI('generateMindMap', {
+        'pages': pdfData!.pages.map((p) => p.toMap()).toList(),
+        'sourceType': pdfData!.sourceType?.name ?? 'pdf',
+        'goal': sessionGoal,
+      });
       
-      // Extract JSON from responseText
-      String jsonStr = responseText.trim();
-      if (jsonStr.startsWith('```json')) {
-        jsonStr = jsonStr.substring(7);
-      } else if (jsonStr.startsWith('```')) {
-        jsonStr = jsonStr.substring(3);
-      }
-      if (jsonStr.endsWith('```')) {
-        jsonStr = jsonStr.substring(0, jsonStr.length - 3);
-      }
-      
-      final parsed = jsonDecode(jsonStr.trim());
-      final List<dynamic> rawNodes = parsed['nodes'] ?? (parsed is List ? parsed : []);
+      final List<dynamic> rawNodes = response['nodes'] ?? (response is List ? response : []);
       
       mindMap = rawNodes.map((n) => MindMapNode(
         id: n['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),

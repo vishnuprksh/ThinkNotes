@@ -7,30 +7,37 @@ class AIService {
   final String _aiServiceUrl = "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/aiCall";
   final String _aiStreamServiceUrl = "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/aiCallStream";
 
-  // Standard AI Call (POST)
-  Future<Map<String, dynamic>> generateAIResponse(String prompt, List<ChatMessage> history) async {
+  Future<Map<String, dynamic>> callAI(String action, Map<String, dynamic> params) async {
     try {
-      debugPrint("AIService: Calling generateAIResponse");
+      debugPrint("AIService: callAI action=$action");
       final response = await http.post(
         Uri.parse(_aiServiceUrl),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({
-          'prompt': prompt,
-          'history': history.map((m) => m.toJson()).toList(),
+          'action': action,
+          'params': params,
         }),
       );
 
-      debugPrint("AIService: generateAIResponse status ${response.statusCode}");
+      debugPrint("AIService: callAI status ${response.statusCode}");
       if (response.statusCode == 200) {
         return jsonDecode(response.body);
       } else {
-        debugPrint("AIService: Error body: ${response.body}");
-        throw Exception('Failed to generate AI response: ${response.statusCode}');
+        debugPrint("AIService: Error body (status ${response.statusCode}): ${response.body}");
+        throw Exception('AI service error (${response.statusCode}): ${response.body}');
       }
     } catch (e) {
-      debugPrint("AIService: Exception in generateAIResponse: $e");
+      debugPrint("AIService: Exception in callAI: $e");
       rethrow;
     }
+  }
+
+  // Standard AI Call (POST)
+  Future<Map<String, dynamic>> generateAIResponse(String prompt, List<ChatMessage> history) async {
+    return callAI('chat', {
+      'prompt': prompt,
+      'history': history.map((m) => m.toJson()).toList(),
+    });
   }
 
   // Streaming AI Call (Server-Sent Events)
