@@ -1,4 +1,4 @@
-import { collection, doc, setDoc, getDoc, getDocs, query, orderBy, deleteDoc, deleteField } from "firebase/firestore";
+import { collection, doc, setDoc, getDoc, getDocs, query, orderBy, deleteDoc, deleteField, limit, startAfter } from "firebase/firestore";
 import { ref, getBytes } from "firebase/storage";
 import { db, auth, storage } from "./firebase";
 import { Session } from "../types";
@@ -117,19 +117,23 @@ export const sessionService = {
     }
   },
 
-  getSessions: async (userId: string): Promise<Session[]> => {
-     if (auth.currentUser && auth.currentUser.uid !== userId) return [];
+  getSessions: async (userId: string, limitCount?: number, startAfterDoc?: any): Promise<{ sessions: Session[], lastVisible: any }> => {
+     if (auth.currentUser && auth.currentUser.uid !== userId) return { sessions: [], lastVisible: null };
 
      try {
         const sessionsRef = collection(db, 'users', userId, 'sessions');
-        let snapshot;
+        let q = query(sessionsRef, orderBy('updatedAt', 'desc'));
         
-        try {
-            const q = query(sessionsRef, orderBy('updatedAt', 'desc'));
-            snapshot = await getDocs(q);
-        } catch {
-            snapshot = await getDocs(sessionsRef);
+        if (startAfterDoc) {
+            q = query(q, startAfter(startAfterDoc));
         }
+        
+        if (limitCount) {
+            q = query(q, limit(limitCount));
+        }
+
+        const snapshot = await getDocs(q);
+        const lastVisible = snapshot.docs[snapshot.docs.length - 1];
         
         const sessions = snapshot.docs.map(doc => {
             const data = doc.data();
@@ -143,10 +147,10 @@ export const sessionService = {
             } as Session;
         });
 
-        return sessions.sort((a, b) => b.updatedAt - a.updatedAt);
+        return { sessions, lastVisible };
      } catch (e: any) {
         console.error("Error fetching sessions:", e);
-        return [];
+        return { sessions: [], lastVisible: null };
      }
   },
 

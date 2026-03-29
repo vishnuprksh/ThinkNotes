@@ -1,4 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const SkeletonCard = () => (
+    <div className="bg-brand-surface dark:bg-slate-900 border border-brand-lightGrey dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm animate-pulse">
+        <div className="h-32 w-full bg-brand-lightGrey/30 dark:bg-slate-800/50" />
+        <div className="p-4 space-y-3">
+            <div className="h-4 w-3/4 bg-brand-lightGrey/30 dark:bg-slate-800/50 rounded" />
+            <div className="h-3 w-1/2 bg-brand-lightGrey/20 dark:bg-slate-800/30 rounded" />
+        </div>
+    </div>
+);
+
+const SkeletonSection = () => (
+    <div className="space-y-4">
+        <div className="h-6 w-32 bg-brand-lightGrey/30 dark:bg-slate-800/50 rounded mb-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map(i => <SkeletonCard key={i} />)}
+        </div>
+    </div>
+);
 import { Session, SessionGroup, getLearningPlanProgress } from '../types';
 import { sessionService } from '../services/session';
 import { useSessionContext } from '../contexts/SessionContext';
@@ -94,35 +114,68 @@ export const VaultPage: React.FC<VaultPageProps> = ({
     const { state: { sessionGroups }, actions } = useSessionContext();
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loading, setLoading] = useState(true);
+    const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [lastDoc, setLastDoc] = useState<any>(null);
+    const [hasMore, setHasMore] = useState(true);
+    const observer = useRef<IntersectionObserver | null>(null);
 
-    const [contextMenu, setContextMenu] = useState<{ x: number, y: number, sessionId: string } | null>(null);
-    const [isGroupModalOpen, setIsGroupModalOpen] = useState(false);
-    const [editingGroup, setEditingGroup] = useState<SessionGroup | null>(null);
+    const loadSessions = useCallback(async (isInitial = false) => {
+        if (!user?.id || (loading && !isInitial) || (loadingMore && !isInitial)) return;
 
-    const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-
-    const refreshSessions = () => {
-        if (user?.id) {
+        if (isInitial) {
             setLoading(true);
-            setError(null);
-            sessionService.getSessions(user.id)
-                .then(setSessions)
-                .catch(err => {
-                    console.error(err);
-                    setError(err instanceof Error ? err.message : "Failed to load sessions.");
-                })
-                .finally(() => setLoading(false));
         } else {
-            setLoading(false);
-            setSessions([]);
+            setLoadingMore(true);
         }
+
+        try {
+            const { sessions: newSessions, lastVisible } = await sessionService.getSessions(user.id, 12, isInitial ? null : lastDoc);
+            
+            if (isInitial) {
+                setSessions(newSessions);
+            } else {
+                setSessions(prev => [...prev, ...newSessions]);
+            }
+            
+            setLastDoc(lastVisible);
+            setHasMore(newSessions.length === 12);
+        } catch (err) {
+            console.error(err);
+            setError(err instanceof Error ? err.message : "Failed to load sessions.");
+        } finally {
+            setLoading(false);
+            setLoadingMore(false);
+        }
+    }, [user?.id, lastDoc, loading, loadingMore]);
+
+    useEffect(() => {
+        loadSessions(true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id]);
+
+    const lastSessionElementRef = useCallback((node: HTMLDivElement | null) => {
+        if (loading || loadingMore) return;
+        if (observer.current) observer.current.disconnect();
+        observer.current = new IntersectionObserver(entries => {
+            if (entries[0].isIntersecting && hasMore) {
+                loadSessions();
+            }
+        });
+        if (node) observer.current.observe(node);
+    }, [loading, loadingMore, hasMore, loadSessions]);
+
+    // Simple refresh for group changes - might want to optimize this later
+    const refreshSessions = () => {
+        loadSessions(true);
     };
 
     useEffect(() => {
-        refreshSessions();
+        if (sessionGroups.length > 0) {
+            refreshSessions();
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user?.id, sessionGroups]);
+    }, [sessionGroups.length]);
 
     const handleContextMenu = (e: React.MouseEvent, sessionId: string) => {
         e.preventDefault();
@@ -264,8 +317,9 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                     />
 
                     {loading ? (
-                        <div className="flex justify-center py-20">
-                            <div className="w-8 h-8 border-2 border-brand-teal dark:border-indigo-500 border-t-transparent rounded-full animate-spin" />
+                        <div className="space-y-12">
+                            <SkeletonSection />
+                            <SkeletonSection />
                         </div>
                     ) : error ? (
                         <div className="text-center py-20 text-brand-coral">
@@ -274,37 +328,56 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                         </div>
                     ) : (
                         <div className="space-y-8">
-                            <GroupSection
-                                id="general"
-                                name="General"
-                                isPrivate={false}
-                                sessions={groupedSessions['general']}
-                                onToggleCollapse={toggleGroupCollapse}
-                                isCollapsed={collapsedGroups['general']}
-                                onSelectSession={onSelectSession}
-                                onContextMenu={handleContextMenu}
-                                onDeleteSession={deleteSession}
-                                onUpdateGroup={toggleGroupPrivacy}
-                            />
+                            <AnimatePresence>
+                                <motion.div
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    className="space-y-8"
+                                >
+                                    <GroupSection
+                                        id="general"
+                                        name="General"
+                                        isPrivate={false}
+                                        sessions={groupedSessions['general']}
+                                        onToggleCollapse={toggleGroupCollapse}
+                                        isCollapsed={collapsedGroups['general']}
+                                        onSelectSession={onSelectSession}
+                                        onContextMenu={handleContextMenu}
+                                        onDeleteSession={deleteSession}
+                                        onUpdateGroup={toggleGroupPrivacy}
+                                    />
 
-                            {sessionGroups.map(group => (
-                                <GroupSection
-                                    key={group.id}
-                                    id={group.id}
-                                    name={group.name}
-                                    group={group}
-                                    isPrivate={group.isPrivate}
-                                    sessions={groupedSessions[group.id]}
-                                    onToggleCollapse={toggleGroupCollapse}
-                                    isCollapsed={collapsedGroups[group.id]}
-                                    onSelectSession={onSelectSession}
-                                    onContextMenu={handleContextMenu}
-                                    onDeleteGroup={() => actions.handleDeleteGroup(group.id)}
-                                    onDeleteSession={deleteSession}
-                                    onUpdateGroup={toggleGroupPrivacy}
-                                    onEditGroup={() => { setEditingGroup(group); setIsGroupModalOpen(true); }}
-                                />
-                            ))}
+                                    {sessionGroups.map(group => (
+                                        <GroupSection
+                                            key={group.id}
+                                            id={group.id}
+                                            name={group.name}
+                                            group={group}
+                                            isPrivate={group.isPrivate}
+                                            sessions={groupedSessions[group.id]}
+                                            onToggleCollapse={toggleGroupCollapse}
+                                            isCollapsed={collapsedGroups[group.id]}
+                                            onSelectSession={onSelectSession}
+                                            onContextMenu={handleContextMenu}
+                                            onDeleteGroup={() => actions.handleDeleteGroup(group.id)}
+                                            onDeleteSession={deleteSession}
+                                            onUpdateGroup={toggleGroupPrivacy}
+                                            onEditGroup={() => { setEditingGroup(group); setIsGroupModalOpen(true); }}
+                                        />
+                                    ))}
+                                </motion.div>
+                            </AnimatePresence>
+                            
+                            {hasMore && (
+                                <div ref={lastSessionElementRef} className="py-8 flex justify-center">
+                                    {loadingMore && (
+                                        <div className="flex gap-2 items-center text-brand-grey text-sm">
+                                            <div className="w-4 h-4 border-2 border-brand-teal border-t-transparent rounded-full animate-spin" />
+                                            Loading more sessions...
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
                 </div>

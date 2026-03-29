@@ -1,4 +1,26 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+
+const SkeletonRow = () => (
+    <div className="flex items-center gap-4 p-4 border-b border-brand-lightGrey/40 animate-pulse">
+        <div className="w-10 h-10 rounded-xl bg-brand-lightGrey/30" />
+        <div className="flex-1 space-y-2">
+            <div className="h-4 w-1/3 bg-brand-lightGrey/30 rounded" />
+            <div className="h-3 w-2/3 bg-brand-lightGrey/20 rounded" />
+        </div>
+        <div className="w-20 h-4 bg-brand-lightGrey/20 rounded" />
+    </div>
+);
+
+const SkeletonGridItem = () => (
+    <div className="bg-brand-surface border border-brand-lightGrey rounded-2xl overflow-hidden shadow-sm animate-pulse">
+        <div className="aspect-video bg-brand-lightGrey/30" />
+        <div className="p-4 space-y-3">
+            <div className="h-4 w-3/4 bg-brand-lightGrey/30 rounded" />
+            <div className="h-3 w-1/2 bg-brand-lightGrey/20 rounded" />
+        </div>
+    </div>
+);
 import { Session, SessionGroup, SourceType, getLearningPlanProgress } from '../types';
 import { sessionService } from '../services/session';
 import { useSessionContext } from '../contexts/SessionContext';
@@ -100,7 +122,47 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
   const { state: { sessionGroups }, actions } = useSessionContext();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastDoc, setLastDoc] = useState<any>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const observer = useRef<IntersectionObserver | null>(null);
+
+  const loadSessions = useCallback(async (isInitial = false) => {
+    if (!userId || (loading && !isInitial) || (loadingMore && !isInitial)) return;
+
+    if (isInitial) {
+      setLoading(true);
+    } else {
+      setLoadingMore(true);
+    }
+
+    try {
+      const { sessions: newSessions, lastVisible } = await sessionService.getSessions(userId, 20, isInitial ? null : lastDoc);
+      
+      if (isInitial) {
+        setSessions(newSessions);
+      } else {
+        setSessions(prev => [...prev, ...newSessions]);
+      }
+      
+      setLastDoc(lastVisible);
+      setHasMore(newSessions.length === 20);
+    } catch (err) {
+      console.error(err);
+      setError(err instanceof Error ? err.message : 'Failed to load sessions.');
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  }, [userId, lastDoc, loading, loadingMore]);
+
+  useEffect(() => {
+    loadSessions(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, sessionGroups.length]);
+
+  const [lastElementRef, setLastElementRef] = useState<((node: HTMLDivElement | null) => void) | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<SortMode>('recent');
@@ -117,19 +179,16 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
     localStorage.setItem('history_view', viewStyle);
   }, [viewStyle]);
 
-  useEffect(() => {
-    if (userId) {
-      setLoading(true);
-      setError(null);
-      sessionService.getSessions(userId)
-        .then(setSessions)
-        .catch(err => {
-          console.error(err);
-          setError(err instanceof Error ? err.message : 'Failed to load sessions.');
-        })
-        .finally(() => setLoading(false));
-    }
-  }, [userId, sessionGroups]);
+  const lastElementRefCallback = useCallback((node: HTMLDivElement | null) => {
+    if (loading || loadingMore) return;
+    if (observer.current) observer.current.disconnect();
+    observer.current = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && hasMore) {
+        loadSessions();
+      }
+    });
+    if (node) observer.current.observe(node);
+  }, [loading, loadingMore, hasMore, loadSessions]);
 
   useEffect(() => {
     const handleClick = () => setContextMenu(null);
@@ -328,12 +387,9 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="px-4 sm:px-6 lg:px-8 py-6">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-20">
-              <div className="w-10 h-10 border-[3px] border-brand-primary/20 border-t-brand-primary rounded-full animate-spin mb-4" />
-              <p className="text-sm text-brand-grey">Loading your sessions...</p>
+            <div className={viewStyle === 'grid' ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" : "space-y-4"}>
+              {[1, 2, 3, 4, 5, 6].map(i => viewStyle === 'grid' ? <SkeletonGridItem key={i} /> : <SkeletonRow key={i} />)}
             </div>
           ) : error ? (
             <div className="flex flex-col items-center justify-center py-20">
@@ -357,88 +413,136 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ userId, onSelectSessio
                 {searchQuery ? 'Try adjusting your search or filters' : 'Import content to get started'}
               </p>
             </div>
-          ) : viewStyle === 'grid' ? (
-            /* Grid View */
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredSessions.map(session => {
-                const sourceType = getSessionSourceType(session);
-                const sourceInfo = SOURCE_ICONS[sourceType] || SOURCE_ICONS.pdf;
-                const docCount = getDocCount(session);
-                const msgCount = session.messages?.length || 0;
-                const preview = getPreviewText(session);
-                const groupName = session.groupId && session.groupId !== 'general'
-                  ? sessionGroups.find(g => g.id === session.groupId)?.name
-                  : null;
+          ) : (
+            <>
+              <AnimatePresence mode="popLayout">
+                <motion.div
+                  key={`${viewStyle}-${filterMode}-${selectedGroup}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className={viewStyle === 'grid' ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" : "space-y-4 bg-white/60 dark:bg-slate-900/60 rounded-3xl border border-brand-lightGrey/40 overflow-hidden shadow-sm"}
+                >
+                  {filteredSessions.map((session, index) => {
+                    const sourceType = getSessionSourceType(session);
+                    const sourceInfo = SOURCE_ICONS[sourceType] || SOURCE_ICONS.pdf;
+                    const preview = getPreviewText(session);
+                    const progress = session.mindMap ? getLearningPlanProgress(session.mindMap) : null;
+                    const isFinished = progress?.isFinished;
+                    const isLast = index === filteredSessions.length - 1;
 
-                const progress = session.mindMap ? getLearningPlanProgress(session.mindMap) : null;
-                const isFinished = progress?.isFinished;
+                    if (viewStyle === 'grid') {
+                      return (
+                        <motion.div
+                          key={session.id}
+                          layout
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: index * 0.05 }}
+                          ref={isLast ? lastElementRefCallback : undefined}
+                          onContextMenu={e => handleContextMenu(e, session.id)}
+                          onMouseEnter={() => setHoveredId(session.id)}
+                          onMouseLeave={() => setHoveredId(null)}
+                          className={`group relative border rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-200 cursor-pointer ${
+                            isFinished 
+                              ? 'bg-emerald-50 border-emerald-200 hover:border-emerald-400' 
+                              : 'bg-white border-brand-lightGrey/60 hover:border-brand-primary/40'
+                          } hover:shadow-brand-primary/5`}
+                          onClick={() => onSelectSession(session)}
+                        >
+                          {/* Gradient accent */}
+                          <div className={`h-1 bg-gradient-to-r ${
+                            isFinished ? 'from-emerald-400 to-green-500' :
+                            sourceType === 'pdf' ? 'from-red-400 to-orange-400' :
+                            sourceType === 'url' ? 'from-blue-400 to-cyan-400' :
+                              sourceType === 'youtube' ? 'from-rose-400 to-pink-400' :
+                                sourceType === 'note' ? 'from-emerald-400 to-teal-400' :
+                                  'from-purple-400 to-indigo-400'
+                          }`} />
 
-                return (
-                  <div
-                    key={session.id}
-                    onContextMenu={e => handleContextMenu(e, session.id)}
-                    onMouseEnter={() => setHoveredId(session.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    className={`group relative border rounded-2xl overflow-hidden hover:shadow-lg transition-all duration-200 cursor-pointer ${
-                      isFinished 
-                        ? 'bg-emerald-50 border-emerald-200 hover:border-emerald-400' 
-                        : 'bg-white border-brand-lightGrey/60 hover:border-brand-primary/40'
-                    } hover:shadow-brand-primary/5`}
-                    onClick={() => onSelectSession(session)}
-                  >
-                    {/* Gradient accent */}
-                    <div className={`h-1 bg-gradient-to-r ${
-                      isFinished ? 'from-emerald-400 to-green-500' :
-                      sourceType === 'pdf' ? 'from-red-400 to-orange-400' :
-                      sourceType === 'url' ? 'from-blue-400 to-cyan-400' :
-                        sourceType === 'youtube' ? 'from-rose-400 to-pink-400' :
-                          sourceType === 'note' ? 'from-emerald-400 to-teal-400' :
-                            'from-purple-400 to-indigo-400'
-                    }`} />
+                          <div className="p-4">
+                            {/* Header */}
+                            <div className="flex items-start justify-between mb-3">
+                              <div className="flex items-center gap-2 min-w-0 flex-1">
+                                <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${isFinished ? 'bg-emerald-100 text-emerald-600' : sourceInfo.color}`}>
+                                  {isFinished ? (
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                    </svg>
+                                  ) : sourceInfo.icon}
+                                </div>
+                                <div className="min-w-0">
+                                  <h3 className={`text-sm font-semibold truncate leading-tight ${isFinished ? 'text-emerald-900' : 'text-brand-teal'}`}>
+                                    {session.title || 'Untitled'}
+                                  </h3>
+                                  <p className="text-[10px] text-brand-grey mt-0.5">
+                                    {getRelativeTime(session.updatedAt)}
+                                  </p>
+                                </div>
+                              </div>
 
-                    <div className="p-4">
-                      {/* Header */}
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${isFinished ? 'bg-emerald-100 text-emerald-600' : sourceInfo.color}`}>
-                            {isFinished ? (
-                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                              </svg>
-                            ) : sourceInfo.icon}
-                          </div>
-                          <div className="min-w-0">
-                            <h3 className={`text-sm font-semibold truncate leading-tight ${isFinished ? 'text-emerald-900' : 'text-brand-teal'}`}>
-                              {session.title || 'Untitled'}
-                            </h3>
-                            <p className="text-[10px] text-brand-grey mt-0.5">
-                              {getRelativeTime(session.updatedAt)}
+                              {/* Delete button */}
+                              <button
+                                onClick={e => { e.stopPropagation(); deleteSession(session.id); }}
+                                className="shrink-0 p-1.5 rounded-lg text-brand-grey/40 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 opacity-0 group-hover:opacity-100 transition-all"
+                                title="Delete"
+                              >
+                                <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                  <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                                </svg>
+                              </button>
+                            </div>
+
+                            {/* Preview */}
+                            <p className={`text-xs leading-relaxed line-clamp-3 mb-3 ${isFinished ? 'text-emerald-800/80' : 'text-brand-grey'}`}>
+                              {preview}
                             </p>
                           </div>
+                        </motion.div>
+                      );
+                    }
+
+                    return (
+                      <motion.div
+                        key={session.id}
+                        layout
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.03 }}
+                        ref={isLast ? lastElementRefCallback : undefined}
+                        onClick={() => onSelectSession(session)}
+                        className="group flex items-center p-4 hover:bg-brand-primary/5 transition-colors cursor-pointer border-b border-brand-lightGrey/40 last:border-0"
+                      >
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${sourceInfo.color}`}>
+                          {sourceInfo.icon}
                         </div>
+                        <div className="ml-4 flex-1 min-w-0">
+                          <h3 className="text-sm font-semibold text-brand-teal truncate">{session.title}</h3>
+                          <p className="text-xs text-brand-grey line-clamp-1">{preview}</p>
+                        </div>
+                        <div className="ml-4 text-xs text-brand-grey/60 whitespace-nowrap">
+                          {getRelativeTime(session.updatedAt)}
+                        </div>
+                      </motion.div>
+                    );
+                   })}
+                </motion.div>
+              </AnimatePresence>
 
-                        {/* Delete button */}
-                        <button
-                          onClick={e => { e.stopPropagation(); deleteSession(session.id); }}
-                          className="shrink-0 p-1.5 rounded-lg text-brand-grey/40 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 opacity-0 group-hover:opacity-100 transition-all"
-                          title="Delete"
-                        >
-                          <svg xmlns="http://www.w3.org/2000/svg" className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
-                            <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                          </svg>
-                        </button>
-                      </div>
-
-                      {/* Preview */}
-                      <p className={`text-xs leading-relaxed line-clamp-3 mb-3 ${isFinished ? 'text-emerald-800/80' : 'text-brand-grey'}`}>
-                        {preview}
-                      </p>
-
-                      {progress && progress.total > 0 && !isFinished && (
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="flex-1 h-1 bg-brand-lightGrey rounded-full overflow-hidden">
-                            <div 
-                              className="h-full bg-brand-primary transition-all duration-500"
+              {hasMore && (
+                <div className="py-8 flex justify-center">
+                  {loadingMore && (
+                    <div className="flex gap-2 items-center text-brand-grey text-sm">
+                      <div className="w-4 h-4 border-2 border-brand-teal border-t-transparent rounded-full animate-spin" />
+                      Loading more...
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
                               style={{ width: `${progress.percent}%` }}
                             />
                           </div>
