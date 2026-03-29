@@ -10,6 +10,7 @@ import '../widgets/workspace_renderer.dart';
 import '../widgets/chat_interface.dart';
 import '../widgets/extras_panel.dart';
 import '../widgets/vault_page.dart';
+import '../theme.dart';
 import '../types.dart';
 
 class MainScreen extends StatefulWidget {
@@ -115,7 +116,7 @@ class _MainScreenState extends State<MainScreen> {
     final header = Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      color: Theme.of(context).colorScheme.surface,
+      color: context.appColors.zinc900,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -225,7 +226,7 @@ class _MainScreenState extends State<MainScreen> {
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                color: Theme.of(context).colorScheme.surface,
+                color: context.appColors.zinc900,
                 child: const Text("Close Assistant", textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ),
@@ -244,9 +245,9 @@ class _MainScreenState extends State<MainScreen> {
             Container(
               width: leftPanelWidth,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.surface,
+                color: context.appColors.zinc900,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.1)),
+                border: Border.all(color: context.appColors.border.withValues(alpha: 0.1)),
               ),
               child: const WorkspaceRenderer(),
             ),
@@ -267,9 +268,9 @@ class _MainScreenState extends State<MainScreen> {
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
+                  color: context.appColors.zinc900,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.1)),
+                  border: Border.all(color: context.appColors.border.withValues(alpha: 0.1)),
                 ),
                 child: const ChatInterface(),
               ),
@@ -292,9 +293,9 @@ class _MainScreenState extends State<MainScreen> {
               Container(
                 width: rightPanelWidth,
                 decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
+                  color: context.appColors.zinc900,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Theme.of(context).dividerColor.withValues(alpha: 0.1)),
+                  border: Border.all(color: context.appColors.border.withValues(alpha: 0.1)),
                 ),
                 child: const ExtrasPanel(),
               ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/auth_service.dart';
+import '../theme.dart';
+
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -65,14 +67,22 @@ class _AuthScreenState extends State<AuthScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(_isSignUp ? 'Create Account' : 'Welcome Back'),
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        elevation: 0,
       ),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Card(
-              elevation: 4,
+              elevation: 0,
+              color: context.appColors.zinc900,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+                side: BorderSide(color: context.appColors.zinc800),
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(24.0),
                 child: Form(

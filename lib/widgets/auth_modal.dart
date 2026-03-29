@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../types.dart';
+import '../theme.dart';
 
 class AuthModal extends StatefulWidget {
   final bool isOpen;
@@ -67,9 +68,9 @@ class _AuthModalState extends State<AuthModal> {
   Widget build(BuildContext context) {
     if (!widget.isOpen) return const SizedBox.shrink();
 
-    final Color cardColor = const Color(0xFF18181b); // zinc-900
-    final Color borderColor = const Color(0xFF27272a); // zinc-800
-    final Color inputBg = const Color(0xFF27272a); // zinc-800
+    final Color cardColor = context.appColors.zinc900;
+    final Color borderColor = context.appColors.zinc800;
+    final Color inputBg = context.appColors.zinc800;
 
     return Material(
       color: Colors.transparent,
@@ -77,11 +78,15 @@ class _AuthModalState extends State<AuthModal> {
         children: [
           // Background Gradient (from-zinc-950 via-zinc-900 to-zinc-800)
           Container(
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF09090b), Color(0xFF18181b), Color(0xFF27272a)],
+                colors: [
+                  context.appColors.zinc950,
+                  context.appColors.zinc900,
+                  context.appColors.zinc800,
+                ],
               ),
             ),
           ),
@@ -110,12 +115,12 @@ class _AuthModalState extends State<AuthModal> {
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Text(
+                        Text(
                           "ThinkNotes",
                           style: TextStyle(
                             fontSize: 24,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF2dd4bf), // brand-teal
+                            color: context.appColors.brandTeal,
                           ),
                         ),
                       ],
@@ -169,7 +174,7 @@ class _AuthModalState extends State<AuthModal> {
                                   const SizedBox(width: 8),
                                   Text(
                                     widget.message!,
-                                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFFd4d4d8)),
+                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.appColors.brandGrey),
                                   ),
                                 ],
                               ),
@@ -196,7 +201,7 @@ class _AuthModalState extends State<AuthModal> {
                                         alignment: Alignment.center,
                                         child: Text(
                                           "Log In",
-                                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isLogin ? Colors.white : const Color(0xFF71717a)),
+                                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isLogin ? Colors.white : context.appColors.brandGrey),
                                         ),
                                       ),
                                     ),
@@ -214,7 +219,7 @@ class _AuthModalState extends State<AuthModal> {
                                         alignment: Alignment.center,
                                         child: Text(
                                           "Sign Up",
-                                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: !isLogin ? Colors.white : const Color(0xFF71717a)),
+                                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: !isLogin ? Colors.white : context.appColors.brandGrey),
                                         ),
                                       ),
                                     ),
@@ -239,12 +244,12 @@ class _AuthModalState extends State<AuthModal> {
                                 Text(
                                   isLogin ? "Sign in to continue your research journey" : "Create your account to start organizing knowledge",
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(fontSize: 14, color: Color(0xFFa1a1aa)), // zinc-400
+                                  style: TextStyle(fontSize: 14, color: context.appColors.brandGrey),
                                 ),
                                 const SizedBox(height: 32),
                                 
-                                if (!isLogin) ...[
-                                  const Text("Full Name", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFFd4d4d8))),
+                                  if (!isLogin) ...[
+                                  Text("Full Name", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.appColors.brandGrey)),
                                   const SizedBox(height: 8),
                                   TextField(
                                     onChanged: (v) => name = v,
@@ -253,17 +258,17 @@ class _AuthModalState extends State<AuthModal> {
                                       filled: true,
                                       fillColor: inputBg,
                                       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF3f3f46))), // zinc-700
-                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF3f3f46))),
-                                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)),
-                                      hintStyle: const TextStyle(color: Color(0xFF71717a), fontSize: 14),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.appColors.zinc700)),
+                                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.appColors.zinc700)),
+                                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.appColors.brandPrimary)),
+                                      hintStyle: TextStyle(color: context.appColors.brandGrey, fontSize: 14),
                                     ),
                                     style: const TextStyle(color: Colors.white, fontSize: 14),
                                   ),
                                   const SizedBox(height: 24),
                                 ],
                                 
-                                const Text("Email Address", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFFd4d4d8))),
+                                Text("Email Address", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.appColors.brandGrey)),
                                 const SizedBox(height: 8),
                                 TextField(
                                   onChanged: (v) => email = v,
@@ -273,16 +278,16 @@ class _AuthModalState extends State<AuthModal> {
                                     filled: true,
                                     fillColor: inputBg,
                                     contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF3f3f46))),
-                                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF3f3f46))),
-                                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)),
-                                    hintStyle: const TextStyle(color: Color(0xFF71717a), fontSize: 14),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.appColors.zinc700)),
+                                    enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.appColors.zinc700)),
+                                    focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: context.appColors.brandPrimary)),
+                                    hintStyle: TextStyle(color: context.appColors.brandGrey, fontSize: 14),
                                   ),
                                   style: const TextStyle(color: Colors.white, fontSize: 14),
                                 ),
                                 const SizedBox(height: 24),
                                 
-                                const Text("Password", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Color(0xFFd4d4d8))),
+                                Text("Password", style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.appColors.brandGrey)),
                                 const SizedBox(height: 8),
                                 TextField(
                                   onChanged: (v) => password = v,
@@ -295,7 +300,7 @@ class _AuthModalState extends State<AuthModal> {
                                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF3f3f46))),
                                     enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFF3f3f46))),
                                     focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)),
-                                    hintStyle: const TextStyle(color: Color(0xFF71717a), fontSize: 14),
+                                    hintStyle: TextStyle(color: context.appColors.brandGrey, fontSize: 14),
                                   ),
                                   style: const TextStyle(color: Colors.white, fontSize: 14),
                                 ),
@@ -305,16 +310,16 @@ class _AuthModalState extends State<AuthModal> {
                                   Container(
                                     padding: const EdgeInsets.all(16),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF450a0a).withValues(alpha: 0.2), // red-950
-                                      border: Border.all(color: const Color(0xFF991b1b).withValues(alpha: 0.3)), // red-800
+                                      color: context.appColors.darkRed.withValues(alpha: 0.2), 
+                                      border: Border.all(color: context.appColors.darkRed.withValues(alpha: 0.3)),
                                       borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Row(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        const Icon(Icons.error_outline, color: Color(0xFFf87171), size: 20),
+                                        Icon(Icons.error_outline, color: context.appColors.darkRed, size: 20),
                                         const SizedBox(width: 12),
-                                        Expanded(child: Text(error, style: const TextStyle(color: Color(0xFFf87171), fontSize: 14, fontWeight: FontWeight.w500))),
+                                        Expanded(child: Text(error, style: TextStyle(color: context.appColors.darkRed, fontSize: 14, fontWeight: FontWeight.w500))),
                                       ],
                                     ),
                                   ),
@@ -325,9 +330,9 @@ class _AuthModalState extends State<AuthModal> {
                                 ElevatedButton(
                                   onPressed: loading ? null : handleSubmit,
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: Theme.of(context).colorScheme.primary,
+                                    backgroundColor: context.appColors.brandPrimary,
                                     foregroundColor: Colors.white,
-                                    disabledBackgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.7),
+                                    disabledBackgroundColor: context.appColors.brandPrimary.withValues(alpha: 0.7),
                                     padding: const EdgeInsets.symmetric(vertical: 16),
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(100)),
                                     elevation: 0,
@@ -349,7 +354,7 @@ class _AuthModalState extends State<AuthModal> {
                                   Center(
                                     child: TextButton(
                                       onPressed: widget.onClose,
-                                      style: TextButton.styleFrom(foregroundColor: const Color(0xFFa1a1aa)),
+                                      style: TextButton.styleFrom(foregroundColor: context.appColors.brandGrey),
                                       child: const Text("Continue without account"),
                                     ),
                                   ),
@@ -362,7 +367,7 @@ class _AuthModalState extends State<AuthModal> {
                     ),
                     
                     const SizedBox(height: 32),
-                    const Text("Secure authentication powered by Firebase", style: TextStyle(color: Color(0xFF52525b), fontSize: 12)),
+                    Text("Secure authentication powered by Firebase", style: TextStyle(color: context.appColors.brandGrey, fontSize: 12)),
                   ],
                 ),
               ),

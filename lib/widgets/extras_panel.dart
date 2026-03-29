@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/session_provider.dart';
+import '../theme.dart';
 
 class ExtrasPanel extends StatefulWidget {
   final Function(int, String?)? onReferenceClick;
@@ -58,7 +59,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
     return Container(
       padding: const EdgeInsets.only(left: 16, right: 16, top: 12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: context.appColors.zinc900,
         borderRadius: const BorderRadius.only(topRight: Radius.circular(12)),
       ),
       child: Row(
@@ -227,106 +228,110 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
         final node = session.mindMap[index];
         final isActive = node.isInProgress;
         
-        return Container(
-          margin: const EdgeInsets.only(bottom: 16),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: isActive 
-                ? theme.colorScheme.primary.withValues(alpha: 0.1) 
-                : theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
+        return GestureDetector(
+          onTap: () {
+            session.sendMessage("Explain the section: ${node.title} from the document");
+          },
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
               color: isActive 
-                  ? theme.colorScheme.primary 
-                  : theme.dividerColor.withValues(alpha: 0.1),
-              width: isActive ? 2 : 1,
+                  ? theme.colorScheme.primary.withValues(alpha: 0.1) 
+                  : context.appColors.zinc800,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: isActive 
+                    ? theme.colorScheme.primary 
+                    : theme.dividerColor.withValues(alpha: 0.1),
+                width: isActive ? 2 : 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.02),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                )
+              ]
             ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.02),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              )
-            ]
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: isActive 
-                          ? theme.colorScheme.primary 
-                          : theme.dividerColor.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: Center(
-                      child: Text(
-                        node.numberLabel ?? '\${index + 1}',
-                        style: TextStyle(
-                          color: isActive ? Colors.white : theme.disabledColor,
-                          fontWeight: FontWeight.bold,
-                        ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: isActive 
+                            ? theme.colorScheme.primary 
+                            : theme.dividerColor.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          node.title,
-                          style: const TextStyle(
-                            fontSize: 16,
+                      child: Center(
+                        child: Text(
+                          node.numberLabel ?? '${index + 1}',
+                          style: TextStyle(
+                            color: isActive ? Colors.white : theme.disabledColor,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          node.description,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.8) ?? theme.disabledColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: theme.dividerColor.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      'Pages \${node.pageNumber} - \${node.pageEnd ?? node.pageNumber}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: theme.disabledColor,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            node.title,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            node.description,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: theme.textTheme.bodyMedium?.color?.withValues(alpha: 0.8) ?? theme.disabledColor,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: theme.dividerColor.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'Pages ${node.pageNumber} - ${node.pageEnd ?? node.pageNumber}',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.disabledColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         );
       },
     );
   }
-
   Widget _buildHighlightsTab(SessionProvider session, ThemeData theme) {
     if (session.highlights.isEmpty) {
       return Center(child: Text('No highlights yet.', style: TextStyle(color: theme.disabledColor, fontSize: 14)));
@@ -340,7 +345,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
           margin: const EdgeInsets.only(bottom: 16),
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface.withValues(alpha: 0.8),
+            color: context.appColors.zinc800.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
             boxShadow: [
@@ -396,7 +401,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
                 margin: const EdgeInsets.only(bottom: 16),
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface.withValues(alpha: 0.8),
+                  color: context.appColors.zinc800.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
                   boxShadow: [
@@ -429,7 +434,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: 0.1))),
-            color: theme.colorScheme.surface.withValues(alpha: 0.9),
+            color: context.appColors.zinc900.withValues(alpha: 0.9),
           ),
           child: Row(
             children: [
@@ -440,7 +445,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
                     hintText: 'Add a note...',
                     hintStyle: TextStyle(color: theme.disabledColor),
                     filled: true,
-                    fillColor: theme.colorScheme.surface,
+                    fillColor: context.appColors.zinc800,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
                       borderSide: BorderSide(color: theme.dividerColor.withValues(alpha: 0.1)),
@@ -521,7 +526,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
         return Container(
           margin: const EdgeInsets.only(bottom: 24),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface.withValues(alpha: 0.8),
+            color: context.appColors.zinc800.withValues(alpha: 0.8),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
             boxShadow: [
@@ -540,7 +545,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
                 height: 200,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
+                  color: context.appColors.zinc800,
                 ),
                 child: Center(
                   child: Column(
@@ -602,7 +607,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
       child: Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
+          color: context.appColors.zinc800,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
           boxShadow: [
@@ -675,7 +680,7 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: context.appColors.zinc900,
         border: Border(top: BorderSide(color: theme.dividerColor.withOpacity(0.1))),
       ),
       child: Row(

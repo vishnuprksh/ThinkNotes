@@ -9,15 +9,24 @@ class AIService {
 
   Future<Map<String, dynamic>> callAI(String action, Map<String, dynamic> params) async {
     try {
-      debugPrint("AIService: callAI action=\$action");
+      debugPrint("AIService: callAI action=$action");
       
-      final HttpsCallable callable = _functions.httpsCallable('aiCall');
-      final results = await callable.call({
-        'action': action,
-        'params': params,
-      });
+      final String _aiServiceUrl = "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/aiCall";
+      
+      final response = await http.post(
+        Uri.parse(_aiServiceUrl),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'action': action,
+          'params': params,
+        }),
+      );
 
-      final dynamic decoded = results.data;
+      if (response.statusCode != 200) {
+        throw Exception("AI service error (${response.statusCode}): ${response.body}");
+      }
+
+      final dynamic decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
         return decoded;
       } else if (decoded is List) {

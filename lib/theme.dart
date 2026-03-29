@@ -41,7 +41,7 @@ class AppTheme {
         displayColor: const Color(0xFF1f2937),
       ),
       extensions: const [
-        AppColorsLight(),
+        AppColors.light,
       ],
     );
   }
@@ -78,58 +78,10 @@ class AppTheme {
         displayColor: const Color(0xFFf9fafb),
       ),
       extensions: const [
-        AppColorsDark(),
+        AppColors.dark,
       ],
     );
   }
-}
-
-class AppColorsLight extends ThemeExtension<AppColorsLight> {
-  final Color zinc950 = const Color(0xFFf8f9fa);
-  final Color zinc900 = const Color(0xFFf1f3f5);
-  final Color zinc800 = const Color(0xFFe9ecef);
-  final Color zinc700 = const Color(0xFFdee2e6);
-  final Color textMuted = const Color(0xFF6b7280);
-  final Color border = const Color(0xFFe5e7eb);
-  final Color accent = const Color(0xFFe8f0fe);
-  final Color highlight = const Color(0x4D0EA5E9); // rgba(14, 165, 233, 0.3)
-  final Color selection = const Color(0x330EA5E9); // rgba(14, 165, 233, 0.2)
-
-  const AppColorsLight();
-
-  @override
-  ThemeExtension<AppColorsLight> copyWith() => this;
-
-  @override
-  ThemeExtension<AppColorsLight> lerp(ThemeExtension<AppColorsLight>? other, double t) => this;
-}
-
-class AppColorsDark extends ThemeExtension<AppColorsDark> {
-  final Color zinc950 = const Color(0xFF030712);
-  final Color zinc900 = const Color(0xFF111827);
-  final Color zinc800 = const Color(0xFF1f2937);
-  final Color zinc700 = const Color(0xFF374151);
-  final Color textMuted = const Color(0xFF9ca3af);
-  final Color border = const Color(0xFF374151);
-  final Color accent = const Color(0xFF34D399);
-  final Color highlight = const Color(0x66818CF8); // rgba(129, 140, 248, 0.4)
-  final Color selection = const Color(0x66818CF8); // rgba(129, 140, 248, 0.4)
-
-  const AppColorsDark();
-
-  @override
-  ThemeExtension<AppColorsDark> copyWith() => this;
-
-  @override
-  ThemeExtension<AppColorsDark> lerp(ThemeExtension<AppColorsDark>? other, double t) => this;
-}
-
-extension AppThemeExtension on BuildContext {
-  AppColorsLight get lightColors => Theme.of(this).extension<AppColorsLight>() ?? const AppColorsLight();
-  AppColorsDark get darkColors => Theme.of(this).extension<AppColorsDark>() ?? const AppColorsDark();
-  
-  // Helper to get the correct generic color extension depending on brightness
-  // Wait, ThemeExtension uses exact type, so it's easier to just have a single class with specific fields populated differently.
 }
 
 // Let's rewrite the ThemeExtension to be a single class AppColors

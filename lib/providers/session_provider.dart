@@ -31,6 +31,7 @@ class SessionProvider extends ChangeNotifier {
   int startPage = 1;
   int endPage = 1;
   bool isScreenshotMode = false;
+  String? temporaryHighlight; // Store highlight for PDF viewer overlay
   String viewMode = 'single'; // 'single' | 'brainstorm'
   bool isLoading = false;
   bool isSaving = false;
@@ -347,6 +348,16 @@ class SessionProvider extends ChangeNotifier {
 
   void setEditingNote(bool editing) {
     isEditingNote = editing;
+    notifyListeners();
+  }
+
+  void setTemporaryHighlight(String? highlight) {
+    temporaryHighlight = highlight;
+    notifyListeners();
+  }
+
+  void addHighlight(Map<String, dynamic> highlight) {
+    highlights.add(highlight);
     notifyListeners();
   }
 
@@ -684,7 +695,6 @@ class SessionProvider extends ChangeNotifier {
           'pages': chunk.map((p) => p.toMap()).toList(),
           'sourceType': pdfData!.sourceType?.name ?? 'pdf',
           'goal': sessionGoal,
-          'isChunk': true,
         });
 
         if (response['nodes'] != null && response['nodes'] is List) {

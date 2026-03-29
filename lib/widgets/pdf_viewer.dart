@@ -145,106 +145,109 @@ class _PDFViewerState extends State<PDFViewer> {
             color: colors.brandSurface,
             border: Border(bottom: BorderSide(color: colors.lightGrey)),
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              // Outline Toggle & Pagination
-              Row(
-                children: [
-                  IconButton(
-                    icon: Icon(Icons.list, color: colors.brandGrey),
-                    onPressed: () => _showOutline(context, session.pdfData?.outline, colors),
-                    tooltip: 'Bookmarks / Outline',
-                  ),
-                  Container(width: 1, height: 16, color: colors.lightGrey, margin: const EdgeInsets.symmetric(horizontal: 8)),
-                  
-                  // Pagination controls
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: colors.brandBg,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: colors.lightGrey.withValues(alpha: 0.5)),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                // Outline Toggle & Pagination
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.list, color: colors.brandGrey),
+                      onPressed: () => _showOutline(context, session.pdfData?.outline, colors),
+                      tooltip: 'Bookmarks / Outline',
                     ),
-                    child: Row(
-                      children: [
-                         _buildPageInput(session.startPage.toString(), (val) {
+                    Container(width: 1, height: 16, color: colors.lightGrey, margin: const EdgeInsets.symmetric(horizontal: 8)),
+                    
+                    // Pagination controls
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: colors.brandBg,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: colors.lightGrey.withValues(alpha: 0.5)),
+                      ),
+                      child: Row(
+                        children: [
+                           _buildPageInput(session.startPage.toString(), (val) {
+                              int? p = int.tryParse(val);
+                              if (p != null) session.setStartPage(p);
+                           }, colors),
+                          IconButton(
+                            icon: Icon(Icons.chevron_left, color: colors.brandTeal, size: 20),
+                            onPressed: () {
+                              if (session.currentPage > 1 && _pdfController != null) {
+                                _pdfController!.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                              }
+                            },
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
+                          const SizedBox(width: 4),
+                            _buildPageInput(session.currentPage.toString(), (val) {
+                              int? p = int.tryParse(val);
+                              if (p != null && _pdfController != null) _pdfController!.jumpToPage(p);
+                            }, colors),
+                          const SizedBox(width: 4),
+                          IconButton(
+                            icon: Icon(Icons.chevron_right, color: colors.brandTeal, size: 20),
+                            onPressed: () {
+                              if (_pdfController != null) {
+                                _pdfController!.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                              }
+                            },
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                          ),
+                          _buildPageInput(session.endPage.toString(), (val) {
                             int? p = int.tryParse(val);
-                            if (p != null) session.setStartPage(p);
-                         }, colors),
-                        IconButton(
-                          icon: Icon(Icons.chevron_left, color: colors.brandTeal, size: 20),
-                          onPressed: () {
-                            if (session.currentPage > 1 && _pdfController != null) {
-                              _pdfController!.previousPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-                            }
-                          },
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                        ),
-                        const SizedBox(width: 4),
-                          _buildPageInput(session.currentPage.toString(), (val) {
-                            int? p = int.tryParse(val);
-                            if (p != null && _pdfController != null) _pdfController!.jumpToPage(p);
+                            if (p != null) session.setEndPage(p);
                           }, colors),
-                        const SizedBox(width: 4),
-                        IconButton(
-                          icon: Icon(Icons.chevron_right, color: colors.brandTeal, size: 20),
-                          onPressed: () {
-                            if (_pdfController != null) {
-                              _pdfController!.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-                            }
-                          },
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(),
-                        ),
-                        _buildPageInput(session.endPage.toString(), (val) {
-                          int? p = int.tryParse(val);
-                          if (p != null) session.setEndPage(p);
-                        }, colors),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              
-              // Zoom & Actions
-              Row(
-                children: [
-                  IconButton(
-                    icon: Icon(Icons.zoom_out, color: colors.brandGrey, size: 20),
-                    onPressed: () {}, // pdfx handles pinch-to-zoom, but custom zoom can be added
-                    tooltip: 'Zoom Out',
-                  ),
-                  Text(' FIT ', style: TextStyle(fontSize: 10, color: colors.brandGrey, fontWeight: FontWeight.bold)),
-                  IconButton(
-                    icon: Icon(Icons.zoom_in, color: colors.brandGrey, size: 20),
-                    onPressed: () {},
-                    tooltip: 'Zoom In',
-                  ),
-                  Container(width: 1, height: 16, color: colors.lightGrey, margin: const EdgeInsets.symmetric(horizontal: 8)),
-                  IconButton(
-                    icon: Icon(Icons.camera_alt_outlined, color: session.isScreenshotMode ? colors.brandPrimary : colors.brandGrey, size: 20),
-                    onPressed: () {
-                      session.setScreenshotMode(!session.isScreenshotMode);
-                    },
-                    tooltip: 'Take Screenshot',
-                  ),
-                  Container(width: 1, height: 16, color: colors.lightGrey, margin: const EdgeInsets.symmetric(horizontal: 8)),
-                  ElevatedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.download, size: 14),
-                    label: const Text('DOWNLOAD PDF', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: colors.brandPrimary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                  ],
+                ),
+                const SizedBox(width: 16),
+                // Zoom & Actions
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.zoom_out, color: colors.brandGrey, size: 20),
+                      onPressed: () {}, // pdfx handles pinch-to-zoom, but custom zoom can be added
+                      tooltip: 'Zoom Out',
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    Text(' FIT ', style: TextStyle(fontSize: 10, color: colors.brandGrey, fontWeight: FontWeight.bold)),
+                    IconButton(
+                      icon: Icon(Icons.zoom_in, color: colors.brandGrey, size: 20),
+                      onPressed: () {},
+                      tooltip: 'Zoom In',
+                    ),
+                    Container(width: 1, height: 16, color: colors.lightGrey, margin: const EdgeInsets.symmetric(horizontal: 8)),
+                    IconButton(
+                      icon: Icon(Icons.camera_alt_outlined, color: session.isScreenshotMode ? colors.brandPrimary : colors.brandGrey, size: 20),
+                      onPressed: () {
+                        session.setScreenshotMode(!session.isScreenshotMode);
+                      },
+                      tooltip: 'Take Screenshot',
+                    ),
+                    Container(width: 1, height: 16, color: colors.lightGrey, margin: const EdgeInsets.symmetric(horizontal: 8)),
+                    ElevatedButton.icon(
+                      onPressed: () {},
+                      icon: const Icon(Icons.download, size: 14),
+                      label: const Text('DOWNLOAD PDF', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colors.brandPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         
@@ -281,6 +284,8 @@ class _PDFViewerState extends State<PDFViewer> {
                         ),
                       // Highlights layer
                       _buildHighlightsLayer(session, colors),
+                      if (session.temporaryHighlight != null)
+                        _buildTemporaryHighlightOverlay(session, colors),
                     ],
                   ),
                 ),
@@ -291,6 +296,55 @@ class _PDFViewerState extends State<PDFViewer> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildTemporaryHighlightOverlay(SessionProvider session, AppColors colors) {
+    return Positioned(
+      top: 100, // Example position
+      left: 100, // Example position
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: colors.brandPrimary,
+              borderRadius: BorderRadius.circular(8),
+              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4)],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  session.temporaryHighlight!,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () {
+                    session.addHighlight({
+                      'text': session.temporaryHighlight,
+                      'pageNumber': session.currentPage,
+                      'timestamp': DateTime.now().millisecondsSinceEpoch,
+                    });
+                    session.setTemporaryHighlight(null);
+                  },
+                  child: const Icon(Icons.add_circle, color: Colors.white, size: 20),
+                ),
+                const SizedBox(width: 8),
+                GestureDetector(
+                  onTap: () => session.setTemporaryHighlight(null),
+                  child: const Icon(Icons.close, color: Colors.white, size: 20),
+                ),
+              ],
+            ),
+          ),
+          CustomPaint(
+            size: const Size(200, 40),
+            painter: _HighlightPainter(color: colors.brandPrimary.withValues(alpha: 0.3)),
+          ),
+        ],
+      ),
     );
   }
 
@@ -340,6 +394,22 @@ class _PDFViewerState extends State<PDFViewer> {
       ),
     );
   }
+}
+
+class _HighlightPainter extends CustomPainter {
+  final Color color;
+  _HighlightPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _ScreenshotSelectionOverlay extends StatefulWidget {

@@ -722,18 +722,18 @@ class _IconButton extends StatelessWidget {
       width: 32,
       height: 32,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.zinc800,
         borderRadius: BorderRadius.circular(8),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
+            color: Colors.black.withValues(alpha: 0.2),
             blurRadius: 10,
           ),
         ],
       ),
       child: IconButton(
         icon: Icon(icon, size: 16),
-        color: color ?? Colors.black87,
+        color: color ?? context.appColors.brandGrey,
         onPressed: onPressed,
         padding: EdgeInsets.zero,
       ),
@@ -781,27 +781,27 @@ class SourcePreview extends StatelessWidget {
     } else {
       switch (type) {
         case SourceType.pdf:
-          gradient = const LinearGradient(colors: [Color(0xFFFEF2F2), Color(0xFFFEE2E2)]);
+          gradient = LinearGradient(colors: [context.appColors.zinc800, context.appColors.zinc900]);
           icon = LucideIcons.fileText;
           iconColor = Colors.redAccent;
           break;
         case SourceType.youtube:
-          gradient = const LinearGradient(colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)]);
+          gradient = LinearGradient(colors: [context.appColors.zinc800, context.appColors.zinc900]);
           icon = LucideIcons.playCircle;
           iconColor = Colors.orangeAccent;
           break;
         case SourceType.note:
-          gradient = const LinearGradient(colors: [Color(0xFFF0FDF4), Color(0xFFDCFCE7)]);
+          gradient = LinearGradient(colors: [context.appColors.zinc800, context.appColors.zinc900]);
           icon = LucideIcons.edit3;
           iconColor = const Color(0xFF10B981);
           break;
         case SourceType.brainstorm:
-          gradient = const LinearGradient(colors: [Color(0xFFFAF5FF), Color(0xFFF3E8FF)]);
+          gradient = LinearGradient(colors: [context.appColors.zinc800, context.appColors.zinc900]);
           icon = LucideIcons.zap;
           iconColor = Colors.purpleAccent;
           break;
         default:
-          gradient = const LinearGradient(colors: [Color(0xFFF0F9FF), Color(0xFFE0F2FE)]);
+          gradient = LinearGradient(colors: [context.appColors.zinc800, context.appColors.zinc900]);
           icon = LucideIcons.link;
           iconColor = Colors.lightBlueAccent;
       }

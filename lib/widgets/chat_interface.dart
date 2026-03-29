@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_latex/flutter_markdown_latex.dart';
 import '../providers/session_provider.dart';
 import '../theme.dart';
 import '../types.dart';
+import 'package:markdown/markdown.dart' as md;
 
 class ChatInterface extends StatefulWidget {
   const ChatInterface({super.key});
@@ -130,11 +133,12 @@ class _ChatInterfaceState extends State<ChatInterface> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: TextField(
                       controller: _inputController,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Ask me anything about your sources...',
-                        hintStyle: TextStyle(color: Colors.grey, fontSize: 14),
+                        hintStyle: TextStyle(color: context.appColors.brandGrey, fontSize: 14),
                         border: InputBorder.none,
                       ),
+                      style: const TextStyle(color: Colors.white, fontSize: 14),
                       onSubmitted: (_) => _handleSubmit(),
                     ),
                   ),
@@ -208,7 +212,7 @@ class _ChatInterfaceState extends State<ChatInterface> {
                     SizedBox(height: 8),
                     Text(
                       'Upload a PDF, paste a link, or import a repo to get started.',
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(color: context.appColors.brandGrey, fontSize: 12),
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -225,6 +229,7 @@ class _ChatInterfaceState extends State<ChatInterface> {
 
   Widget _buildMessageBubble(ChatMessage msg) {
     final isUser = msg.role == MessageRole.user;
+    final session = context.read<SessionProvider>();
     
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
@@ -244,19 +249,63 @@ class _ChatInterfaceState extends State<ChatInterface> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: isUser ? context.appColors.brandSurface : Colors.grey[50],
+              color: isUser ? context.appColors.brandSurface : context.appColors.brandBg,
               borderRadius: BorderRadius.circular(16).copyWith(
                 topRight: isUser ? const Radius.circular(4) : const Radius.circular(16),
                 topLeft: isUser ? const Radius.circular(16) : const Radius.circular(4),
               ),
               border: Border.all(color: context.appColors.lightGrey.withValues(alpha: 0.5)),
             ),
-            child: Text(
-              msg.text,
-              style: TextStyle(
-                color: context.appColors.brandTeal,
-                fontSize: 15,
-                height: 1.5,
+            child: MarkdownBody(
+              data: msg.text,
+              selectable: true,
+              builders: {
+                'latex': LatexElementBuilder(
+                  textStyle: TextStyle(
+                    color: context.appColors.brandTeal,
+                  ),
+                ),
+              },
+              onTapLink: (text, href, title) {
+                if (href != null && href.startsWith('ref:')) {
+                  final pageStr = href.replaceFirst('ref:', '');
+                  final page = int.tryParse(pageStr);
+                  if (page != null) {
+                    session.setCurrentPage(page);
+                    session.setTemporaryHighlight("Reference to page $page");
+                  }
+                }
+              },
+              extensionSet: md.ExtensionSet(
+                [
+                  ...md.ExtensionSet.gitHubFlavored.blockSyntaxes,
+                  LatexBlockSyntax(),
+                ],
+                [
+                  ...md.ExtensionSet.gitHubFlavored.inlineSyntaxes,
+                  LatexInlineSyntax(),
+                  md.InlineHtmlSyntax(),
+                  md.LinkSyntax(),
+                  // Custom syntax for [[ref:page]]
+                ],
+              ),
+              styleSheet: MarkdownStyleSheet(
+                p: TextStyle(
+                  color: context.appColors.brandTeal,
+                  fontSize: 15,
+                  height: 1.5,
+                ),
+                code: TextStyle(
+                  backgroundColor: context.appColors.lightGrey.withValues(alpha: 0.3),
+                  fontFamily: 'monospace',
+                ),
+                tableBody: TextStyle(color: context.appColors.brandTeal),
+                tableHead: TextStyle(
+                  color: context.appColors.brandPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+                tableBorder: TableBorder.all(color: context.appColors.lightGrey),
+                a: TextStyle(color: context.appColors.brandPrimary),
               ),
             ),
           ),

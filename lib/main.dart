@@ -8,6 +8,8 @@ import 'types.dart';
 import 'screens/auth_screen.dart';
 import 'providers/session_provider.dart';
 import 'screens/main_screen.dart';
+import 'theme.dart';
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -61,10 +63,10 @@ class HelloWorldApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'ThinkNotes Flutter',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-      ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: ThemeMode.dark,
+      debugShowCheckedModeBanner: false,
       home: const AuthWrapper(),
     );
   }

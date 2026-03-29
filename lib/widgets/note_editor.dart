@@ -93,9 +93,9 @@ class _NoteEditorState extends State<NoteEditor> {
                                   fontWeight: FontWeight.bold,
                                   color: colors.brandTeal,
                                 ),
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   hintText: 'Untitled',
-                                  hintStyle: TextStyle(color: Colors.grey),
+                                  hintStyle: TextStyle(color: colors.brandGrey),
                                   border: InputBorder.none,
                                 ),
                                 onChanged: widget.onTitleChange,
@@ -129,7 +129,7 @@ class _NoteEditorState extends State<NoteEditor> {
                           ),
                           decoration: InputDecoration(
                             hintText: widget.readOnly ? '' : "Type '/' for commands or markdown (#, -)...",
-                            hintStyle: const TextStyle(color: Colors.grey),
+                            hintStyle: TextStyle(color: colors.brandGrey),
                             border: InputBorder.none,
                           ),
                           onChanged: widget.onChange,
