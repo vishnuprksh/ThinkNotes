@@ -33,10 +33,18 @@ class AIService {
   }
 
   // Standard AI Call (POST)
-  Future<Map<String, dynamic>> generateAIResponse(String prompt, List<ChatMessage> history) async {
-    return callAI('chat', {
-      'prompt': prompt,
-      'history': history.map((m) => m.toJson()).toList(),
+  Future<Map<String, dynamic>> generateAIResponse(String prompt, List<ChatMessage> history, {List<PDFPageData> pages = const [], List<MindMapNode> currentMindMap = const []}) async {
+    // Note: The Firebase Function 'generateResponse' is normally streamed.
+    // We'll use callAI (unary) if the backend supports it, or we may need to adapt.
+    // Based on the React code, chat-like behavior uses 'generateResponse'.
+    return callAI('generateResponse', {
+      'messages': history.map((m) => ({'role': m.role.name, 'text': m.text})).toList(),
+      'allPages': pages.map((p) => p.toMap()).toList(),
+      'currentMindMap': currentMindMap.map((m) => m.toMap()).toList(),
+      'sourceType': 'pdf',
+      'sessionGoal': '',
+      'simplifyMode': false,
+      'isKeywordSearch': true
     });
   }
 

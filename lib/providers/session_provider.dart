@@ -455,9 +455,14 @@ class SessionProvider extends ChangeNotifier {
 
     try {
       final aiService = AIService();
-      final response = await aiService.generateAIResponse(text, messages);
+      final response = await aiService.generateAIResponse(
+        text, 
+        messages,
+        pages: pdfData?.pages ?? [],
+        currentMindMap: mindMap,
+      );
 
-      final modelText = response['text']?.toString() ?? 'Sorry, I couldn\'t generate a response.';
+      final modelText = response['text']?.toString() ?? response['response']?.toString() ?? 'Sorry, I couldn\'t generate a response.';
       final modelMessage = ChatMessage(
         id: "msg_${DateTime.now().millisecondsSinceEpoch}_res",
         role: MessageRole.model,
