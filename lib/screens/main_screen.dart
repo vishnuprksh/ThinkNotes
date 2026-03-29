@@ -13,6 +13,8 @@ import '../widgets/vault_page.dart';
 import '../theme.dart';
 import '../types.dart';
 
+import '../widgets/processing_overlay.dart';
+
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
@@ -199,7 +201,7 @@ class _MainScreenState extends State<MainScreen> {
                       isSidebarOpen = !isSidebarOpen;
                     });
                   },
-                ),
+                 ),
             ],
           )
         ],
@@ -307,10 +309,15 @@ class _MainScreenState extends State<MainScreen> {
 
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surface,
-      body: Column(
+      body: Stack(
         children: [
-          header,
-          Expanded(child: mainContent),
+          Column(
+            children: [
+              header,
+              Expanded(child: mainContent),
+            ],
+          ),
+          const ProcessingOverlay(),
         ],
       ),
     );
