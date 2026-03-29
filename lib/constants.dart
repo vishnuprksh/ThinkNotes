@@ -17,8 +17,8 @@ Break down this content into clear and simple key points.
 - Use the exact same examples from the text
 - Add clarifications in parentheses if needed, but never remove content''';
 
-  static String mindMapGeneration(String context, {String type = 'pdf', String? goal}) {
-    final goalInstruction = goal != null ? '\nUSER GOAL: "\$goal"\nTailor the plan specifically to achieve this goal.' : '';
+  static String mindMapGeneration(String context, {String type = 'pdf', String? goal, int start = 1, int end = 1}) {
+    final goalInstruction = goal != null ? '\nUSER GOAL: "$goal"\nTailor the plan specifically to achieve this goal.' : '';
 
     if (type == 'repo' || type == 'code') {
       return '''Analyze this codebase and create a structured onboarding curriculum for a new developer.$goalInstruction
@@ -39,35 +39,56 @@ Break down this content into clear and simple key points.
       CONTENT CONTEXT:
       $context''';
     }
-    return '''Create a comprehensive high-level FLAT reading plan that covers this ENTIRE document from start to finish.$goalInstruction
+    return '''You are synthesizing the FINAL FLAT learning plan for a specific range of a document.$goalInstruction
 
-    Return a JSON object with a 'nodes' array.
-    Each node: { id, title, description (max 15 words), pageNumber, pageEnd }.
-    - id: unique string identifier (e.g., "section-1", "section-2")
-    - title: clear, descriptive section title (must be a major chapter or primary heading)
-    - description: brief summary of what this section covers
-    - pageNumber: the FIRST page of this section
-    - pageEnd: the LAST page of this section (inclusive, must be >= pageNumber)
+    Use the primary content context below to build a structural roadmap.
+
+    DOCUMENT METADATA:
+    - SELECTED RANGE: Pages $start to $end.
 
     RULES:
-    - Build a HIGH-LEVEL FLAT plan. Focus ONLY on major chapters or primary sections.
-    - DO NOT include sub-sections, child nodes, or any nested hierarchy.
-    - Cover the ENTIRE document from first page to last page with NO gaps.
-    - TARGET COARSE GRANULARITY: Every section MUST encompass at least 200 words of substantive document content. If topics are too brief, merge them into a single coherent section.
-    - Create 5-12 parent sections total depending on document length.
-    - Each section maps to a specific, contiguous page range.
-    - PRESERVE ORIGINAL DOCUMENT HEADINGS. Do not summarize or rename them.
-    
+    1. Build a flat plan covering EVERY page in the range $start to $end with NO gaps.
+    2. DO NOT include sections for pages outside the range [$start, $end].
+    3. Use the document content to identify the most important high-level sections within the range.
+    4. TARGET INCREASED GRANULARITY: Every section MUST encompass at least 50 words of substantive document content. If topics are too brief, merge them into a single coherent section. Aim for 8-20 parent sections total.
+    5. STRICT FLAT HIERARCHY: Every node must be depth 1. Do NOT generate sub-sections or nested items. Detailed sub-topics should be merged into the description of the parent section.
+    6. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. Chapter 1, Section 2).
+    7. PRESERVE ORIGINAL HEADINGS: Use the exact titles found in the document.
+    8. All nodes must have pageNumber >= $start and pageEnd <= $end.
+
+    Return JSON: { "nodes": [ { "id": string, "numberLabel": string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number } ] }
+
     CONTENT CONTEXT:
     $context''';
   }
 
-  static String mindMapExpansion(String topic, String context) => 
-    '''Deep dive into topic "$topic". Break it down into 3-5 sub-concepts.
-  Return JSON with 'nodes' array.
-  
-  CONTEXT:
-  $context''';
+  static String mindMapExpansion(String topic, String context, {required String parentTitle, required String parentDescription, required int parentStart, required int parentEnd, String? goal}) {
+    final goalLine = goal != null ? '\nUSER GOAL: "$goal"\nTailor the expansion specifically to achieve this goal.' : '';
+    return '''You are breaking down a single section of a document into more granular sub-sections.$goalLine
+
+    PARENT SECTION TO EXPAND:
+    - Title: $parentTitle
+    - Description: $parentDescription
+    - Page Range: $parentStart–$parentEnd
+
+    TASK:
+    1. Analyze the content context to identify distinct topics or concepts within this section.
+    2. Break the parent section into 2–4 granular sections, each covering a distinct concept or topic.
+    3. Each section MUST fit entirely within the parent's page range ($parentStart–$parentEnd).
+    4. Page ranges of sections must be contiguous and non-overlapping, covering the entire parent range.
+    5. Target at least 50 words of content per section for meaningful depth. If a topic is too small, merge it into an adjacent one.
+    6. NAMING RULES:
+       - If a subsection title is available in the content (e.g., sub-heading, specific part name), use it DIRECTLY.
+       - Otherwise, create a clear, descriptive title based on the specific topic.
+    7. Keep descriptions under 20 words each.
+
+    CRITICAL: All section page ranges MUST be within [$parentStart, $parentEnd]. Do NOT create ranges outside this boundary.
+
+    Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number } ] }
+
+    CONTENT CONTEXT:
+    $context''';
+  }
 
   static String fileFilter(String filesList, String goal) => '''
   You are an expert Research Assistant.

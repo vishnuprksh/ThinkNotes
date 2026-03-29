@@ -361,12 +361,14 @@ class ChatMessage {
   final MessageRole role;
   final String text;
   final bool? isThinking;
+  final DateTime? timestamp;
 
   ChatMessage({
     required this.id,
     required this.role,
     required this.text,
     this.isThinking,
+    this.timestamp,
   });
 
   Map<String, dynamic> toJson() {
@@ -375,14 +377,18 @@ class ChatMessage {
       'role': role.name,
       'text': text,
       if (isThinking != null) 'isThinking': isThinking,
+      if (timestamp != null) 'timestamp': timestamp!.toIso8601String(),
     };
   }
+
+  Map<String, dynamic> toMap() => toJson();
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
     id: json['id'] ?? '',
     role: MessageRole.values.firstWhere((e) => e.name == json['role'], orElse: () => MessageRole.user),
     text: json['text'] ?? '',
     isThinking: json['isThinking'],
+    timestamp: json['timestamp'] != null ? DateTime.parse(json['timestamp']) : null,
   );
 }
 
@@ -501,6 +507,7 @@ class MindMapNode {
   final List<MindMapNode> children;
   final bool isGenerated;
   final bool isInProgress;
+  final bool isCompleted;
 
   MindMapNode({
     required this.id,
@@ -513,6 +520,7 @@ class MindMapNode {
     required this.children,
     required this.isGenerated,
     required this.isInProgress,
+    this.isCompleted = false,
   });
 
   Map<String, dynamic> toMap() => {
@@ -526,6 +534,7 @@ class MindMapNode {
     'children': children.map((e) => e.toMap()).toList(),
     'isGenerated': isGenerated,
     'isInProgress': isInProgress,
+    'isCompleted': isCompleted,
   };
 
   factory MindMapNode.fromMap(Map<String, dynamic> map) => MindMapNode(
@@ -539,6 +548,7 @@ class MindMapNode {
     children: (map['children'] as List?)?.map((e) => MindMapNode.fromMap(e)).toList() ?? [],
     isGenerated: map['isGenerated'] ?? false,
     isInProgress: map['isInProgress'] ?? false,
+    isCompleted: map['isCompleted'] ?? false,
   );
 }
 

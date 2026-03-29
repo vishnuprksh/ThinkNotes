@@ -191,7 +191,33 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
     }
     
     if (session.isMindMapLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              CircularProgressIndicator(
+                value: session.mindMapProgress > 0 ? session.mindMapProgress : null,
+                strokeWidth: 3,
+                backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                session.mindMapLoadingStatus,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              LinearProgressIndicator(
+                value: session.mindMapProgress > 0 ? session.mindMapProgress : null,
+                borderRadius: BorderRadius.circular(4),
+                minHeight: 4,
+              ),
+            ],
+          ),
+        ),
+      );
     }
 
     return ListView.builder(
@@ -644,18 +670,24 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
   }
 
   Widget _buildPlanActions(SessionProvider session, ThemeData theme) {
+    if (session.activeNodeId == null) return const SizedBox.shrink();
+    
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: 0.1))),
+        border: Border(top: BorderSide(color: theme.dividerColor.withOpacity(0.1))),
       ),
       child: Row(
         children: [
           Expanded(
             child: ElevatedButton.icon(
-              icon: const Icon(Icons.psychology, size: 18),
-              onPressed: () {},
+              icon: session.isTeacherThinking 
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Icon(session.teacherStage == 'check' ? Icons.fact_check : Icons.psychology, size: 18),
+              onPressed: session.isTeacherThinking ? null : () {
+                session.setNextTeacherStage();
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.colorScheme.primary,
                 foregroundColor: Colors.white,
@@ -663,22 +695,12 @@ class _ExtrasPanelState extends State<ExtrasPanel> {
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 elevation: 2,
               ),
-              label: const Text('Explain', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: ElevatedButton.icon(
-              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-              onPressed: () {},
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.colorScheme.secondary.withValues(alpha: 0.2),
-                foregroundColor: theme.colorScheme.secondary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                elevation: 0,
+              label: Text(
+                session.isTeacherThinking 
+                    ? 'Thinking...' 
+                    : (session.teacherStage == 'check' ? 'Verify Knowledge' : 'Next Step: \${session.teacherStage}'), 
+                style: const TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)
               ),
-              label: const Text('Next', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 1)),
             ),
           ),
         ],

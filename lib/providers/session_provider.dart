@@ -39,6 +39,11 @@ class SessionProvider extends ChangeNotifier {
   bool isImporting = false;
   bool isSummaryLoading = false;
   bool isMindMapLoading = false;
+  String mindMapLoadingStatus = '';
+  double mindMapProgress = 0.0;
+  String? activeNodeId;
+  String teacherStage = 'intuition'; // intuition, simple, example, check
+  bool isTeacherThinking = false;
   List<Session> allSessions = [];
   List<SessionGroup> sessionGroups = [];
   String? brainstormFocusedId;
@@ -126,6 +131,112 @@ class SessionProvider extends ChangeNotifier {
           .set(group.toMap());
     } catch (e) {
       print("Error saving group: $e");
+    }
+  }
+
+  Future<void> setNextTeacherStage() async {
+    if (activeNodeId == null) return;
+    
+    final node = _findNode(mindMap, activeNodeId!);
+    if (node == null) return;
+
+    String nextStage;
+    switch (teacherStage) {
+      case 'intuition': nextStage = 'simple'; break;
+      case 'simple': nextStage = 'example'; break;
+      case 'example': nextStage = 'check'; break;
+      case 'check': 
+        // Move to next node if finished check?
+        return;
+      default: nextStage = 'intuition';
+    }
+
+    teacherStage = nextStage;
+    notifyListeners();
+    await generateTeacherResponse(node);
+  }
+
+  Future<void> _streamToMessages(Stream<String> stream) async {
+    final modelMsgId = "msg_\${DateTime.now().millisecondsSinceEpoch}";
+    final modelMessage = ChatMessage(
+      id: modelMsgId,
+      role: MessageRole.model,
+      text: "",
+      timestamp: DateTime.now(),
+    );
+    messages.add(modelMessage);
+    notifyListeners();
+
+    String fullResponse = "";
+    try {
+      await for (final chunk in stream) {
+        fullResponse += chunk;
+        final index = messages.indexWhere((m) => m.id == modelMsgId);
+        if (index != -1) {
+          messages[index] = ChatMessage(
+            id: modelMsgId,
+            role: MessageRole.model,
+            text: fullResponse,
+            timestamp: DateTime.now(),
+          );
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      debugPrint("Error in AI stream: $e");
+    }
+  }
+
+  Future<void> generateTeacherResponse(MindMapNode node) async {
+    isTeacherThinking = true;
+    notifyListeners();
+
+    try {
+      final aiService = AIService();
+      final promptKey = 'TEACHER_\${teacherStage.toUpperCase()}';
+      
+      final List<PDFPageData> relevantPages = pdfData?.pages.where((p) => 
+        p.pageNumber >= node.pageNumber && 
+        p.pageNumber <= (node.pageEnd ?? node.pageNumber)
+      ).toList() ?? [];
+
+      final stream = aiService.streamAIGeneralResponse(
+        action: 'generateResponse',
+        params: {
+          'promptType': promptKey,
+          'nodeTitle': node.title,
+          'nodeDescription': node.description,
+          'pages': relevantPages.map((p) => p.toMap()).toList(),
+          'history': messages.map((m) => m.toMap()).toList(),
+        },
+      );
+      
+      await _streamToMessages(stream);
+    } catch (e) {
+      debugPrint("Error in teacher response: $e");
+    } finally {
+      isTeacherThinking = false;
+      notifyListeners();
+    }
+  }
+
+  MindMapNode? _findNode(List<MindMapNode> nodes, String id) {
+    for (var node in nodes) {
+      if (node.id == id) return node;
+      final found = _findNode(node.children, id);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  Future<void> setActiveNode(String nodeId) async {
+    activeNodeId = nodeId;
+    teacherStage = 'intuition';
+    notifyListeners();
+    
+    final node = _findNode(mindMap, nodeId);
+    if (node != null) {
+      await generateTeacherResponse(node);
     }
   }
 
@@ -373,23 +484,28 @@ class SessionProvider extends ChangeNotifier {
         final storage = StorageService();
         final bytes = await storage.getBlob(pdfData!.storagePath!);
         if (bytes != null) {
+          // Extract pages and outline since they aren't stored in Firestore
+          final pages = await DocumentService.extractPDFPages(bytes);
+          final outline = await PDFService.getOutline(bytes);
+          final chunks = DocumentService.chunkPagesByCharacters(pages);
+
           pdfData = PDFDocumentData(
             sourceType: pdfData!.sourceType,
             url: pdfData!.url,
             fileName: pdfData!.fileName,
-            totalPages: pdfData!.totalPages,
-            pages: pdfData!.pages,
+            totalPages: pages.length,
+            pages: pages,
             fileData: bytes, // Successfully fetched bytes
             storagePath: pdfData!.storagePath,
             extractedTextStoragePath: pdfData!.extractedTextStoragePath,
             codeLanguage: pdfData!.codeLanguage,
             files: pdfData!.files,
             activeFileIndex: pdfData!.activeFileIndex,
-            outline: pdfData!.outline,
+            outline: outline,
             documents: pdfData!.documents,
             activeDocumentId: pdfData!.activeDocumentId,
             sessionGoal: pdfData!.sessionGoal,
-            chunks: pdfData!.chunks,
+            chunks: chunks,
             metadata: pdfData!.metadata,
             thumbnailData: pdfData!.thumbnailData,
             thumbnailUrl: pdfData!.thumbnailUrl,
@@ -535,34 +651,69 @@ class SessionProvider extends ChangeNotifier {
     }
 
     isMindMapLoading = true;
+    mindMapLoadingStatus = 'Initializing...';
+    mindMapProgress = 0.05;
     notifyListeners();
 
     try {
-      debugPrint("SessionProvider: Creating learning plan");
+      debugPrint("SessionProvider: Creating learning plan (Multi-step Synthesis)");
       final aiService = AIService();
       
-      final response = await aiService.callAI('generateMindMap', {
-        'pages': pdfData!.pages.map((p) => p.toMap()).toList(),
-        'sourceType': pdfData!.sourceType?.name ?? 'pdf',
+      // 1. Group pages into chunks (approx 10 pages per chunk like React version)
+      const int chunkSize = 10;
+      final List<List<PDFPageData>> pageChunks = [];
+      for (var i = 0; i < pdfData!.pages.length; i += chunkSize) {
+        pageChunks.add(
+          pdfData!.pages.sublist(i, i + chunkSize > pdfData!.pages.length ? pdfData!.pages.length : i + chunkSize)
+        );
+      }
+
+      final List<Map<String, dynamic>> rawInsights = [];
+      
+      // 2. Extract insights from each chunk
+      for (int i = 0; i < pageChunks.length; i++) {
+        final chunk = pageChunks[i];
+        final startPage = chunk.first.pageNumber;
+        final endPage = chunk.last.pageNumber;
+        
+        mindMapLoadingStatus = 'Analyzing pages $startPage - $endPage...';
+        mindMapProgress = 0.05 + (0.6 * (i / pageChunks.length));
+        notifyListeners();
+
+        final response = await aiService.callAI('generateMindMap', {
+          'pages': chunk.map((p) => p.toMap()).toList(),
+          'sourceType': pdfData!.sourceType?.name ?? 'pdf',
+          'goal': sessionGoal,
+          'isChunk': true,
+        });
+
+        if (response['nodes'] != null && response['nodes'] is List) {
+          rawInsights.addAll(List<Map<String, dynamic>>.from(response['nodes']));
+        }
+      }
+
+      // 3. Final synthesis
+      mindMapLoadingStatus = 'Synthesizing final plan...';
+      mindMapProgress = 0.8;
+      notifyListeners();
+
+      final synthesisResponse = await aiService.callAI('generateMindMap', {
+        'insights': rawInsights,
         'goal': sessionGoal,
+        'isSynthesis': true,
       });
+
+      final List<dynamic> rawNodes = synthesisResponse['nodes'] ?? (synthesisResponse is List ? synthesisResponse : []);
       
-      final List<dynamic> rawNodes = response['nodes'] ?? (response is List ? response : []);
+      mindMap = rawNodes.map((n) => MindMapNode.fromMap(n)).toList();
       
-      mindMap = rawNodes.map((n) => MindMapNode(
-        id: n['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
-        title: n['title']?.toString() ?? 'Section',
-        description: n['description']?.toString() ?? '',
-        pageNumber: (n['pageNumber'] as num?)?.toInt() ?? 1,
-        pageEnd: (n['pageEnd'] as num?)?.toInt(),
-        children: [],
-        isGenerated: false,
-        isInProgress: false,
-      )).toList();
+      mindMapLoadingStatus = 'Completed';
+      mindMapProgress = 1.0;
       debugPrint("SessionProvider: Mind map updated with ${mindMap.length} nodes");
 
     } catch (e) {
       debugPrint("Error generating learning plan: $e");
+      mindMapLoadingStatus = 'Error: $e';
     } finally {
       isMindMapLoading = false;
       notifyListeners();
