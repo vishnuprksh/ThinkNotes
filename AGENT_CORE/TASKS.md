@@ -20,5 +20,9 @@
 - [ ] Enhance Firebase Security Rules.
 - [ ] Standardize logging across all services.
 
+## Deployment
+- [x] Build web app for hosting
+- [x] Deploy hosting and functions
+
 ---
 *Created on 2026-04-01*
