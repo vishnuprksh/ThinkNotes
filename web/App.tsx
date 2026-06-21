@@ -170,10 +170,17 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
     setAuthMessage("");
   };
 
-  const handleLogout = () => {
-    authService.logout();
-    actions.clearSession();
-    setIsSettingsOpen(false);
+  const handleResetWorkspace = async () => {
+    if (window.confirm("Are you sure you want to reset your local workspace? This will permanently delete all your sessions, files, notes, and highlights.")) {
+      localStorage.clear();
+      try {
+        const { localDb } = await import('./services/localDb');
+        await localDb.clear();
+      } catch (err) {
+        console.error("Failed to clear localDb:", err);
+      }
+      window.location.reload();
+    }
   };
 
   const handleSelectSession = async (sessionData: any) => {
@@ -482,15 +489,11 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
               <div className="absolute right-0 mt-2 w-64 bg-brand-surface rounded-xl shadow-xl border border-brand-lightGrey py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
                 {user ? (
                   <div className="px-5 py-3 border-b border-brand-lightGrey">
-                    <p className="text-xs font-bold text-brand-grey uppercase tracking-wider mb-1">Signed in as</p>
-                    <p className="text-sm font-bold text-brand-teal truncate">{user.name}</p>
-                    <p className="text-xs text-brand-grey truncate">{user.email}</p>
+                    <p className="text-xs font-bold text-brand-grey uppercase tracking-wider mb-1">Workspace Status</p>
+                    <p className="text-sm font-bold text-brand-teal truncate">Local & Offline</p>
+                    <p className="text-xs text-brand-grey truncate">No Authentication Required</p>
                   </div>
-                ) : (
-                  <button onClick={() => { setAuthMessage(''); setIsAuthModalOpen(true); setIsSettingsOpen(false); }} className="w-full text-left px-5 py-3 text-sm font-medium text-brand-primary hover:bg-brand-bg transition-colors">
-                    Log In / Sign Up
-                  </button>
-                )}
+                ) : null}
 
                 <div className="py-2">
 
@@ -507,9 +510,11 @@ const AppContent: React.FC<{ user: User | null }> = ({ user }) => {
 
                 {user && (
                   <div className="border-t border-brand-lightGrey pt-2">
-                    <button onClick={handleLogout} className="w-full text-left px-5 py-2.5 text-sm text-brand-coral hover:bg-brand-coral/10 transition-colors flex items-center gap-2">
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
-                      Log Out
+                    <button onClick={handleResetWorkspace} className="w-full text-left px-5 py-2.5 text-sm text-brand-coral hover:bg-brand-coral/10 transition-colors flex items-center gap-2">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                      </svg>
+                      Reset Local Workspace
                     </button>
                   </div>
                 )}

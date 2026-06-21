@@ -1,44 +1,39 @@
-import { 
-  createUserWithEmailAndPassword, 
-  signInWithEmailAndPassword, 
-  signOut, 
-  onAuthStateChanged, 
-  updateProfile,
-  User as FirebaseUser 
-} from "firebase/auth";
-import { auth } from "./firebase";
 import { User } from "../types";
 
-const mapUser = (fbUser: FirebaseUser): User => ({
-  id: fbUser.uid,
-  email: fbUser.email || '',
-  name: fbUser.displayName || fbUser.email?.split('@')[0] || 'User'
-});
+const defaultUser: User = {
+  id: 'local-user',
+  email: 'local@thinknotes.app',
+  name: 'Local Workspace'
+};
 
 export const authService = {
-  signup: async (name: string, email: string, password: string): Promise<User> => {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(userCredential.user, { displayName: name });
-    return mapUser(userCredential.user);
+  signup: async (name: string, email: string, _password: string): Promise<User> => {
+    return {
+      id: 'local-user',
+      email: email || defaultUser.email,
+      name: name || defaultUser.name
+    };
   },
 
-  login: async (email: string, password: string): Promise<User> => {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    return mapUser(userCredential.user);
+  login: async (email: string, _password: string): Promise<User> => {
+    return {
+      id: 'local-user',
+      email: email || defaultUser.email,
+      name: defaultUser.name
+    };
   },
 
   logout: async () => {
-    await signOut(auth);
+    // Local no-op
   },
 
   getCurrentUser: (): User | null => {
-    const fbUser = auth.currentUser;
-    return fbUser ? mapUser(fbUser) : null;
+    return defaultUser;
   },
 
   onAuthStateChange: (callback: (user: User | null) => void) => {
-    return onAuthStateChanged(auth, (fbUser) => {
-      callback(fbUser ? mapUser(fbUser) : null);
-    });
+    // Instantly notify about the default local user
+    callback(defaultUser);
+    return () => {}; // return a no-op unsubscribe function
   }
 };
