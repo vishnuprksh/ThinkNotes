@@ -1,0 +1,34 @@
+services:
+  # Standalone Node/Express Backend
+  - type: web
+    name: thinknotes-backend
+    env: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_KEY
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+
+  # React Frontend Static Site
+  - type: static
+    name: thinknotes-frontend
+    plan: free
+    rootDir: web
+    buildCommand: npm install && npm run build
+    publishDir: dist
+    envVars:
+      - key: VITE_BACKEND_URL
+        fromService:
+          name: thinknotes-backend
+          type: web
+          property: host

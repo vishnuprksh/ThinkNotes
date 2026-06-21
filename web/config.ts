@@ -1,9 +1,13 @@
-
+let rawBackendUrl = import.meta.env.VITE_BACKEND_URL || "http://localhost:10000";
+if (rawBackendUrl && !rawBackendUrl.startsWith("http://") && !rawBackendUrl.startsWith("https://")) {
+  rawBackendUrl = `https://${rawBackendUrl}`;
+}
+const BACKEND_URL = rawBackendUrl.replace(/\/$/, "");
 
 export const APP_CONFIG = {
-  SCRAPER_SERVICE_URL: "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/scrapeUrl",
-  AI_SERVICE_URL: "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/aiCall",
-  AI_STREAM_SERVICE_URL: "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/aiCallStream",
+  SCRAPER_SERVICE_URL: `${BACKEND_URL}/scrapeUrl`,
+  AI_SERVICE_URL: `${BACKEND_URL}/aiCall`,
+  AI_STREAM_SERVICE_URL: `${BACKEND_URL}/aiCallStream`,
   FIREBASE: {
     apiKey: "AIzaSyAzV0lNoBPNunslJurTFq58rAwtF3zr6ss",
     authDomain: "gen-lang-client-0163057543.firebaseapp.com",
