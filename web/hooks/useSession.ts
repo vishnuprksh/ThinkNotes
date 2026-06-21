@@ -662,9 +662,10 @@ export const useSession = (user: User | null) => {
                     isDirectQuestion
                 );
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            setMessages(prev => prev.map(msg => msg.id === responseId ? { ...msg, text: "I encountered an error. Please try again." } : msg));
+            const errMsg = error?.message || "I encountered an error. Please try again.";
+            setMessages(prev => prev.map(msg => msg.id === responseId ? { ...msg, text: `⚠️ Error: ${errMsg}` } : msg));
         } finally {
             setIsLoading(false);
             setCurrentAbortController(null);
