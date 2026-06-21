@@ -19,13 +19,14 @@ services:
       - key: FIREBASE_PRIVATE_KEY
         sync: false
 
-  # React Frontend Static Site
-  - type: static
+  # React Frontend (Web Service serving static files)
+  - type: web
     name: thinknotes-frontend
+    env: node
     plan: free
     rootDir: web
     buildCommand: npm install && npm run build
-    publishDir: dist
+    startCommand: npx serve dist -l $PORT --single
     envVars:
       - key: VITE_BACKEND_URL
         fromService:
