@@ -1,12 +1,14 @@
-const { onRequest } = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
-const corsMiddleware = require('cors')({ origin: true });
-
-admin.initializeApp();
-const db = admin.firestore();
-
+const express = require("express");
+const path = require("path");
+const cors = require("cors");
 const AdmZip = require("adm-zip");
-const { GoogleGenAI, Type } = require("@google/genai");
+
+const Type = {
+  OBJECT: "object",
+  ARRAY: "array",
+  STRING: "string",
+  NUMBER: "number",
+};
 
 // Constants
 const PROMPTS = {
@@ -22,11 +24,11 @@ const PROMPTS = {
   - If you must use a technical term, explain it briefly in simple terms.`,
 
   SIMPLIFY: `Break down this content into clear and simple key points.
-⚠️ CRITICAL REQUIREMENTS:
-- Focus on the most important 20% of the information that conveys 80% of the value.
-- Use simple language suitable for a 15-year-old.
-- Keep the logical flow but simplify the presentation.
-- Use relatable analogies to explain complex parts.`,
+  ⚠️ CRITICAL REQUIREMENTS:
+  - Focus on the most important 20% of the information that conveys 80% of the value.
+  - Use simple language suitable for a 15-year-old.
+  - Keep the logical flow but simplify the presentation.
+  - Use relatable analogies to explain complex parts.`,
 
   MIND_MAP_GENERATION: (context, type = 'pdf', goal) => {
     const goalInstruction = goal ? `\nUSER GOAL: "${goal}"\nTailor the curriculum/plan specifically to achieve this goal.` : '';
@@ -211,7 +213,7 @@ const PROMPTS = {
 
     return `You are a "Quick-Glance" Synthesis Assistant. Your goal is to turn research material into a clear, simple, and engaging article that a 15-year-old could understand in a 2-minute read.
 
-STYLE & TONE:
+TL;DR STYLE & TONE:
 1. EASY & ENGAGING: Use plain English. Avoid academic jargon. If you use a complex term, explain it simply.
 2. NARRATIVE "TL;DR" STYLE: Start with a 1-sentence "Big Picture" summary. Then tell the story of the research in short, punchy paragraphs.
 3. CONCISE (NO GAS): High information, zero fluff. No repetitive intros or "In conclusion" fillers. 
@@ -314,9 +316,6 @@ RULES:
 Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
   },
 
-  /**
-   * Section expansion loop: break down a single parent section into granular sub-sections.
-   */
   PLAN_EXPANSION_REFINE: (parentSection, chunkInsights, goal) => {
     const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
     return `You are breaking down a single section of a document into more granular sub-sections.${goalLine}
@@ -345,9 +344,6 @@ CRITICAL: All section page ranges MUST be within [${parentSection.pageNumber}, $
 Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number } ] }`;
   },
 
-  /**
-   * Conversation agent loop — Step 1: select which chunk IDs are relevant to a query.
-   */
   CHUNK_SELECTOR: (metadata, query, chatHistory, mindMap, availableChunks) => {
     const outlineText = (metadata.outline && metadata.outline.length > 0)
       ? JSON.stringify(metadata.outline.slice(0, 20))
@@ -381,9 +377,6 @@ USE the bookmark titles and learning-plan page ranges to guide your selection.
 Return JSON: { "chunkIds": ["chunkId1", ...], "reasoning": "brief reason" }`;
   },
 
-  /**
-   * Conversation agent loop — Step 2 (non-final iterations only): score chunk relevance.
-   */
   RELEVANCE_CHECK: (query, chunkSample, chatHistory) => `Assess whether the following document content is sufficient to answer the query.
 
 QUERY: "${query}"
@@ -400,13 +393,146 @@ Return JSON: { "score": 0.0, "reasoning": "brief reason" }`,
 };
 
 const MODEL_CONFIGS = {
-  FLASH: 'gemini-3.1-flash-lite-preview',
+  FLASH: process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash:free',
   TEACHER_TEMP: 0.5,
   MAX_CONTEXT_PAGES: 5,
 };
 
 // Helpers
-const getAIClient = () => new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+const getOpenRouterHeaders = () => {
+  if (!process.env.OPENROUTER_API_KEY) {
+    throw new Error("OPENROUTER_API_KEY is required for backend AI calls.");
+  }
+
+  return {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://thinknotes.app",
+    "X-Title": process.env.OPENROUTER_APP_NAME || "ThinkNotes",
+  };
+};
+
+const getTextFromPart = (part) => {
+  if (typeof part === "string") return part;
+  if (part?.text) return part.text;
+  return "";
+};
+
+const normalizeOpenRouterMessages = (contents, systemInstruction) => {
+  const messages = [];
+
+  if (systemInstruction) {
+    messages.push({ role: "system", content: systemInstruction });
+  }
+
+  if (typeof contents === "string") {
+    messages.push({ role: "user", content: contents });
+    return messages;
+  }
+
+  if (Array.isArray(contents)) {
+    contents.forEach((entry) => {
+      if (typeof entry === "string") {
+        messages.push({ role: "user", content: entry });
+        return;
+      }
+
+      const role = entry.role === "model" ? "assistant" : (entry.role || "user");
+      const content = Array.isArray(entry.parts)
+        ? entry.parts.map(getTextFromPart).filter(Boolean).join("\n")
+        : (entry.text || "");
+
+      if (content) {
+        messages.push({ role, content });
+      }
+    });
+  }
+
+  return messages;
+};
+
+const createOpenRouterClient = () => ({
+  models: {
+    generateContent: async ({ model, contents, config = {} }) => {
+      const wantsJsonObject = config.responseMimeType === "application/json"
+        && config.responseSchema?.type !== Type.ARRAY;
+
+      const response = await fetch(OPENROUTER_API_URL, {
+        method: "POST",
+        headers: getOpenRouterHeaders(),
+        body: JSON.stringify({
+          model: model || MODEL_CONFIGS.FLASH,
+          messages: normalizeOpenRouterMessages(contents, config.systemInstruction),
+          temperature: config.temperature ?? 0.2,
+          response_format: wantsJsonObject
+            ? { type: "json_object" }
+            : undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const details = await response.text();
+        const error = new Error(details || `OpenRouter API error (${response.status})`);
+        error.status = response.status;
+        throw error;
+      }
+
+      const data = await response.json();
+      return { text: data.choices?.[0]?.message?.content || "" };
+    },
+    generateContentStream: async function* ({ model, contents, config = {} }) {
+      const response = await fetch(OPENROUTER_API_URL, {
+        method: "POST",
+        headers: getOpenRouterHeaders(),
+        body: JSON.stringify({
+          model: model || MODEL_CONFIGS.FLASH,
+          messages: normalizeOpenRouterMessages(contents, config.systemInstruction),
+          temperature: config.temperature ?? 0.2,
+          stream: true,
+        }),
+      });
+
+      if (!response.ok) {
+        const details = await response.text();
+        const error = new Error(details || `OpenRouter stream API error (${response.status})`);
+        error.status = response.status;
+        throw error;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const cleanLine = line.trim();
+          if (!cleanLine || cleanLine === "data: [DONE]" || !cleanLine.startsWith("data: ")) {
+            continue;
+          }
+
+          try {
+            const payload = JSON.parse(cleanLine.slice(6));
+            const text = payload.choices?.[0]?.delta?.content || "";
+            if (text) yield { text };
+          } catch (e) {
+            console.warn("Ignoring malformed OpenRouter stream chunk:", e);
+          }
+        }
+      }
+    },
+  },
+});
+
+const getAIClient = () => createOpenRouterClient();
 
 async function retryWithBackoff(operation, retries = 3, delay = 1000, fallbackToFlash = false) {
   try {
@@ -440,15 +566,11 @@ const extractJSON = (text) => {
 };
 
 /**
- * Keyword-based RAG Logic:
- * 1. Extracts keywords from the query using Gemini.
- * 2. Ranks pages by keyword frequency.
- * 3. Returns the top [count] pages.
+ * Keyword-based RAG Logic
  */
 const getTopRelevantPages = async (ai, allPages, query, count = 6) => {
   if (!allPages || allPages.length === 0) return [];
 
-  // 1. Extract Keywords
   let keywords = [];
   try {
     const resp = await ai.models.generateContent({
@@ -464,7 +586,6 @@ const getTopRelevantPages = async (ai, allPages, query, count = 6) => {
 
   if (keywords.length === 0) return allPages.slice(0, count);
 
-  // 2. Rank Pages
   const rankedPages = allPages.map(page => {
     let score = 0;
     const text = (page.text || "").toLowerCase();
@@ -476,17 +597,15 @@ const getTopRelevantPages = async (ai, allPages, query, count = 6) => {
     return { ...page, score };
   });
 
-  // 3. Return top N unique pages (sorted by score then page number)
   return rankedPages
     .sort((a, b) => b.score - a.score || a.pageNumber - b.pageNumber)
     .slice(0, count)
-    .sort((a, b) => a.pageNumber - b.pageNumber); // Return in document order
+    .sort((a, b) => a.pageNumber - b.pageNumber);
 };
 
 // AI Functions
 const generateMindMap = async (pages, sourceType = 'pdf', goal) => {
   const ai = getAIClient();
-  // Send ALL pages for comprehensive plan coverage (up to 500K chars)
   const context = pages
     .map(p => `--- Source: ${p.sourceId || 'Doc'} Page ${p.pageNumber} ---\n${p.text}`)
     .join('\n\n')
@@ -552,8 +671,6 @@ const generateSessionTitle = async (pages) => {
   }
 };
 
-// Non-streaming AI functions
-
 const identifyRelevantSessions = async (queryText, sessions) => {
   const ai = getAIClient();
   const sessionList = sessions.map(s => ({
@@ -596,8 +713,6 @@ const filterRelevantFiles = async (files, goal) => {
     return files.map(f => f.id);
   }
 };
-
-// ── Chunk-based agent loop functions ─────────────────────────────────────────
 
 const NODE_SCHEMA = {
   type: Type.OBJECT,
@@ -673,27 +788,12 @@ const normalizePlanNodes = (nodes) => {
   });
 };
 
-/**
- * Build Plan Agent Loop
- * ──────────────────────
- * 1. Creates a rough plan from metadata + the first chunk.
- * 2. Extracts headings/section clues from every chunk in order.
- * 3. Synthesizes the final hierarchical learning plan from both sources.
- */
 const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId = null, sessionId = null) => {
   const ai = getAIClient();
 
   const updateProgress = async (progress, statusMessage) => {
-    if (userId && sessionId) {
-      try {
-        await db.collection("users").doc(userId).collection("sessions").doc(sessionId).update({
-          progress,
-          statusMessage,
-          updatedAt: Date.now(),
-        });
-      } catch (e) {
-        console.error("buildPlan: failed to update progress:", e);
-      }
+    if (userId && sessionId && statusMessage) {
+      console.log(`buildPlan progress for ${userId}/${sessionId}: ${progress}% - ${statusMessage}`);
     }
   };
 
@@ -748,7 +848,6 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId
     }
   }
 
-  // Step 3 — synthesize the final plan from all chunk evidence and metadata (including bookmarks).
   let finalNodes = [];
   try {
     await updateProgress(95, "Synthesizing final learning plan...");
@@ -769,22 +868,13 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId
     throw new Error("AI failed to generate a valid learning plan from the document chunks.");
   }
 
-  // Clear progress once finished
   await updateProgress(null, null);
 
   return normalizePlanNodes(finalNodes);
 };
 
-/**
- * Expand Plan Section
- * ───────────────────
- * Takes a single parent section and breaks it down into 3–6 granular sub-sections.
- * Only processes chunks that fall within the parent section's page range.
- */
 const expandPlanSection = async (parentSection, chunks, metadata, sourceType = 'pdf', goal = '') => {
   const ai = getAIClient();
-  
-  // Filter chunks to only those within the parent section's page range
   const sectionChunks = chunks.filter(chunk => 
     chunk.pageStart <= parentSection.pageEnd && chunk.pageEnd >= parentSection.pageNumber
   );
@@ -794,7 +884,6 @@ const expandPlanSection = async (parentSection, chunks, metadata, sourceType = '
     return [];
   }
 
-  // Step 1 — extract granular insights from section-specific chunks
   const sectionInsights = [];
   for (const chunk of sectionChunks) {
     try {
@@ -824,7 +913,6 @@ const expandPlanSection = async (parentSection, chunks, metadata, sourceType = '
     }
   }
 
-  // Step 2 — synthesize sub-sections using the PLAN_EXPANSION_REFINE prompt
   let expandedNodes = [];
   try {
     const expansionResp = await retryWithBackoff(() => ai.models.generateContent({
@@ -845,7 +933,6 @@ const expandPlanSection = async (parentSection, chunks, metadata, sourceType = '
     return [];
   }
 
-  // Normalize: ensure all nodes have depth 2 (sub-section level) and are marked unlocked/locked
   const normalized = expandedNodes.map((node, idx) => ({
     ...node,
     depth: 2,
@@ -858,450 +945,396 @@ const expandPlanSection = async (parentSection, chunks, metadata, sourceType = '
   return normalized;
 };
 
-/**
- * Selects the most relevant chunk IDs for a given query using the CHUNK_SELECTOR prompt.
- * Falls back to the first two available chunks on error.
- */
-const selectRelevantChunks = async (ai, metadata, query, chatHistory, mindMap, excludeChunkIds = []) => {
-  const availableChunks = (metadata.chunkMap || []).filter(c => !excludeChunkIds.includes(c.chunkId));
-  if (availableChunks.length === 0) {
-    return { chunkIds: [], reasoning: 'No available chunks' };
+// Express App Setup
+const app = express();
+
+app.use(cors());
+app.use(express.json({ limit: "15mb" })); // Large payload size for documents
+
+// Health Check
+app.get("/health", (req, res) => {
+  res.status(200).send("OK");
+});
+
+// aiCall handler
+app.post("/aiCall", async (req, res) => {
+  const { action, params } = req.body;
+
+  if (!action) {
+    res.status(400).send("Missing 'action' parameter.");
+    return;
   }
 
   try {
-    const resp = await ai.models.generateContent({
-      model: MODEL_CONFIGS.FLASH,
-      contents: PROMPTS.CHUNK_SELECTOR(metadata, query, chatHistory, mindMap, availableChunks),
-      config: {
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            chunkIds: { type: Type.ARRAY, items: { type: Type.STRING } },
-            reasoning: { type: Type.STRING },
-          },
-          required: ["chunkIds"],
-        },
-      },
-    });
-    const result = extractJSON(resp.text || "{}");
-    if (result?.chunkIds && result.chunkIds.length > 0) return result;
-    // Fallback if AI returned empty
-    return { chunkIds: availableChunks.slice(0, 2).map(c => c.chunkId), reasoning: 'fallback' };
-  } catch (e) {
-    console.error("selectRelevantChunks failed:", e);
-    return { chunkIds: availableChunks.slice(0, 2).map(c => c.chunkId), reasoning: 'error-fallback' };
+    let result;
+    switch (action) {
+      case 'generateMindMap': {
+        const rawPages = params.pages || [];
+        const normalizedChunks = rawPages.map((page, index) => ({
+          id: page.id || `page-${page.pageNumber || index + 1}`,
+          index,
+          pageStart: page.pageNumber || index + 1,
+          pageEnd: page.pageNumber || index + 1,
+          text: page.text || '',
+          sourceId: page.sourceId || params.metadata?.title || 'Document',
+        }));
+        const metadata = {
+          title: params.metadata?.title || "Untitled Document",
+          sourceType: params.sourceType || 'pdf',
+          goal: params.goal
+        };
+        result = await buildPlan(metadata, normalizedChunks, params.sourceType, params.goal, params.userId, params.sessionId);
+        break;
+      }
+      case 'generateSessionTitle':
+        result = await generateSessionTitle(params.pages);
+        break;
+      case 'identifyRelevantSessions':
+        result = await identifyRelevantSessions(params.queryText, params.sessions);
+        break;
+      case 'filterRelevantFiles':
+        result = await filterRelevantFiles(params.files, params.goal);
+        break;
+      case 'buildPlan':
+        result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal, params.userId, params.sessionId);
+        break;
+      case 'expandPlanSection':
+        result = await expandPlanSection(params.parentSection, params.chunks, params.metadata, params.sourceType, params.goal);
+        break;
+      default:
+        res.status(400).send(`Unknown action: ${action}`);
+        return;
+    }
+    res.status(200).json(result);
+  } catch (error) {
+    console.error("AI Call error:", error);
+    res.status(500).send(`AI call failed: ${error.message}`);
   }
-};
+});
 
-exports.aiCall = onRequest(
-  {
-    memory: "1GiB",
-    timeoutSeconds: 300,
-    region: "us-central1",
-    maxInstances: 10,
-    cors: true,
-    secrets: ["GEMINI_API_KEY"]
-  },
-  async (request, response) => {
-    const { action, params } = request.body;
+// aiCallStream handler
+app.post("/aiCallStream", async (req, res) => {
+  const { action, params } = req.body;
 
-    if (!action) {
-      response.status(400).send("Missing 'action' parameter.");
+  if (!action) {
+    res.status(400).send("Missing 'action' parameter.");
+    return;
+  }
+
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('Connection', 'keep-alive');
+
+  const send = (obj) => res.write(JSON.stringify(obj) + '\n');
+
+  try {
+    if (action === 'generateResponse' || action === 'chat') {
+      const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '', context, simplifyMode = false, isKeywordSearch = false } = params;
+      const ai = getAIClient();
+      const lastUserMessage = messages[messages.length - 1].text;
+
+      const fullPages = allPages || [];
+      const inProgressNode = (currentMindMap || []).find(n => n.isInProgress);
+
+      let contextPages = [];
+      
+      if (isKeywordSearch && fullPages.length > 0) {
+        contextPages = await getTopRelevantPages(ai, fullPages, lastUserMessage, 6);
+        console.log(`RAG Flow: Selecting top 6 pages based on keywords (Pages: ${contextPages.map(p => p.pageNumber).join(', ')})`);
+      } else if (inProgressNode) {
+        const startVal = inProgressNode.pageNumber || 1;
+        const endVal = inProgressNode.pageEnd || (startVal + 4);
+        const pageStart = Math.max(1, startVal - 1);
+        const pageEnd = endVal + 2;
+
+        contextPages = fullPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
+      }
+
+      if (contextPages.length === 0) {
+        contextPages = fullPages.slice(0, 10);
+        console.log("Context Fallback: No session or keyword hits, defaulting to first 10 pages.");
+      }
+
+      const contextText = context || contextPages
+        .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
+        .join('\n\n');
+
+      let baseInstructions = isKeywordSearch
+        ? `Answer the user's specific question: "${lastUserMessage}" based on the document content provided below. If you don't find it, prioritize the user's goal: "${sessionGoal}".`
+        : inProgressNode 
+          ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Focus strictly on these specific pages. Address the user's specific progress or question: "${lastUserMessage}"`
+          : `Answer the user's question based on the document content provided below. Question: "${lastUserMessage}"`;
+
+      const instructions = simplifyMode 
+        ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY}`
+        : baseInstructions;
+
+      const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
+
+      const recentHistory = messages.slice(-6).map(m => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.text }],
+      }));
+
+      const streamResponse = await ai.models.generateContentStream({
+        model: MODEL_CONFIGS.FLASH,
+        contents: [
+          ...recentHistory,
+          { role: 'user', parts: [{ text: `(System: Follow instructions above) ${lastUserMessage}` }] },
+        ],
+        config: {
+          systemInstruction: teacherSystemPrompt,
+          temperature: 0.2,
+          thinkingConfig: {
+            thinkingLevel: "LOW",
+          },
+          tools: [
+            { googleSearch: {} }
+          ],
+        },
+      });
+
+      for await (const chunk of streamResponse) {
+        const delta = chunk.text || '';
+        if (delta) send({ type: 'chunk', delta });
+      }
+
+    } else if (action === 'generateSummary') {
+      const { highlights, notes, metadata, editorContent = "", images = [] } = params;
+      const ai = getAIClient();
+      const highlightContext = (highlights || []).map(h => `[Page ${h.page}] ${h.text}`).join('\n');
+      const noteContext = (notes || []).map(n => n.text).join('\n');
+      const fullNoteContext = [noteContext, editorContent].filter(Boolean).join('\n\n--- Main Note Content ---\n');
+
+      const streamResponse = await ai.models.generateContentStream({
+        model: MODEL_CONFIGS.FLASH,
+        contents: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata, images),
+      });
+      for await (const chunk of streamResponse) {
+        const delta = chunk.text || "";
+        if (delta) send({ type: 'chunk', delta });
+      }
+
+    } else if (action === 'generateBrainstormResponse') {
+      const { messages, allSessions, relevantIds } = params;
+      const ai = getAIClient();
+
+      const context = allSessions
+        .map((s, i) => ({ s, sourceId: i + 1 }))
+        .filter(({ s }) => relevantIds.includes(s.id))
+        .map(({ s, sourceId }) => `--- SOURCE ID: ${sourceId} (Title: ${s.title}) ---\nSUMMARY:\n${s.summary || "No summary"}\nNOTES:\n${(s.notes || []).map(n => n.text).join('\n')}`)
+        .join('\n\n');
+
+      const history = messages.map(m => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.text }]
+      }));
+      if (history.length > 0 && history[history.length - 1].role === 'user') {
+        history[history.length - 1].parts[0].text = `CONTEXT:\n${context}\n\nQUERY: ${history[history.length - 1].parts[0].text}`;
+      }
+
+      const streamResponse = await ai.models.generateContentStream({
+        model: MODEL_CONFIGS.FLASH,
+        contents: history,
+        config: {
+          systemInstruction: PROMPTS.BRAINSTORM_SYNTHESIS,
+          temperature: 0.2,
+          thinkingConfig: {
+            thinkingLevel: "LOW",
+          },
+          tools: [
+            { googleSearch: {} }
+          ],
+        },
+      });
+      for await (const chunk of streamResponse) {
+        const delta = chunk.text || "";
+        if (delta) send({ type: 'chunk', delta });
+      }
+
+    } else {
+      send({ type: 'error', message: `Unknown streaming action: ${action}` });
+      res.end();
+      return;
+    }
+
+    send({ type: 'done' });
+    res.end();
+  } catch (error) {
+    console.error("AI Stream error:", error);
+    send({ type: 'error', message: error.message });
+    res.end();
+  }
+});
+
+// scrapeUrl handler
+const scrapeHandler = async (req, res) => {
+  const url = req.query.url || req.body.url;
+  const type = req.query.type || req.body.type;
+
+  if (!url) {
+    res.status(400).send("Missing 'url' parameter.");
+    return;
+  }
+
+  // --- REPO INGESTION MODE ---
+  if (type === 'repo') {
+    if (!url.includes("github.com")) {
+      res.status(400).send("Invalid or missing GitHub URL.");
       return;
     }
 
     try {
-      let result;
-      switch (action) {
-        case 'generateMindMap':
-          // Unified: redirecing generateMindMap to the iterative buildPlan flow
-          // while preserving backward compatibility for any older clients if they exist.
-          // Note: Better to handle this in frontend, but here as safety.
-          const rawPages = params.pages || [];
-          const normalizedChunks = rawPages.map((page, index) => ({
-            id: page.id || `page-${page.pageNumber || index + 1}`,
-            index,
-            pageStart: page.pageNumber || index + 1,
-            pageEnd: page.pageNumber || index + 1,
-            text: page.text || '',
-            sourceId: page.sourceId || params.metadata?.title || 'Document',
-          }));
-          const metadata = {
-              title: params.metadata?.title || "Untitled Document",
-              sourceType: params.sourceType || 'pdf',
-              goal: params.goal
-          };
-          result = await buildPlan(metadata, normalizedChunks, params.sourceType, params.goal, params.userId, params.sessionId);
-          break;
-        case 'generateSessionTitle':
-          result = await generateSessionTitle(params.pages);
-          break;
-        case 'identifyRelevantSessions':
-          result = await identifyRelevantSessions(params.queryText, params.sessions);
-          break;
-        case 'filterRelevantFiles':
-          result = await filterRelevantFiles(params.files, params.goal);
-          break;
-        case 'buildPlan':
-          result = await buildPlan(params.metadata, params.chunks, params.sourceType, params.goal, params.userId, params.sessionId);
-          break;
-        case 'expandPlanSection':
-          result = await expandPlanSection(params.parentSection, params.chunks, params.metadata, params.sourceType, params.goal);
-          break;
-        default:
-          response.status(400).send(`Unknown action: ${action}`);
-          return;
-      }
-      response.status(200).json(result);
-    } catch (error) {
-      console.error("AI Call error:", error);
-      response.status(500).send(`AI call failed: ${error.message}`);
-    }
-  }
-);
+      const cleanUrl = url.replace(/\/$/, "");
+      const zipUrl = `${cleanUrl}/archive/HEAD.zip`;
 
-exports.aiCallStream = onRequest(
-  {
-    memory: "1GiB",
-    timeoutSeconds: 120,
-    region: "us-central1",
-    maxInstances: 10,
-    cors: true,
-    secrets: ["GEMINI_API_KEY"]
-  },
-  async (request, response) => {
-    const { action, params } = request.body;
+      const zipResp = await fetch(zipUrl, {
+        headers: {
+          'User-Agent': 'ThinkNotes-App/1.0'
+        }
+      });
 
-      if (!action) {
-        response.status(400).send("Missing 'action' parameter.");
-        return;
+      if (!zipResp.ok) {
+        throw new Error(`Failed to download repo: ${zipResp.statusText}`);
       }
 
-      response.setHeader('Content-Type', 'text/plain; charset=utf-8');
-      response.setHeader('Cache-Control', 'no-cache');
-      response.setHeader('X-Accel-Buffering', 'no');
+      const arrayBuffer = await zipResp.arrayBuffer();
+      const buffer = Buffer.from(arrayBuffer);
+      const zip = new AdmZip(buffer);
+      const zipEntries = zip.getEntries();
 
-      const send = (obj) => response.write(JSON.stringify(obj) + '\n');
+      const files = [];
+      const IGNORED_DIRS = ['node_modules', '.git', 'dist', 'build', 'coverage', '.vscode', '.idea', '__pycache__'];
+      const IGNORED_EXT = ['.png', '.jpg', '.jpeg', '.gif', '.ico', '.pdf', '.zip', '.tar', '.gz', '.woff', '.woff2', '.ttf', '.eot', '.mp4', '.mp3', '.exe', '.dll', '.so', '.dylib', '.class', '.pyc'];
 
-      try {
-        if (action === 'generateResponse' || action === 'chat') {
-          const { messages, allPages, currentMindMap, sourceType = 'pdf', sessionGoal = '', context, simplifyMode = false, isKeywordSearch = false } = params;
-          const ai = getAIClient();
-          const lastUserMessage = messages[messages.length - 1].text;
+      for (const entry of zipEntries) {
+        if (entry.isDirectory) continue;
 
-          // ── Context Selection Logic ──
-          const fullPages = allPages || [];
-          const inProgressNode = (currentMindMap || []).find(n => n.isInProgress);
+        const parts = entry.entryName.split('/');
+        parts.shift();
+        const path = parts.join('/');
 
-          let contextPages = [];
-          
-          if (isKeywordSearch && fullPages.length > 0) {
-            // RAG Flow: For direct chat questions, keyword-search the whole document
-            contextPages = await getTopRelevantPages(ai, fullPages, lastUserMessage, 6);
-            console.log(`RAG Flow: Selecting top 6 pages based on keywords (Pages: ${contextPages.map(p => p.pageNumber).join(', ')})`);
-          } else if (inProgressNode) {
-            // Plan Flow: Focus on current section range
-            const startVal = inProgressNode.pageNumber || 1;
-            const endVal = inProgressNode.pageEnd || (startVal + 4);
-            
-            // Add padding: 1 page before and 2 pages after for continuity
-            const pageStart = Math.max(1, startVal - 1);
-            const pageEnd = endVal + 2;
+        if (!path) continue;
 
-            contextPages = fullPages.filter(p => p.pageNumber >= pageStart && p.pageNumber <= pageEnd);
-          }
-
-          // Fallback if no specific pages selected/found
-          if (contextPages.length === 0) {
-            contextPages = fullPages.slice(0, 10);
-            console.log("Context Fallback: No section or keyword hits, defaulting to first 10 pages.");
-          }
-
-          const contextText = context || contextPages
-            .map(p => `--- PAGE ${p.pageNumber} ---\n${p.text}`)
-            .join('\n\n');
-
-          let baseInstructions = isKeywordSearch
-            ? `Answer the user's specific question: "${lastUserMessage}" based on the document content provided below. If you don't find it, prioritize the user's goal: "${sessionGoal}".`
-            : inProgressNode 
-              ? `Explain the section "${inProgressNode.title}" (Pages ${inProgressNode.pageNumber}–${inProgressNode.pageEnd || inProgressNode.pageNumber}) thoroughly. Focus strictly on these specific pages. Address the user's specific progress or question: "${lastUserMessage}"`
-              : `Answer the user's question based on the document content provided below. Question: "${lastUserMessage}"`;
-
-          const instructions = simplifyMode 
-            ? `${baseInstructions}\n\n${PROMPTS.SIMPLIFY}`
-            : baseInstructions;
-
-          const teacherSystemPrompt = PROMPTS.TEACHER_SYSTEM(instructions, contextText, sourceType, sessionGoal);
-
-          const recentHistory = messages.slice(-6).map(m => ({
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{ text: m.text }],
-          }));
-
-          const streamResponse = await ai.models.generateContentStream({
-            model: MODEL_CONFIGS.FLASH,
-            contents: [
-              ...recentHistory,
-              { role: 'user', parts: [{ text: `(System: Follow instructions above) ${lastUserMessage}` }] },
-            ],
-            config: {
-              systemInstruction: teacherSystemPrompt,
-              temperature: 0.2,
-              thinkingConfig: {
-                thinkingLevel: "LOW",
-              },
-              tools: [
-                { googleSearch: {} }
-              ],
-            },
-          });
-
-          for await (const chunk of streamResponse) {
-            const delta = chunk.text || '';
-            if (delta) send({ type: 'chunk', delta });
-          }
-
-        } else if (action === 'generateSummary') {
-          const { highlights, notes, metadata, editorContent = "", images = [] } = params;
-          const ai = getAIClient();
-          const highlightContext = (highlights || []).map(h => `[Page ${h.page}] ${h.text}`).join('\n');
-          const noteContext = (notes || []).map(n => n.text).join('\n');
-          const fullNoteContext = [noteContext, editorContent].filter(Boolean).join('\n\n--- Main Note Content ---\n');
-
-          const streamResponse = await ai.models.generateContentStream({
-            model: MODEL_CONFIGS.FLASH,
-            contents: PROMPTS.SUMMARY(highlightContext, fullNoteContext, metadata, images),
-          });
-          for await (const chunk of streamResponse) {
-            const delta = chunk.text || "";
-            if (delta) send({ type: 'chunk', delta });
-          }
-
-        } else if (action === 'generateBrainstormResponse') {
-          const { messages, allSessions, relevantIds } = params;
-          const ai = getAIClient();
-
-          const context = allSessions
-            .map((s, i) => ({ s, sourceId: i + 1 }))
-            .filter(({ s }) => relevantIds.includes(s.id))
-            .map(({ s, sourceId }) => `--- SOURCE ID: ${sourceId} (Title: ${s.title}) ---\nSUMMARY:\n${s.summary || "No summary"}\nNOTES:\n${(s.notes || []).map(n => n.text).join('\n')}`)
-            .join('\n\n');
-
-          const history = messages.map(m => ({
-            role: m.role === 'user' ? 'user' : 'model',
-            parts: [{ text: m.text }]
-          }));
-          if (history.length > 0 && history[history.length - 1].role === 'user') {
-            history[history.length - 1].parts[0].text = `CONTEXT:\n${context}\n\nQUERY: ${history[history.length - 1].parts[0].text}`;
-          }
-
-          const streamResponse = await ai.models.generateContentStream({
-            model: MODEL_CONFIGS.FLASH,
-            contents: history,
-            config: {
-              systemInstruction: PROMPTS.BRAINSTORM_SYNTHESIS,
-              temperature: 0.2,
-              thinkingConfig: {
-                thinkingLevel: "LOW",
-              },
-              tools: [
-                { googleSearch: {} }
-              ],
-            },
-          });
-          for await (const chunk of streamResponse) {
-            const delta = chunk.text || "";
-            if (delta) send({ type: 'chunk', delta });
-          }
-
-        } else {
-          send({ type: 'error', message: `Unknown streaming action: ${action}` });
-          response.end();
-          return;
+        if (IGNORED_DIRS.some(dir => path.includes(`/${dir}/`) || path.startsWith(`${dir}/`))) {
+          continue;
         }
 
-        send({ type: 'done' });
-        response.end();
-      } catch (error) {
-        console.error("AI Stream error:", error);
-        send({ type: 'error', message: error.message });
-        response.end();
-      }
-  }
-);
-
-/**
- * Universal Content Scraper & Ingestor
- * Handles:
- * 1. Web Scraping (Default): Fetches HTML/JSON from a URL.
- * 2. Repo Ingestion (type='repo'): Downloads and extracts GitHub archives.
- */
-exports.scrapeUrl = onRequest(
-  {
-    memory: "1GiB",
-    timeoutSeconds: 60,
-    region: "us-central1",
-    maxInstances: 10,
-    cors: true,
-  },
-  async (request, response) => {
-    const url = request.query.url || request.body.url;
-    const type = request.query.type || request.body.type;
-
-      if (!url) {
-        response.status(400).send("Missing 'url' parameter.");
-        return;
-      }
-
-      // --- REPO INGESTION MODE ---
-      if (type === 'repo') {
-        if (!url.includes("github.com")) {
-          response.status(400).send("Invalid or missing GitHub URL.");
-          return;
+        const lowerName = entry.name.toLowerCase();
+        if (IGNORED_EXT.some(ext => lowerName.endsWith(ext))) {
+          continue;
         }
 
-        try {
-          // Construct archive URL (assuming main/master HEAD)
-          // e.g. https://github.com/user/repo -> https://github.com/user/repo/archive/HEAD.zip
-          const cleanUrl = url.replace(/\/$/, "");
-          const zipUrl = `${cleanUrl}/archive/HEAD.zip`;
+        if (entry.header.size > 500 * 1024) continue;
 
-          const zipResp = await fetch(zipUrl, {
-            headers: {
-              'User-Agent': 'ThinkNotes-App/1.0' // GitHub requires a User-Agent
-            }
-          });
+        const content = entry.getData().toString("utf8");
 
-          if (!zipResp.ok) {
-            throw new Error(`Failed to download repo: ${zipResp.statusText}`);
-          }
+        if (content.indexOf('\0') !== -1) continue;
 
-          const arrayBuffer = await zipResp.arrayBuffer();
-          const buffer = Buffer.from(arrayBuffer);
-          const zip = new AdmZip(buffer);
-          const zipEntries = zip.getEntries();
-
-          const files = [];
-          const IGNORED_DIRS = ['node_modules', '.git', 'dist', 'build', 'coverage', '.vscode', '.idea', '__pycache__'];
-          const IGNORED_EXT = ['.png', '.jpg', '.jpeg', '.gif', '.ico', '.pdf', '.zip', '.tar', '.gz', '.woff', '.woff2', '.ttf', '.eot', '.mp4', '.mp3', '.exe', '.dll', '.so', '.dylib', '.class', '.pyc'];
-
-          for (const entry of zipEntries) {
-            if (entry.isDirectory) continue;
-
-            // Normalize path (strip root folder often added by github zip)
-            const parts = entry.entryName.split('/');
-            parts.shift(); // Remove root folder
-            const path = parts.join('/');
-
-            if (!path) continue;
-
-            // Skip ignored directories
-            if (IGNORED_DIRS.some(dir => path.includes(`/${dir}/`) || path.startsWith(`${dir}/`))) {
-              continue;
-            }
-
-            // Skip binary extensions
-            const lowerName = entry.name.toLowerCase();
-            if (IGNORED_EXT.some(ext => lowerName.endsWith(ext))) {
-              continue;
-            }
-
-            // Skip large files (> 500KB) to prevent payload issues
-            if (entry.header.size > 500 * 1024) continue;
-
-            const content = entry.getData().toString("utf8");
-
-            // Basic binary check (null bytes)
-            if (content.indexOf('\0') !== -1) continue;
-
-            files.push({
-              path: path,
-              name: entry.name,
-              content: content
-            });
-
-            // Cap at 50 files to respect limits
-            if (files.length >= 50) break;
-          }
-
-          response.status(200).json({
-            repo: cleanUrl.split('/').pop(),
-            files: files
-          });
-
-        } catch (error) {
-          console.error("Repo Ingest Error:", error);
-          response.status(500).send(`Failed to ingest repo: ${error.message}`);
-        }
-        return;
-      }
-
-      // --- YOUTUBE TRANSCRIPT MODE ---
-      if (type === 'youtube') {
-        try {
-          const { YoutubeTranscript } = await import('youtube-transcript');
-
-          const videoId = url.match(/(?:v=|\/)([\w-]{11})(?:\?|&|\/|$)/)?.[1];
-          if (!videoId) {
-            response.status(400).send("Invalid YouTube URL.");
-            return;
-          }
-
-          const transcript = await YoutubeTranscript.fetchTranscript(videoId);
-
-          if (!transcript || transcript.length === 0) {
-            response.status(404).send("No transcript found for this video.");
-            return;
-          }
-
-          // Convert transcript segments to a single string
-          const transcriptText = transcript.map(t => t.text).join(' ');
-
-          // Try to get video title via simple fetch as youtube-transcript doesn't provide it
-          let title = "YouTube Video";
-          try {
-            const pageResp = await fetch(url);
-            const html = await pageResp.text();
-            const titleMatch = html.match(/<title>(.*?)<\/title>/);
-            if (titleMatch && titleMatch[1]) {
-              title = titleMatch[1].replace(" - YouTube", "");
-            }
-          } catch (e) {
-            console.warn("Failed to fetch video title:", e);
-          }
-
-          response.status(200).json({
-            title: title,
-            markdown: transcriptText
-          });
-
-        } catch (error) {
-          console.error("YouTube Error:", error);
-          response.status(500).send(`Failed to get transcript: ${error.message}`);
-        }
-        return;
-      }
-
-      // --- DEFAULT WEB SCRAPING MODE ---
-      try {
-        const targetResponse = await fetch(url, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-          }
+        files.push({
+          path: path,
+          name: entry.name,
+          content: content
         });
 
-        if (!targetResponse.ok) {
-          response.status(targetResponse.status).send(`Target server returned ${targetResponse.status}`);
-          return;
-        }
-
-        const html = await targetResponse.text();
-        response.status(200).send(html);
-
-      } catch (error) {
-        console.error("Scraping Error:", error);
-        response.status(500).send(`Failed to scrape URL: ${error.message}`);
+        if (files.length >= 50) break;
       }
+
+      res.status(200).json({
+        repo: cleanUrl.split('/').pop(),
+        files: files
+      });
+
+    } catch (error) {
+      console.error("Repo Ingest Error:", error);
+      res.status(500).send(`Failed to ingest repo: ${error.message}`);
+    }
+    return;
   }
-);
+
+  // --- YOUTUBE TRANSCRIPT MODE ---
+  if (type === 'youtube') {
+    try {
+      const { YoutubeTranscript } = await import('youtube-transcript');
+
+      const videoId = url.match(/(?:v=|\/)([\w-]{11})(?:\?|&|\/|$)/)?.[1];
+      if (!videoId) {
+        res.status(400).send("Invalid YouTube URL.");
+        return;
+      }
+
+      const transcript = await YoutubeTranscript.fetchTranscript(videoId);
+
+      if (!transcript || transcript.length === 0) {
+        res.status(404).send("No transcript found for this video.");
+        return;
+      }
+
+      const transcriptText = transcript.map(t => t.text).join(' ');
+
+      let title = "YouTube Video";
+      try {
+        const pageResp = await fetch(url);
+        const html = await pageResp.text();
+        const titleMatch = html.match(/<title>(.*?)<\/title>/);
+        if (titleMatch && titleMatch[1]) {
+          title = titleMatch[1].replace(" - YouTube", "");
+        }
+      } catch (e) {
+        console.warn("Failed to fetch video title:", e);
+      }
+
+      res.status(200).json({
+        title: title,
+        markdown: transcriptText
+      });
+
+    } catch (error) {
+      console.error("YouTube Error:", error);
+      res.status(500).send(`Failed to get transcript: ${error.message}`);
+    }
+    return;
+  }
+
+  // --- DEFAULT WEB SCRAPING MODE ---
+  try {
+    const targetResponse = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      }
+    });
+
+    if (!targetResponse.ok) {
+      res.status(targetResponse.status).send(`Target server returned ${targetResponse.status}`);
+      return;
+    }
+
+    const html = await targetResponse.text();
+    res.status(200).send(html);
+
+  } catch (error) {
+    console.error("Scraping Error:", error);
+    res.status(500).send(`Failed to scrape URL: ${error.message}`);
+  }
+};
+
+app.get("/scrapeUrl", scrapeHandler);
+app.post("/scrapeUrl", scrapeHandler);
+
+// --- Serve built frontend ---
+const distPath = path.join(__dirname, "web", "dist");
+app.use(express.static(distPath));
+
+// SPA fallback: serve index.html for all non-API routes
+app.get("*", (req, res) => {
+  if (req.path.startsWith("/aiCall") || req.path.startsWith("/aiCallStream") || req.path.startsWith("/scrapeUrl") || req.path.startsWith("/health")) {
+    return res.status(404).send("Not found");
+  }
+  res.sendFile(path.join(distPath, "index.html"));
+});
+
+// Start server
+const PORT = process.env.PORT || 10000;
+app.listen(PORT, () => {
+  console.log(`ThinkNotes Service running on port ${PORT}`);
+});

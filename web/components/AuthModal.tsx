@@ -18,7 +18,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onLoginSu
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (!isOpen) return null;
+  return null; // Local-only mode: AuthModal is disabled
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

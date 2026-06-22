@@ -1,0 +1,13 @@
+services:
+  # Single web service: serves both the API and the built frontend
+  - type: web
+    name: thinknotes
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: google/gemini-2.5-flash:free

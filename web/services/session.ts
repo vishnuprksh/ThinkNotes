@@ -1,203 +1,175 @@
-import { collection, doc, setDoc, getDoc, getDocs, query, orderBy, deleteDoc, deleteField } from "firebase/firestore";
-import { ref, getBytes } from "firebase/storage";
-import { db, auth, storage } from "./firebase";
 import { Session } from "../types";
 import { storageService } from "./storage";
+import { localDb } from "./localDb";
 
 // Cache to prevent redundant mindmap uploads
 const mindMapCache: Record<string, string> = {};
 
-/** Recursively remove keys whose value is `undefined` (Firestore rejects them). */
-const stripUndefined = (obj: any): any => {
-  if (obj === null || obj === undefined) return null;
-  if (Array.isArray(obj)) return obj.map(stripUndefined);
-  if (typeof obj === 'object' && !(obj instanceof ArrayBuffer)) {
-    const clean: any = {};
-    for (const [k, v] of Object.entries(obj)) {
-      if (v !== undefined) clean[k] = stripUndefined(v);
-    }
-    return clean;
+const getStoredSessions = (): Session[] => {
+  try {
+    const val = localStorage.getItem('thinknotes_sessions');
+    return val ? JSON.parse(val) : [];
+  } catch (e) {
+    console.error("Failed to load sessions from localStorage", e);
+    return [];
   }
-  return obj;
+};
+
+const setStoredSessions = (sessions: Session[]): void => {
+  try {
+    localStorage.setItem('thinknotes_sessions', JSON.stringify(sessions));
+  } catch (e) {
+    console.error("Failed to save sessions to localStorage", e);
+  }
 };
 
 export const sessionService = {
   saveSession: async (session: Session): Promise<void> => {
     try {
-        const sessionRef = doc(db, 'users', session.userId, 'sessions', session.id);
-        
-        // Sanitize data
-        const sessionToStore: any = {
-            id: session.id,
-            userId: session.userId,
-            groupId: session.groupId || 'general',
-            title: session.title,
-            updatedAt: Date.now(),
-            thumbnailUrl: session.thumbnailUrl || null,
-            pdfData: {
-                ...session.pdfData,
-                // pages and chunks are extracted and stored elsewhere or regenerated, not in Firestore
-                pages: [],
-                chunks: [],
-                extractedTextStoragePath: session.pdfData.extractedTextStoragePath || null,
-                thumbnailData: null, // Never store base64 in Firestore
-                fileData: null, // Never store binary in Firestore
-                documents: session.pdfData.documents.map(d => ({
-                    ...d,
-                    chunks: [],
-                    thumbnailData: null,
-                    fileData: null // Never store binary
-                }))
-            },
-            messages: session.messages.map(m => ({
-                id: m.id,
-                role: m.role,
-                text: m.text,
-                isThinking: !!m.isThinking
-            })),
-            highlights: session.highlights.map(h => ({
-                page: h.page,
-                text: h.text
-            })),
-            notes: (session.notes || []).map(n => ({
-                id: n.id,
-                text: n.text,
-                createdAt: n.createdAt
-            })),
-            images: (session.images || []).map(img => ({
-                id: img.id,
-                imageUrl: img.imageUrl,
-                description: img.description || "",
-                pageNumber: img.pageNumber || null,
-                timestamp: img.timestamp
-            })),
-            summary: session.summary || "",
-            editorContent: session.editorContent || ""
-        };
+      // Sanitize data
+      const sessionToStore: any = {
+        id: session.id,
+        userId: session.userId,
+        groupId: session.groupId || 'general',
+        title: session.title,
+        updatedAt: Date.now(),
+        thumbnailUrl: session.thumbnailUrl || null,
+        pdfData: {
+          ...session.pdfData,
+          pages: [],
+          chunks: [],
+          extractedTextStoragePath: session.pdfData.extractedTextStoragePath || null,
+          thumbnailData: null, // Never store base64 in session list
+          fileData: null, // Never store binary in session list
+          documents: (session.pdfData.documents || []).map(d => ({
+            ...d,
+            chunks: [],
+            thumbnailData: null,
+            fileData: null
+          }))
+        },
+        messages: (session.messages || []).map(m => ({
+          id: m.id,
+          role: m.role,
+          text: m.text,
+          isThinking: !!m.isThinking
+        })),
+        highlights: (session.highlights || []).map(h => ({
+          page: h.page,
+          text: h.text
+        })),
+        notes: (session.notes || []).map(n => ({
+          id: n.id,
+          text: n.text,
+          createdAt: n.createdAt
+        })),
+        images: (session.images || []).map(img => ({
+          id: img.id,
+          imageUrl: img.imageUrl,
+          description: img.description || "",
+          pageNumber: img.pageNumber || null,
+          timestamp: img.timestamp
+        })),
+        summary: session.summary || "",
+        editorContent: session.editorContent || ""
+      };
 
-        if (session.mindMap) {
-            const mindMapString = JSON.stringify(session.mindMap);
-            if (mindMapCache[session.id] !== mindMapString) {
-                try {
-                    const mindMapUrl = await storageService.uploadMindMap(session.userId, session.id, session.mindMap);
-                    mindMapCache[session.id] = mindMapString;
-                    sessionToStore.mindMapUrl = mindMapUrl;
-                    sessionToStore.mindMap = deleteField(); // Remove from Firestore to save space
-                } catch (err) {
-                    console.error("Failed to upload mind map, saving to Firestore instead:", err);
-                    sessionToStore.mindMap = session.mindMap;
-                }
-            } else {
-                // If it hasn't changed, we don't need to specify it at all.
-                // Using { merge: true } will preserve the existing mindMapUrl in Firestore.
-                // explicitly deleting mindMap if it was previously there but now in cache.
-                sessionToStore.mindMap = deleteField();
-            }
-        } else if (session.mindMapUrl) {
-           // Ensure we don't accidentally overwrite mindMap if it's already in Storage
-           sessionToStore.mindMap = deleteField();
+      if (session.mindMap) {
+        const mindMapString = JSON.stringify(session.mindMap);
+        if (mindMapCache[session.id] !== mindMapString) {
+          try {
+            const mindMapUrl = await storageService.uploadMindMap(session.userId, session.id, session.mindMap);
+            mindMapCache[session.id] = mindMapString;
+            sessionToStore.mindMapUrl = mindMapUrl;
+          } catch (err) {
+            console.error("Failed to upload mind map locally, saving inline:", err);
+            sessionToStore.mindMap = session.mindMap;
+          }
+        } else {
+          sessionToStore.mindMapUrl = session.mindMapUrl;
         }
+      } else if (session.mindMapUrl) {
+        sessionToStore.mindMapUrl = session.mindMapUrl;
+      }
 
-        if (session.sessionGoal !== undefined) {
-            sessionToStore.sessionGoal = session.sessionGoal;
-        }
+      if (session.sessionGoal !== undefined) {
+        sessionToStore.sessionGoal = session.sessionGoal;
+      }
 
-        // Strip any remaining undefined values – Firestore rejects them
-        const cleanedData = stripUndefined(sessionToStore);
-        console.log(`[sessionService] Saving session ${session.id} to Firestore...`, { 
-            summaryLength: cleanedData.summary?.length || 0,
-            noteCount: cleanedData.notes?.length || 0 
-        });
-        await setDoc(sessionRef, cleanedData, { merge: true });
-        console.log(`[sessionService] Session ${session.id} saved successfully.`);
-    } catch (e: any) {
-        if (e.code !== 'permission-denied') {
-            console.error("Firestore save failed:", e);
-        }
+      // Save to localStorage
+      const sessions = getStoredSessions();
+      const idx = sessions.findIndex(s => s.id === session.id);
+      if (idx !== -1) {
+        sessions[idx] = sessionToStore;
+      } else {
+        sessions.push(sessionToStore);
+      }
+      setStoredSessions(sessions);
+      
+      console.log(`[sessionService] Session ${session.id} saved locally.`);
+    } catch (e) {
+      console.error("Local save failed:", e);
     }
   },
 
   getSessions: async (userId: string): Promise<Session[]> => {
-     if (auth.currentUser && auth.currentUser.uid !== userId) return [];
-
-     try {
-        const sessionsRef = collection(db, 'users', userId, 'sessions');
-        let snapshot;
-        
-        try {
-            const q = query(sessionsRef, orderBy('updatedAt', 'desc'));
-            snapshot = await getDocs(q);
-        } catch {
-            snapshot = await getDocs(sessionsRef);
-        }
-        
-        const sessions = snapshot.docs.map(doc => {
-            const data = doc.data();
-            return {
-                ...data,
-                id: doc.id,
-                groupId: data.groupId || 'general',
-                notes: data.notes || [],
-                highlights: data.highlights || [],
-                messages: data.messages || []
-            } as Session;
-        });
-
-        return sessions.sort((a, b) => b.updatedAt - a.updatedAt);
-     } catch (e: any) {
-        console.error("Error fetching sessions:", e);
-        return [];
-     }
+    try {
+      const sessions = getStoredSessions();
+      const userSessions = sessions.filter(s => s.userId === userId);
+      return userSessions.sort((a, b) => b.updatedAt - a.updatedAt);
+    } catch (e) {
+      console.error("Error fetching sessions locally:", e);
+      return [];
+    }
   },
 
   getSessionById: async (sessionId: string): Promise<Session | null> => {
-    const currentUser = auth.currentUser;
-    if (!currentUser) return null;
-
     try {
-        const sessionRef = doc(db, 'users', currentUser.uid, 'sessions', sessionId);
-        const docSnap = await getDoc(sessionRef);
-        
-        if (!docSnap.exists()) return null;
-        
-        const session = docSnap.data() as Session;
-        session.id = docSnap.id;
-        session.groupId = session.groupId || 'general';
-        session.notes = session.notes || [];
-        session.highlights = session.highlights || [];
-        session.messages = session.messages || [];
-        
-        if (!session.pdfData.sourceType) session.pdfData.sourceType = 'pdf';
+      const sessions = getStoredSessions();
+      const session = sessions.find(s => s.id === sessionId);
+      if (!session) return null;
 
-        // Retrieve binary data if PDF
-        if (session.pdfData.sourceType === 'pdf') {
-            const fileRef = ref(storage, `users/${currentUser.uid}/sessions/${sessionId}/document.pdf`);
-            const pdfBytes = await getBytes(fileRef).catch(() => null);
+      if (!session.pdfData.sourceType) session.pdfData.sourceType = 'pdf';
 
-            if (pdfBytes) {
-                session.pdfData.fileData = pdfBytes;
-            }
-        } else {
-            session.pdfData.fileData = null;
+      // Retrieve binary data if PDF
+      if (session.pdfData.sourceType === 'pdf') {
+        const fileKey = `users/${session.userId}/sessions/${sessionId}/document.pdf`;
+        const pdfBytes = await localDb.getItem<ArrayBuffer>(fileKey);
+        if (pdfBytes) {
+          session.pdfData.fileData = pdfBytes;
         }
+      } else {
+        session.pdfData.fileData = null;
+      }
 
-        if (session.mindMapUrl) {
-            try {
-                session.mindMap = await storageService.getMindMap(session.mindMapUrl);
-            } catch (err) {
-                console.error("Failed to load mind map from storage:", err);
-            }
+      if (session.mindMapUrl) {
+        try {
+          session.mindMap = await storageService.getMindMap(session.mindMapUrl);
+        } catch (err) {
+          console.error("Failed to load mind map from localDb:", err);
         }
+      }
 
-        return session;
+      return session;
     } catch (e) {
-        console.error("Error loading session:", e);
-        return null;
+      console.error("Error loading session locally:", e);
+      return null;
     }
   },
 
   deleteSession: async (userId: string, sessionId: string): Promise<void> => {
-    const sessionRef = doc(db, 'users', userId, 'sessions', sessionId);
-    await deleteDoc(sessionRef);
+    try {
+      // 1. Remove files from localDb
+      await storageService.deleteSessionFile(userId, sessionId);
+
+      // 2. Remove session from localStorage list
+      const sessions = getStoredSessions();
+      const updated = sessions.filter(s => s.id !== sessionId);
+      setStoredSessions(updated);
+      
+      console.log(`[sessionService] Session ${sessionId} deleted locally.`);
+    } catch (e) {
+      console.error("Error deleting session locally:", e);
+    }
   }
 };

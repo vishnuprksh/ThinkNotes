@@ -1,7 +1,5 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { doc, onSnapshot } from 'firebase/firestore';
-import { db } from '../services/firebase';
 import { ChatMessage, MessageRole, PDFDocumentData, Session, SessionNote, User, MindMapNode, SessionGroup, DocumentAsset, SessionStatus, SessionImage } from "../types";
 import { sessionService } from '../services/session';
 import { groupService } from '../services/group';
@@ -77,25 +75,6 @@ export const useSession = (user: User | null) => {
             groupService.getGroups(user.id).then(setSessionGroups);
         }
     }, [user]);
-
-    useEffect(() => {
-        if (!user || !currentSessionId) {
-            setProgress(null);
-            setStatusMessage(null);
-            return;
-        }
-
-        const sessionRef = doc(db, 'users', user.id, 'sessions', currentSessionId);
-        const unsubscribe = onSnapshot(sessionRef, (snapshot) => {
-            if (snapshot.exists()) {
-                const data = snapshot.data();
-                setProgress(data.progress ?? null);
-                setStatusMessage(data.statusMessage ?? null);
-            }
-        });
-
-        return () => unsubscribe();
-    }, [user, currentSessionId]);
 
     const handleCreateGroup = async (name: string, isPrivate: boolean, emoji?: string, description?: string, backgroundImage?: string): Promise<SessionGroup | null> => {
         if (!user) return null;
@@ -207,6 +186,25 @@ export const useSession = (user: User | null) => {
 
         setIsMindMapLoading(true);
         setMindMap([]);
+
+        // Local progress simulation
+        setProgress(5);
+        setStatusMessage("Initializing plan generation...");
+        let simProgress = 5;
+        const progressInterval = setInterval(() => {
+            simProgress = Math.min(simProgress + Math.floor(Math.random() * 8) + 2, 95);
+            setProgress(simProgress);
+            if (simProgress < 30) {
+                setStatusMessage("Analyzing document structure...");
+            } else if (simProgress < 60) {
+                setStatusMessage("Extracting key insights...");
+            } else if (simProgress < 85) {
+                setStatusMessage("Synthesizing learning plan...");
+            } else {
+                setStatusMessage("Polishing learning path...");
+            }
+        }, 1500);
+
         try {
             let pages = targetData.pages;
             
@@ -277,6 +275,9 @@ export const useSession = (user: User | null) => {
         } catch (e) {
             console.error("Create learning plan failed", e);
         } finally {
+            clearInterval(progressInterval);
+            setProgress(null);
+            setStatusMessage(null);
             setIsMindMapLoading(false);
         }
     }, [pdfData, user, currentSessionId, sessionGoal, editorContent, startPage, endPage]);
@@ -661,9 +662,10 @@ export const useSession = (user: User | null) => {
                     isDirectQuestion
                 );
             }
-        } catch (error) {
+        } catch (error: any) {
             console.error(error);
-            setMessages(prev => prev.map(msg => msg.id === responseId ? { ...msg, text: "I encountered an error. Please try again." } : msg));
+            const errMsg = error?.message || "I encountered an error. Please try again.";
+            setMessages(prev => prev.map(msg => msg.id === responseId ? { ...msg, text: `⚠️ Error: ${errMsg}` } : msg));
         } finally {
             setIsLoading(false);
             setCurrentAbortController(null);

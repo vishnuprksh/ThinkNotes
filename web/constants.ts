@@ -224,7 +224,170 @@ ${notes}`;
   Use the provided highlights and notes to ground your answers.`,
 
   IMAGE_DESCRIPTION: `Analyze the provided image crop and provide a concise, accurate description (max 30 words). Focus on key visual elements, text content, or diagrams present in the crop.`,
+  PARETO_PRINCIPLE: `
+  ⚠️ APPLY PARETO PRINCIPLE (80/20 RULE):
+  - Identify the 20% of the content that provides 80% of the value/understanding.
+  - Focus EXCLUSIVELY on these core concepts.
+  - Omit trivial details, repetitive explanations, or minor technicalities unless they are essential to the core message.
+  - Present these core concepts in a way that a 15-year-old could easily understand.
+  - Use simple analogies and avoid unnecessary jargon.
+  - If you must use a technical term, explain it briefly in simple terms.`,
+  KEYWORD_EXTRACTOR: (query: string) => `Extract 3-5 core search keywords from the following user question to find the most relevant document sections.
+  Output ONLY a JSON array of strings.
+  
+  QUESTION: "${query}"
+  
+  EXAMPLE: ["authentication", "security logic", "token management"]`,
+  CHUNK_INSIGHT_EXTRACT: (metadata: any, chunk: any, sourceType: string, goal?: string) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    const start = metadata.startPage || 1;
+    const end = metadata.endPage || metadata.totalPages;
+
+    return `You are extracting high-level section evidence from a single document chunk.${goalLine}
+
+DOCUMENT:
+- Title: ${metadata.title}
+- SELECTED RANGE: Pages ${start} to ${end}.
+- Source Type: ${sourceType}
+
+CHUNK:
+- Pages: ${chunk.pageStart}–${chunk.pageEnd}
+- Chunk ID: ${chunk.id}
+
+CONTENT:
+${chunk.text.substring(0, 50000)}
+
+TASK:
+1. Identify the PRIMARY headings that appear in this chunk.
+2. ONLY include headings that fall within the selected page range [${start}, ${end}].
+3. Return only top-level sections that cover significant portions of the text.
+4. Keep descriptions extremely short and objective.
+5. NAMING RULES:
+   - If a section title is available in the content (e.g., heading, chapter title), use it DIRECTLY.
+   - Otherwise, create a concise name based on the core topic.
+6. Target lower granularity: Aim for a major section every 5-10 pages unless the document structure specifically dictates otherwise.
+7. Return only significant parent headings.
+
+Return JSON: { "sections": [ { "title": string, "description": string, "level": 1 } ] }`;
+  },
+  PLAN_BUILDER_FINAL: (metadata: any, chunkInsights: any[], sourceType: string, goal?: string) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    const start = metadata.startPage || 1;
+    const end = metadata.endPage || metadata.totalPages;
+
+    return `You are synthesizing the FINAL FLAT learning plan for a specific range of a document.${goalLine}
+
+Use the primary chunk insights and bookmarks below to build a structural roadmap.
+
+DOCUMENT METADATA:
+- Title: ${metadata.title}
+- SELECTED RANGE: Pages ${start} to ${end}.
+
+PRIMARY CHUNK INSIGHTS:
+${JSON.stringify(chunkInsights, null, 2)}
+
+RULES:
+1. Build a flat plan covering EVERY page in the range ${start} to ${end} with NO gaps.
+2. DO NOT include sections for pages outside the range [${start}, ${end}].
+3. Use the chunk insights and bookmarks to identify the most important high-level sections within the range.
+4. TARGET INCREASED GRANULARITY: Every section MUST encompass at least 50 words of substantive document content. If topics are too brief, merge them into a single coherent section. Aim for 8-20 parent sections total.
+5. STRICT FLAT HIERARCHY: Every node must be depth 1. Do NOT generate sub-sections or nested items. Detailed sub-topics should be merged into the description of the parent section.
+6. INTELLIGENT NUMBERING: Preserve original document numbering (e.g. Chapter 1, Section 2).
+7. PRESERVE ORIGINAL HEADINGS: Use the exact titles found in the document.
+8. All nodes must have pageNumber >= ${start} and pageEnd <= ${end}.
+
+Return JSON: { "nodes": [ { "id": string, "numberLabel"?: string, "depth": 1, "title": string, "description": string, "pageNumber": number, "pageEnd": number, "status": "locked" } ] }`;
+  },
+  PLAN_EXPANSION_REFINE: (parentSection: any, chunkInsights: any[], goal?: string) => {
+    const goalLine = goal ? `\nUSER GOAL: "${goal}"` : '';
+    return `You are breaking down a single section of a document into more granular sub-sections.${goalLine}
+
+PARENT SECTION TO EXPAND:
+- Title: ${parentSection.title}
+- Description: ${parentSection.description}
+- Page Range: ${parentSection.pageNumber}–${parentSection.pageEnd}
+
+GRANULAR CHUNK INSIGHTS FROM THIS SECTION:
+${JSON.stringify(chunkInsights, null, 2)}
+
+TASK:
+1. Analyze the chunk insights to identify distinct topics or concepts within this section.
+2. Break the parent section into 2–4 granular sections, each covering a distinct concept or topic.
+3. Each section MUST fit entirely within the parent's page range (${parentSection.pageNumber}–${parentSection.pageEnd}).
+4. Page ranges of sections must be contiguous and non-overlapping, covering the entire parent range.
+5. Target at least 50 words of content per section for meaningful depth. If a topic is too small, merge it into an adjacent one.
+6. NAMING RULES:
+   - If a subsection title is available in the content (e.g., sub-heading, specific part name), use it DIRECTLY.
+   - Otherwise, create a clear, descriptive title based on the specific topic.
+7. Keep descriptions under 20 words each.
+
+CRITICAL: All section page ranges MUST be within [${parentSection.pageNumber}, ${parentSection.pageEnd}]. Do NOT create ranges outside this boundary.
+
+Return JSON: { "nodes": [ { "id": string, "title": string, "description": string, "pageNumber": number, "pageEnd": number } ] }`;
+  },
+  CHUNK_SELECTOR: (metadata: any, query: string, chatHistory: string, mindMap: any[], availableChunks: any[]) => {
+    const outlineText = (metadata.outline && metadata.outline.length > 0)
+      ? JSON.stringify(metadata.outline.slice(0, 20))
+      : '(none)';
+    const planText = mindMap && mindMap.length > 0
+      ? mindMap.slice(0, 10).map(n => `- ${n.title} (pages ${n.pageNumber}–${n.pageEnd || n.pageNumber})`).join('\n')
+      : '(no plan yet)';
+    const chunkList = availableChunks
+      .map(c => `${c.chunkId}: pages ${c.pageStart}–${c.pageEnd} [${c.sourceId}]`)
+      .join('\n');
+
+    return `You are a Document Navigator. Identify which document chunks are most likely to answer the query.
+
+DOCUMENT: "${metadata.title}"
+BOOKMARKS: ${outlineText}
+
+CURRENT LEARNING PLAN:
+${planText}
+
+AVAILABLE CHUNKS:
+${chunkList}
+
+RECENT CONVERSATION (last 6 turns):
+${chatHistory.substring(0, 1000)}
+
+QUERY: "${query}"
+
+TASK: Select 1–3 chunk IDs whose page ranges are most relevant to the query.
+USE the bookmark titles and learning-plan page ranges to guide your selection.
+
+Return JSON: { "chunkIds": ["chunkId1", ...], "reasoning": "brief reason" }`;
+  },
+  RELEVANCE_CHECK: (query: string, chunkSample: string, chatHistory: string) => `Assess whether the following document content is sufficient to answer the query.
+
+QUERY: "${query}"
+
+DOCUMENT CONTENT (preview):
+${chunkSample}
+
+CONVERSATION CONTEXT: ${chatHistory.substring(0, 400)}
+
+Score 0.0–1.0 for how relevant/sufficient this content is.
+1.0 = perfect answer source; 0.0 = completely irrelevant.
+
+Return JSON: { "score": 0.0, "reasoning": "brief reason" }`,
 };
+
+export const OPENROUTER_DEFAULT_MODELS = [
+  { id: 'google/gemini-2.5-flash:free', name: 'Google: Gemini 2.5 Flash (Free)' },
+  { id: 'google/gemini-2.5-pro:free', name: 'Google: Gemini 2.5 Pro (Free)' },
+  { id: 'meta-llama/llama-3.3-70b-instruct:free', name: 'Llama 3.3 70B Instruct (Free)' },
+  { id: 'deepseek/deepseek-r1:free', name: 'DeepSeek: R1 (Free)' },
+  { id: 'qwen/qwen-2.5-72b-instruct:free', name: 'Qwen 2.5 72B Instruct (Free)' },
+  { id: 'custom', name: 'Custom Model ID...' }
+];
+
+export const GEMINI_DEFAULT_MODELS = [
+  { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
+  { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro' },
+  { id: 'gemini-1.5-flash', name: 'Gemini 1.5 Flash' },
+  { id: 'gemini-1.5-pro', name: 'Gemini 1.5 Pro' },
+  { id: 'custom', name: 'Custom Model ID...' }
+];
 
 export const MODEL_CONFIGS = {
   FLASH: 'gemini-3.1-flash-lite-preview',

@@ -1,9 +1,7 @@
-
-
 export const APP_CONFIG = {
-  SCRAPER_SERVICE_URL: "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/scrapeUrl",
-  AI_SERVICE_URL: "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/aiCall",
-  AI_STREAM_SERVICE_URL: "https://us-central1-gen-lang-client-0163057543.cloudfunctions.net/aiCallStream",
+  SCRAPER_SERVICE_URL: `/scrapeUrl`,
+  AI_SERVICE_URL: `/aiCall`,
+  AI_STREAM_SERVICE_URL: `/aiCallStream`,
   FIREBASE: {
     apiKey: "AIzaSyAzV0lNoBPNunslJurTFq58rAwtF3zr6ss",
     authDomain: "gen-lang-client-0163057543.firebaseapp.com",
