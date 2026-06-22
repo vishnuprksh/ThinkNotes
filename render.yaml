@@ -1,29 +1,13 @@
 services:
-  # Standalone Node/Express Backend
+  # Single web service: serves both the API and the built frontend
   - type: web
-    name: thinknotes-backend
+    name: thinknotes
     env: node
     plan: free
-    rootDir: backend
-    buildCommand: npm install
+    buildCommand: npm install && npm run build
     startCommand: npm start
     envVars:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: OPENROUTER_MODEL
         value: google/gemini-2.5-flash:free
-
-  # React Frontend (Web Service serving static files)
-  - type: web
-    name: thinknotes-frontend
-    env: node
-    plan: free
-    rootDir: web
-    buildCommand: npm install && npm run build
-    startCommand: npx serve dist -l $PORT --single
-    envVars:
-      - key: VITE_BACKEND_URL
-        fromService:
-          name: thinknotes-backend
-          type: web
-          property: host

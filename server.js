@@ -1,4 +1,5 @@
 const express = require("express");
+const path = require("path");
 const cors = require("cors");
 const AdmZip = require("adm-zip");
 
@@ -1320,8 +1321,20 @@ const scrapeHandler = async (req, res) => {
 app.get("/scrapeUrl", scrapeHandler);
 app.post("/scrapeUrl", scrapeHandler);
 
+// --- Serve built frontend ---
+const distPath = path.join(__dirname, "web", "dist");
+app.use(express.static(distPath));
+
+// SPA fallback: serve index.html for all non-API routes
+app.get("*", (req, res) => {
+  if (req.path.startsWith("/aiCall") || req.path.startsWith("/aiCallStream") || req.path.startsWith("/scrapeUrl") || req.path.startsWith("/health")) {
+    return res.status(404).send("Not found");
+  }
+  res.sendFile(path.join(distPath, "index.html"));
+});
+
 // Start server
 const PORT = process.env.PORT || 10000;
 app.listen(PORT, () => {
-  console.log(`ThinkNotes Backend running on port ${PORT}`);
+  console.log(`ThinkNotes Service running on port ${PORT}`);
 });

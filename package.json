@@ -1,11 +1,20 @@
 {
-  "name": "thinknotes-workspace",
-  "private": true,
+  "name": "thinknotes",
   "version": "1.0.0",
+  "private": true,
   "scripts": {
     "web:dev": "cd web && npm run dev",
     "web:build": "cd web && npm run build",
-    "android:start": "cd android && npx expo start",
-    "android:build": "cd android && eas build --platform android"
+    "build": "cd web && npm install && npm run build",
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "adm-zip": "^0.5.10",
+    "cors": "^2.8.5",
+    "express": "^4.19.2",
+    "youtube-transcript": "^1.2.1"
   }
 }
