@@ -1,41 +1,13 @@
 const express = require("express");
 const cors = require("cors");
-const admin = require("firebase-admin");
 const AdmZip = require("adm-zip");
-const { GoogleGenAI, Type } = require("@google/genai");
 
-// Initialize Firebase Admin dynamically
-if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
-  try {
-    const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY);
-    admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount)
-    });
-    console.log("Firebase Admin initialized via service account key JSON.");
-  } catch (e) {
-    console.error("Failed to initialize Firebase Admin from service account JSON:", e);
-    admin.initializeApp();
-  }
-} else if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
-  try {
-    admin.initializeApp({
-      credential: admin.credential.cert({
-        projectId: process.env.FIREBASE_PROJECT_ID,
-        clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-        privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n'),
-      })
-    });
-    console.log("Firebase Admin initialized via individual service account env vars.");
-  } catch (e) {
-    console.error("Failed to initialize Firebase Admin via individual service account env vars:", e);
-    admin.initializeApp();
-  }
-} else {
-  console.log("Initializing Firebase Admin with default credentials.");
-  admin.initializeApp();
-}
-
-const db = admin.firestore();
+const Type = {
+  OBJECT: "object",
+  ARRAY: "array",
+  STRING: "string",
+  NUMBER: "number",
+};
 
 // Constants
 const PROMPTS = {
@@ -420,13 +392,146 @@ Return JSON: { "score": 0.0, "reasoning": "brief reason" }`,
 };
 
 const MODEL_CONFIGS = {
-  FLASH: 'gemini-3.1-flash-lite-preview',
+  FLASH: process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash:free',
   TEACHER_TEMP: 0.5,
   MAX_CONTEXT_PAGES: 5,
 };
 
 // Helpers
-const getAIClient = () => new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+
+const getOpenRouterHeaders = () => {
+  if (!process.env.OPENROUTER_API_KEY) {
+    throw new Error("OPENROUTER_API_KEY is required for backend AI calls.");
+  }
+
+  return {
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${process.env.OPENROUTER_API_KEY}`,
+    "HTTP-Referer": process.env.OPENROUTER_SITE_URL || "https://thinknotes.app",
+    "X-Title": process.env.OPENROUTER_APP_NAME || "ThinkNotes",
+  };
+};
+
+const getTextFromPart = (part) => {
+  if (typeof part === "string") return part;
+  if (part?.text) return part.text;
+  return "";
+};
+
+const normalizeOpenRouterMessages = (contents, systemInstruction) => {
+  const messages = [];
+
+  if (systemInstruction) {
+    messages.push({ role: "system", content: systemInstruction });
+  }
+
+  if (typeof contents === "string") {
+    messages.push({ role: "user", content: contents });
+    return messages;
+  }
+
+  if (Array.isArray(contents)) {
+    contents.forEach((entry) => {
+      if (typeof entry === "string") {
+        messages.push({ role: "user", content: entry });
+        return;
+      }
+
+      const role = entry.role === "model" ? "assistant" : (entry.role || "user");
+      const content = Array.isArray(entry.parts)
+        ? entry.parts.map(getTextFromPart).filter(Boolean).join("\n")
+        : (entry.text || "");
+
+      if (content) {
+        messages.push({ role, content });
+      }
+    });
+  }
+
+  return messages;
+};
+
+const createOpenRouterClient = () => ({
+  models: {
+    generateContent: async ({ model, contents, config = {} }) => {
+      const wantsJsonObject = config.responseMimeType === "application/json"
+        && config.responseSchema?.type !== Type.ARRAY;
+
+      const response = await fetch(OPENROUTER_API_URL, {
+        method: "POST",
+        headers: getOpenRouterHeaders(),
+        body: JSON.stringify({
+          model: model || MODEL_CONFIGS.FLASH,
+          messages: normalizeOpenRouterMessages(contents, config.systemInstruction),
+          temperature: config.temperature ?? 0.2,
+          response_format: wantsJsonObject
+            ? { type: "json_object" }
+            : undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const details = await response.text();
+        const error = new Error(details || `OpenRouter API error (${response.status})`);
+        error.status = response.status;
+        throw error;
+      }
+
+      const data = await response.json();
+      return { text: data.choices?.[0]?.message?.content || "" };
+    },
+    generateContentStream: async function* ({ model, contents, config = {} }) {
+      const response = await fetch(OPENROUTER_API_URL, {
+        method: "POST",
+        headers: getOpenRouterHeaders(),
+        body: JSON.stringify({
+          model: model || MODEL_CONFIGS.FLASH,
+          messages: normalizeOpenRouterMessages(contents, config.systemInstruction),
+          temperature: config.temperature ?? 0.2,
+          stream: true,
+        }),
+      });
+
+      if (!response.ok) {
+        const details = await response.text();
+        const error = new Error(details || `OpenRouter stream API error (${response.status})`);
+        error.status = response.status;
+        throw error;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          const cleanLine = line.trim();
+          if (!cleanLine || cleanLine === "data: [DONE]" || !cleanLine.startsWith("data: ")) {
+            continue;
+          }
+
+          try {
+            const payload = JSON.parse(cleanLine.slice(6));
+            const text = payload.choices?.[0]?.delta?.content || "";
+            if (text) yield { text };
+          } catch (e) {
+            console.warn("Ignoring malformed OpenRouter stream chunk:", e);
+          }
+        }
+      }
+    },
+  },
+});
+
+const getAIClient = () => createOpenRouterClient();
 
 async function retryWithBackoff(operation, retries = 3, delay = 1000, fallbackToFlash = false) {
   try {
@@ -686,16 +791,8 @@ const buildPlan = async (metadata, chunks, sourceType = 'pdf', goal = '', userId
   const ai = getAIClient();
 
   const updateProgress = async (progress, statusMessage) => {
-    if (userId && sessionId) {
-      try {
-        await db.collection("users").doc(userId).collection("sessions").doc(sessionId).update({
-          progress,
-          statusMessage,
-          updatedAt: Date.now(),
-        });
-      } catch (e) {
-        console.error("buildPlan: failed to update progress:", e);
-      }
+    if (userId && sessionId && statusMessage) {
+      console.log(`buildPlan progress for ${userId}/${sessionId}: ${progress}% - ${statusMessage}`);
     }
   };
 

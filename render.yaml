@@ -8,16 +8,10 @@ services:
     buildCommand: npm install
     startCommand: npm start
     envVars:
-      - key: GEMINI_API_KEY
+      - key: OPENROUTER_API_KEY
         sync: false
-      - key: FIREBASE_SERVICE_ACCOUNT_KEY
-        sync: false
-      - key: FIREBASE_PROJECT_ID
-        sync: false
-      - key: FIREBASE_CLIENT_EMAIL
-        sync: false
-      - key: FIREBASE_PRIVATE_KEY
-        sync: false
+      - key: OPENROUTER_MODEL
+        value: google/gemini-2.5-flash:free
 
   # React Frontend (Web Service serving static files)
   - type: web
